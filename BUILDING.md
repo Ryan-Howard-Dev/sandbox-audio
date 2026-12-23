@@ -1,13 +1,25 @@
-# Building Sandbox Music
+# Building Sandbox Audio
 
 ## Desktop (Windows / Linux)
 
-Sandbox Music and **Sandbox Server** install together via the Tauri desktop app.
+Sandbox Audio and **Sandbox Server** install together via the Tauri desktop app.
 
-1. Install from release bundle or `npm run tauri:dev` for development.
+1. Install a bundle built from source, or run `npm run tauri:dev` for development. No published release bundle is currently verified.
 2. On first launch, complete onboarding — anchor mode starts Sandbox Server automatically.
 3. **Share with phones:** Settings → Vault → Sandbox Server → copy the **LAN URL** (e.g. `http://192.168.1.10:3001`).
 4. Development server only: `npm run dev:tier34` (port 3001).
+
+### Build desktop installers from source
+
+Use Node.js 20+, Rust and the platform prerequisites in the [CI workflow](./.github/workflows/ci.yml). The documented application targets are Windows and Linux.
+
+```bash
+npm ci
+node scripts/fetch-portable-node.mjs
+npm run build:desktop
+```
+
+The explicit runtime step mirrors the Windows/Linux CI jobs and stages portable Node under `src-tauri/resources/node/` before packaging. With normal npm lifecycle scripts enabled, `prebuild:desktop` also invokes `prebuild:desktop:assets` (including the runtime helper). The latter is defined in `package.json`; if lifecycle hooks are disabled, do not assume the assets were generated. The helper recognises Darwin but macOS is not a documented application build target. The commands describe the configured build route, not a newly verified or published release.
 
 ## Android APK
 
@@ -19,12 +31,14 @@ Sandbox Music and **Sandbox Server** install together via the Tauri desktop app.
 
 ### Build steps
 
+From the repository root:
+
 ```bash
-npm install
-npm run build:client
-npx cap sync android
+npm ci
 npm run build:android:apk
 ```
+
+This package script runs `npm run build:android` (including the Android-target client build and Capacitor sync) followed by `scripts/android-assemble-debug.mjs`, which invokes the Android Gradle wrapper's `assembleDebug` task on Windows or Linux. The equivalent explicit sequence in the README is `npm run build:android` followed by `assembleDebug` from the Android directory. Do not repeat the earlier generic client build and sync separately. These are source-verified instructions; no APK build was run for this documentation review.
 
 APK output: `android/app/build/outputs/apk/debug/app-debug.apk`
 
