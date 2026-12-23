@@ -1,8 +1,6 @@
 # Store listing images
 
-Empty, and that is the problem. F-Droid and Play both read this directory, and an entry with no
-screenshots is the one nobody installs. F-Droid renders the listing straight from these files, so
-whatever is here is what a stranger sees before deciding.
+Four Android phone screenshots are present in this directory. F-Droid and Play use this layout for store listing assets; their presence does not mean that either store listing has been published.
 
 ## What goes where
 
