@@ -23,6 +23,13 @@
 application**, as **desktop software** for Windows and Linux, and on **Android**, including Android
 TV, and it continues to work when the network does not.
 
+<p align="center">
+  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="230" alt="Sandbox Audio Android beta audiobook playback screen">
+  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="230" alt="Sandbox Audio Android beta audiobook discovery screen">
+</p>
+
+<p align="center"><em>Existing Android beta screenshots from this repository; not evidence of a published release.</em></p>
+
 The audiobooks pillar is the broadest of the three, and covers reading as well as listening. It
 handles spoken-word recordings, your ebook collection and your own documents, and it will narrate
 any of them aloud: EPUB, PDF, DOCX, HTML, Markdown and plain text are extracted and spoken through
@@ -140,7 +147,7 @@ live — not on this software. That judgement is yours to make, and so are the c
 
 **Licensed under GPL-3.0.** See [LICENSE](./LICENSE).
 
-**Build targets (audit-verified):** Web/PWA, Tauri desktop (Windows + Linux), Android (Capacitor). These builds are configured and run on device — they are **not published releases**. There is no tagged release, no GitHub release artifact, and no F-Droid or Play Store listing; `fastlane/` holds listing text only. Build it yourself per [BUILDING.md](./BUILDING.md). iOS and macOS desktop are not build targets at all.
+**Build targets (audit-verified):** Web/PWA, Tauri desktop (Windows + Linux), Android (Capacitor). These builds are configured and run on device — they are **not published releases**. There is no tagged release, no GitHub release artifact, and no F-Droid or Play Store listing; `fastlane/` holds store listing text and Android screenshots. Build it yourself per [BUILDING.md](./BUILDING.md). iOS and macOS desktop are not build targets at all.
 
 Catalog discovery uses an **iTunes metadata proxy plus your local locker** — not a Spotify-scale streaming catalog.
 
@@ -214,7 +221,7 @@ npm run tauri:dev    # Dev window → http://localhost:3002
 npm run build:desktop   # Installers + bundled tier34-server.mjs
 ```
 
-Packaged desktop bundles `dist/tier34-server.mjs`. Anchor mode auto-starts tier34 on shell mount when enabled. **Windows** bundles portable Node; **Linux/macOS** require system `node` on PATH.
+Packaged desktop bundles `dist/tier34-server.mjs`. Anchor mode auto-starts tier34 on shell mount when enabled. Windows and Linux are the documented desktop targets. Their CI jobs explicitly stage portable Node in `src-tauri/resources/node/` before building. The current `package.json` also defines `prebuild:desktop`, which normally runs before `npm run build:desktop` and invokes `prebuild:desktop:assets` (including the portable Node helper). Follow [BUILDING.md](./BUILDING.md) and the [CI workflow](./.github/workflows/ci.yml) for local prerequisites and explicit runtime staging. No new desktop build was run for this documentation review. The runtime helper also recognises Darwin, but that does not make macOS a supported or verified application target.
 
 ### Android
 
@@ -254,10 +261,8 @@ From [docs/audit/unknowns.md](./docs/audit/unknowns.md) and Pass 3:
 - Remote track tombstones: code does not delete local rows on sync pull; product docs disagree on intended semantics.
 - Bundled tier34 storage path on end-user machines vs dev tree is **medium confidence** only.
 - `scripts/spread-host.mjs` unified deploy orchestrator **does not exist** in the repository.
-- ~~Linux/macOS packaged anchor depends on system Node without in-repo portable bundle.~~
-  **Resolved:** `scripts/fetch-portable-node.mjs` now bundles Node for linux and darwin
-  (x64/arm64), closing R-007. The Tauri Linux build passes CI.
-- Play Store publish automation from this repo is **unknown** (listing text only in `fastlane/`).
+- **R-007 packaging correction:** `scripts/fetch-portable-node.mjs` now stages portable Node for Linux, and Windows/Linux CI explicitly invokes it before packaging. Its Darwin branch is a runtime-helper capability only; macOS application builds remain unsupported and unverified. The Tauri Linux build is documented as passing CI; no published release is claimed.
+- Play Store publish automation from this repo is **unknown** (listing text and screenshots are present in `fastlane/`; no publishing automation is verified).
 - Air-gap mode does not block all client-direct catalog/archive calls (`sandboxLayer2`).
 
 See [docs/risk-register.md](./docs/risk-register.md) for prioritized risks.
