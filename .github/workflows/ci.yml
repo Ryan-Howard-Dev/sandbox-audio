@@ -156,6 +156,8 @@ jobs:
           java-version: 21
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install dependencies
         run: npm ci
       - name: Sync Capacitor Android project
@@ -194,6 +196,8 @@ jobs:
           java-version: 21
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: F-Droid prebuild + unsigned release APK
         run: |
           set -euo pipefail
@@ -226,6 +230,8 @@ jobs:
           java-version: 21
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install dependencies
         run: npm ci
       - name: Enable KVM
@@ -277,6 +283,8 @@ jobs:
           java-version: 21
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install dependencies
         run: npm ci
       - name: Enable KVM
