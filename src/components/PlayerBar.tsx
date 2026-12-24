@@ -990,6 +990,7 @@ export default function PlayerBar({
                 onClick={onShuffleToggle}
                 className={`player-bar-btn ${shuffleOn ? 'text-accent' : ''}`}
                 aria-label={t('player.shuffle')}
+                aria-pressed={shuffleOn}
               >
                 <Shuffle className="w-4 h-4" strokeWidth={2} />
               </button>
