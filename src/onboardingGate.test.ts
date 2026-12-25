@@ -32,19 +32,29 @@ describe('shouldShowOnboardingWizard', () => {
 
   it('returns false when onboarding already complete', () => {
     vi.mocked(firstRunGetItem).mockReturnValue('true');
+    vi.mocked(isCapacitorNative).mockReturnValue(true);
     vi.mocked(isNativeCapacitorNonTv).mockReturnValue(true);
     expect(shouldShowOnboardingWizard()).toBe(false);
   });
 
   it('shows on native phone (mobile shell)', () => {
+    vi.mocked(isCapacitorNative).mockReturnValue(true);
     vi.mocked(isNativeCapacitorNonTv).mockReturnValue(true);
     expect(shouldShowOnboardingWizard()).toBe(true);
   });
 
   it('shows on native tablet even when desktop shell layout is used', () => {
+    vi.mocked(isCapacitorNative).mockReturnValue(true);
     vi.mocked(isNativeCapacitorNonTv).mockReturnValue(true);
     vi.mocked(usesMobileShellLayout).mockReturnValue(false);
     expect(shouldShowOnboardingWizard()).toBe(true);
+  });
+
+  it('does not show on native TV even if the mobile shell layout is reported', () => {
+    vi.mocked(isCapacitorNative).mockReturnValue(true);
+    vi.mocked(isNativeCapacitorNonTv).mockReturnValue(false);
+    vi.mocked(usesMobileShellLayout).mockReturnValue(true);
+    expect(shouldShowOnboardingWizard()).toBe(false);
   });
 
   it('does not show on wide web PWA when not native', () => {
