@@ -77,7 +77,7 @@ export default function CinemaCastContent({
           Cinema Cast Projection
         </p>
         <h1 className="font-display text-3xl sm:text-5xl font-black uppercase tracking-tight truncate">
-          {payload.title || 'Sovereign Music Console'}
+          {payload.title || 'Sandbox Audio'}
         </h1>
         <p className="font-mono text-sm text-[var(--text-mid)] mt-2 truncate">
           {payload.artist || 'Ready to cast'}

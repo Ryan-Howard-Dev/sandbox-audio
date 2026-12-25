@@ -16141,6 +16141,67 @@ body:has(#root > .onboarding-root) {
   box-shadow: 0 2px 12px hsl(18 85% 42% / 0.35);
 }
 
+/* Audiobooks mobile: downloads live in the normal header flow, never over a tab. */
+.shell-root--mobile-nav .audiobooks-station-header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.shell-root--mobile-nav .audiobooks-station-header > div:first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.shell-root--mobile-nav .audiobooks-downloads-btn {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.shell-root--mobile-nav .audiobooks-downloads-btn:focus-visible {
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 2px;
+}
+
+.shell-root--mobile-nav .audiobooks-segment-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 0.875rem;
+}
+
+.shell-root--mobile-nav .audiobooks-segment-bar > [role='tab'] {
+  min-width: 0;
+  min-height: 2.75rem;
+  width: 100%;
+  padding-inline: 0.25rem;
+  border-radius: 0.625rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.15;
+}
+
+.shell-root--mobile-nav .audiobooks-segment-acquire {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+.shell-root--mobile-nav .audiobooks-view .podcasts-discover-search-input::placeholder,
+.shell-root--mobile-nav .audiobooks-view .audiobooks-library-search-input::placeholder {
+  /* The global input selector has seven exclusions and otherwise forces dark #475569. */
+  color: var(--text-mid) !important;
+  opacity: 1;
+}
+
+@media (max-width: 380px) {
+  .shell-root--mobile-nav .audiobooks-segment-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .discover-mobile-section-title {
   font-size: 1.0625rem;
   font-weight: 700;
@@ -17137,9 +17198,9 @@ body:has(#root > .onboarding-root) {
 
 /* Combined mini player + tab bar — Tidal-style pill, sandbox palette */
 .shell-root--combined-dock {
-  --mobile-combined-dock-pill-margin: 0.625rem;
+  --mobile-combined-dock-pill-margin: 0.375rem;
   --mobile-combined-dock-mini-row: 3.75rem;
-  --mobile-combined-dock-pad: 0.375rem;
+  --mobile-combined-dock-pad: 0.125rem;
   --shell-mobile-bottom-tabs-only: calc(
     var(--mobile-tab-bar-height) + var(--mobile-combined-dock-pill-margin) * 2 +
       var(--mobile-combined-dock-pad) * 2 + var(--safe-bottom) + 0.35rem
@@ -17188,7 +17249,7 @@ body:has(#root > .onboarding-root) {
   flex-direction: column;
   width: 100%;
   gap: 0;
-  border-radius: 1.25rem;
+  border-radius: 0.875rem;
   overflow: hidden;
   background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   backdrop-filter: blur(20px) saturate(1.1);
@@ -17236,13 +17297,21 @@ body:has(#root > .onboarding-root) {
 }
 
 .mobile-combined-dock .mobile-bottom-nav--labeled .mobile-bottom-nav-label {
-  display: block;
-  font-size: 0.5rem;
-  line-height: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(0.625rem, 2.7vw, 0.75rem);
+  line-height: 1.1;
   max-width: 100%;
-  overflow: visible;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   text-overflow: clip;
-  white-space: nowrap;
+  white-space: normal;
+  color: var(--text-mid);
+}
+
+.mobile-combined-dock .mobile-bottom-nav-item--active .mobile-bottom-nav-label {
+  color: var(--text-primary);
 }
 
 .mobile-combined-dock .mobile-bottom-nav--labeled .mobile-bottom-nav-item {
@@ -17251,7 +17320,8 @@ body:has(#root > .onboarding-root) {
 
 .mobile-combined-dock .mobile-bottom-nav--labeled .mobile-bottom-nav-pill {
   min-height: 3rem;
-  padding: 0.1875rem 0.0625rem;
+  padding: 0.125rem 0.0625rem;
+  border-radius: 0.625rem;
 }
 
 .mobile-combined-dock .mobile-bottom-nav {
@@ -22807,9 +22877,11 @@ input.shell-search:focus-visible {
 
 .audiobook-doc-meta {
   font-family: 'IBM Plex Mono', var(--font-mono);
-  font-size: 0.65rem;
-  color: var(--text-dim);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text-mid);
   margin-top: 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .audiobook-doc-import {

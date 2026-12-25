@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, FileText, Magnet, Play, Search, ShieldAlert, Smartphone } from 'lucide-react';
+import { ArrowLeft, BookOpen, Download, FileText, Magnet, Play, Search, ShieldAlert, Smartphone } from 'lucide-react';
 import LockerMoreMenu from '../components/LockerMoreMenu';
 import type { MediaEnvelope } from '../sandboxLayer1';
 import AudiobookDiscoverPanel from '../components/audiobooks/AudiobookDiscoverPanel';
@@ -50,6 +50,8 @@ export interface AudiobooksViewProps {
   onError?: (message: string) => void;
   onSuccess?: (message: string) => void;
   onOpenAcquireSettings?: () => void;
+  onOpenDownloads?: () => void;
+  downloadAttentionCount?: number;
   /** Android hardware back — pop book detail drill-down. */
   drillBackRef?: React.MutableRefObject<(() => boolean) | null>;
 }
@@ -69,6 +71,8 @@ export default function AudiobooksView({
   onError,
   onSuccess,
   onOpenAcquireSettings,
+  onOpenDownloads,
+  downloadAttentionCount = 0,
   drillBackRef,
 }: AudiobooksViewProps) {
   const { t } = useTranslation();
@@ -507,6 +511,23 @@ export default function AudiobooksView({
             {t('audiobooks.title')}
           </h1>
         </div>
+        {onOpenDownloads ? (
+          <button
+            type="button"
+            className="shell-downloads-btn audiobooks-downloads-btn touch-manipulation"
+            onClick={onOpenDownloads}
+            aria-label={downloadAttentionCount > 0
+              ? t('download.activity.openWithCount', { count: downloadAttentionCount })
+              : t('download.activity.open')}
+          >
+            <Download className="w-5 h-5" aria-hidden />
+            {downloadAttentionCount > 0 ? (
+              <span className="shell-downloads-btn-badge" aria-hidden>
+                {downloadAttentionCount > 9 ? '9+' : downloadAttentionCount}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
         {/* Scan/library actions live behind ⋮ rather than a permanent button pinned to the
             header — it dominated the page and left no room for other actions. */}
         {/* Magnifier beside the ⋮, matching Music's Library. Filters books already scanned off
@@ -611,7 +632,7 @@ export default function AudiobooksView({
       ) : null}
 
       {/* Library first, then Discover, then Acquire — same order as the other pillars. */}
-      <div className="music-segment-bar" role="tablist" aria-label={t('audiobooks.title')}>
+      <div className="music-segment-bar audiobooks-segment-bar" role="tablist" aria-label={t('audiobooks.title')}>
         <button
           type="button"
           role="tab"
@@ -661,7 +682,7 @@ export default function AudiobooksView({
             type="button"
             role="tab"
             aria-selected
-            className="podcasts-tab podcasts-tab--active touch-manipulation"
+            className="podcasts-tab podcasts-tab--active audiobooks-segment-acquire touch-manipulation"
             onClick={() => setTab('device')}
           >
             <Magnet className="w-3.5 h-3.5" aria-hidden />

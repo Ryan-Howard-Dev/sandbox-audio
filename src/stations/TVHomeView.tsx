@@ -208,7 +208,7 @@ export default function TVHomeView({
       <header className="px-10 mb-8 flex items-end justify-between gap-6">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.35em] text-[#6e758c] mb-2">
-            Sovereign Music Console
+            Sandbox Audio
           </p>
           <h1 className="font-display text-4xl font-black uppercase tracking-wider text-text-heading">
             Home

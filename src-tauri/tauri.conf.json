@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "Sandbox Music",
+        "title": "Sandbox Audio",
         "width": 1280,
         "height": 720,
         "minWidth": 800,
@@ -47,8 +47,8 @@
       "icons/icon.ico"
     ],
     "category": "Music",
-    "shortDescription": "Sandbox Music — self-hosted music console",
-    "longDescription": "Sandbox Music — offline-first music locker, catalog discovery, and DJ console shell.",
+    "shortDescription": "Sandbox Audio — self-hosted music, podcasts and audiobooks",
+    "longDescription": "Sandbox Audio — offline-first player and library for music, podcasts and audiobooks, including catalog discovery and DJ tools.",
     "copyright": "Copyright © 2026 Sandbox Music Contributors",
     "linux": {
       "deb": {

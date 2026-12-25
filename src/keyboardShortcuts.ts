@@ -123,6 +123,12 @@ export function registerKeyboardShortcuts(
     if (shouldIgnoreShortcut()) return;
 
     if (event.code === 'Space' || event.key === ' ') {
+      // Preserve native Space activation and local handlers on focused controls.
+      if (
+        event.defaultPrevented ||
+        (event.target instanceof Element &&
+          event.target.closest('button, summary, [role="button"]'))
+      ) return;
       if (event.repeat || handlers.isIdle()) return;
       event.preventDefault();
       handlers.togglePlay();

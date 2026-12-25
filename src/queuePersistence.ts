@@ -460,7 +460,9 @@ export function rehydrateQueueState(
     shuffleOn: state.shuffleOn,
     repeatMode: state.repeatMode,
     currentTrackId,
-    currentTimeSeconds: state.currentTimeSeconds,
+    // The saved playback position belongs only to the saved current envelope.
+    // A fallback queue entry must begin at its own start, never at another track's offset.
+    currentTimeSeconds: savedCurrent && currentTrackId === savedCurrent ? state.currentTimeSeconds : 0,
     wasPlaying: false,
   };
 }

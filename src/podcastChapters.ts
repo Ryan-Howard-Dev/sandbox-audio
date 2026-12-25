@@ -98,7 +98,7 @@ export function findActiveChapterIndex(
   currentSeconds: number,
 ): number {
   if (!chapters.length) return -1;
-  let idx = 0;
+  let idx = -1;
   for (let i = 0; i < chapters.length; i++) {
     if (chapters[i].startSeconds <= currentSeconds + 0.25) idx = i;
     else break;
@@ -132,6 +132,7 @@ export function seekSecondsForNextChapter(
 ): number | null {
   if (!chapters.length) return null;
   const active = findActiveChapterIndex(chapters, currentSeconds);
+  if (active < 0) return chapters[0].startSeconds;
   const next = chapters[active + 1];
   if (!next) return null;
   if (next.startSeconds <= currentSeconds + 1) {

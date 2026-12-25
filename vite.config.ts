@@ -25,9 +25,9 @@ export default defineConfig(() => {
         injectRegister: 'auto',
         includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
         manifest: {
-          name: 'Sovereign Music Console',
-          short_name: 'Sovereign',
-          description: 'Self-hosted music console and locker',
+          name: 'Sandbox Audio',
+          short_name: 'Sandbox Audio',
+          description: 'Self-hosted player and library for music, podcasts and audiobooks',
           theme_color: '#07080c',
           background_color: '#07080c',
           display: 'standalone',

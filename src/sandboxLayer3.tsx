@@ -9807,6 +9807,8 @@ export default function SandboxShell() {
                   setSettingsInitialTab('addons');
                   setStation('settings');
                 }}
+                onOpenDownloads={showMobileShell ? () => setMobileDownloadSheetOpen(true) : undefined}
+                downloadAttentionCount={mobileDownloadBadge}
                 drillBackRef={audiobooksDrillBackRef}
               />,
               'audiobooks',

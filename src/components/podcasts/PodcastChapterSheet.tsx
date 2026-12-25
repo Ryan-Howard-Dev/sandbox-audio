@@ -73,6 +73,7 @@ export default function PodcastChapterSheet({
                   <button
                     type="button"
                     className={`podcasts-chapter-row touch-manipulation${idx === activeIdx ? ' is-active' : ''}${isAd ? ' is-ad' : ''}`}
+                    aria-current={idx === activeIdx ? 'true' : undefined}
                     onClick={() => {
                       onSeek(chapter.startSeconds);
                       onClose();

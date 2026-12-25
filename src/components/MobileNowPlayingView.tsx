@@ -23,6 +23,7 @@ import { isAndroid } from '../platformEnv';
 import { hasActiveMobileResolvers, preferFreshMobileResolve } from '../mobileResolverRegistry';
 import { usePlaybackResolveElapsed } from '../hooks/usePlaybackResolveElapsed';
 import { resolvePlaybackFidelityLabel } from '../trackFidelityLabel';
+import { resolveMobileNowPlayingContent } from '../mobileNowPlayingContent';
 import {
   applyHeroDisplayFromSettingsEvent,
   loadHeroDisplayMode,
@@ -251,9 +252,9 @@ export default function MobileNowPlayingView({
    *
    * This line sits under the track name, which is where it belongs and where it stays. It shows
    * the measured bitrate when one is known, the lossless format when the file is lossless, and
-   * falls back to the source only when neither is — so the line always says the most specific true
-   * thing available about the audio. The duplicate "playing from" line at the foot of the player
-   * is gone; one statement, in one place.
+   * falls back to the source for music only; spoken-word playback hides technical transport
+   * labels unless actual format or bitrate information exists. The duplicate "playing from" line
+   * at the foot of the player is gone; one statement, in one place.
    */
   const streamLabel = envelope
     ? displayTransportLabel(
@@ -263,9 +264,14 @@ export default function MobileNowPlayingView({
         envelope.resolutionSource,
       )
     : null;
+  const contentPresentation = resolveMobileNowPlayingContent(
+    envelope?.envelopeId,
+    isPodcast,
+    streamLabel,
+  );
   const qualityLabel =
     resolvePlaybackFidelityLabel(envelope, {
-      streamLabel,
+      streamLabel: contentPresentation.fidelityStreamLabel,
       t,
       policy: loadFidelityPolicy(),
     }) ?? undefined;
@@ -595,7 +601,7 @@ export default function MobileNowPlayingView({
               >
                 Chapters
               </button>
-            ) : !isPodcast ? (
+            ) : contentPresentation.showLyrics ? (
               <button
                 type="button"
                 className="mobile-np-lyrics-pill touch-manipulation"

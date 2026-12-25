@@ -41,6 +41,11 @@ function segments(path: string): string[] {
     .filter((part) => part.length > 0);
 }
 
+// A directly selected Calibre book folder can also be a two-segment path.
+function isPlainPickedFolder(parts: string[]): boolean {
+  return parts.length === 2 && !TITLE_WITH_ID.test(parts[0]!);
+}
+
 function isEpub(path: string): boolean {
   return /\.epub$/i.test(path);
 }
@@ -48,7 +53,8 @@ function isEpub(path: string): boolean {
 /**
  * Author and title from a Calibre book folder path.
  *
- * Read from the *folder*, never the filename. Calibre's filenames are truncated to keep paths
+ * In a Calibre tree, read from the *folder*, never the filename. A plain picked folder uses
+ * the file stem as a fallback. Calibre's filenames are truncated to keep paths
  * short — "A Very Long Title Indeed" can become "A Very Long Title In - Author.epub" — while the
  * folder keeps the full title. Preferring the filename would quietly import books under clipped
  * names.
@@ -60,6 +66,7 @@ export function parseCalibreBookPath(path: string): {
 } {
   const parts = segments(path);
   if (parts.length < 2) return {};
+  if (isPlainPickedFolder(parts)) return { title: parts[1]!.replace(BOOK_EXTENSIONS, '') };
   // …/Author Name/Title (id)/File.epub — the book folder is the parent of the file.
   const folder = parts[parts.length - 2];
   const author = parts.length >= 3 ? parts[parts.length - 3] : undefined;
@@ -80,9 +87,9 @@ export function parseCalibreBookPath(path: string): {
 /**
  * Books worth importing from a flat listing of a Calibre library.
  *
- * One entry per book folder, not per file: Calibre keeps several formats of the same book side by
- * side, and importing all of them would produce duplicates of every title that happens to exist as
- * both EPUB and MOBI. EPUB wins because it is the only one this app can actually read.
+ * One entry per Calibre book folder, or per filename stem in a plain picked folder. Calibre keeps
+ * several formats of the same book side by side; EPUB wins because it is the only one this app
+ * can actually read. A shared flat folder must not collapse unrelated books into one.
  */
 export function planCalibreImport(paths: Iterable<string>): CalibreBookCandidate[] {
   const byFolder = new Map<string, CalibreBookCandidate>();
@@ -107,12 +114,14 @@ export function planCalibreImport(paths: Iterable<string>): CalibreBookCandidate
     }
     if (!BOOK_EXTENSIONS.test(file)) continue;
 
-    const existing = byFolder.get(folderKey);
+    // A plain picked folder may hold many unrelated books; only formats with the same stem match.
+    const bookKey = isPlainPickedFolder(parts) ? `${folderKey}\u0000${file.replace(BOOK_EXTENSIONS, '')}` : folderKey;
+    const existing = byFolder.get(bookKey);
     // Keep the EPUB when a folder holds several formats of the same book.
     if (existing && (!isEpub(path) || isEpub(existing.path))) continue;
 
     const { author, title, calibreId } = parseCalibreBookPath(path);
-    byFolder.set(folderKey, {
+    byFolder.set(bookKey, {
       path,
       author,
       title,
