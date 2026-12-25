@@ -4,7 +4,8 @@
  * Writes src-tauri/resources/node/node.exe (~30MB) — included in NSIS/MSI resources.
  */
 
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, lstatSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
@@ -37,6 +38,28 @@ function nodeDistFor(platform, arch) {
 }
 
 const NODE_DIST = `node-v${NODE_VERSION}-win-x64`;
+// Exact official v22.16.0 SHASUMS256.txt entries; update with NODE_VERSION.
+const WINDOWS_ZIP_SHA256 = '21c2d9735c80b8f86dab19305aa6a9f6f59bbc808f68de3eef09d5832e3bfbbd';
+const WINDOWS_EXE_SHA256 = 'c5ff4c736112dd483c750fd4149d30c8a116db1a49b8b3ec88be4b65e6c86c19';
+
+async function requirePinnedFile(file, expected) {
+  const stat = lstatSync(file);
+  if (!stat.isFile() || stat.size === 0) throw new Error(`Missing or empty required file: ${file}`);
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  if (hash.digest('hex') !== expected) throw new Error(`SHA-256 mismatch: ${file}`);
+}
+
+async function verifyWindowsBundle() {
+  if (process.platform !== 'win32') return;
+  await requirePinnedFile(outExe, WINDOWS_EXE_SHA256);
+  const entrypoint = join(root, 'dist', 'tier34-server.mjs');
+  const stat = lstatSync(entrypoint);
+  if (!stat.isFile() || stat.size === 0) throw new Error(`Missing or empty server entrypoint: ${entrypoint}`);
+  // Parse with the bundled runtime itself, not Node on the build host's PATH.
+  execFileSync(outExe, ['--check', entrypoint], { stdio: 'inherit' });
+  console.log('[fetch-portable-node] Verified pinned Windows Node and server entrypoint.');
+}
 
 async function download(url, dest) {
   const res = await fetch(url);
@@ -75,6 +98,10 @@ async function fetchUnixNode(target) {
 }
 
 async function main() {
+  if (process.argv.includes('--verify-windows-bundle')) {
+    await verifyWindowsBundle();
+    return;
+  }
   const target = nodeDistFor(process.platform, process.arch);
   if (!target) {
     // Still create the directory: tauri.conf.json declares it unconditionally, and a missing
@@ -90,49 +117,56 @@ async function main() {
   }
 
   if (existsSync(outExe) && !process.argv.includes('--force')) {
-    console.log(`[fetch-portable-node] Already present: ${outExe}`);
-    process.exit(0);
+    try {
+      await requirePinnedFile(outExe, WINDOWS_EXE_SHA256);
+      console.log(`[fetch-portable-node] Verified existing: ${outExe}`);
+      return;
+    } catch {
+      console.warn('[fetch-portable-node] Existing Windows runtime is not the pinned executable; replacing only after verification.');
+    }
   }
 
-  mkdirSync(outDir, { recursive: true });
-  const tmpDir = join(root, '.tmp-node-fetch');
-  const archive = join(tmpDir, `${NODE_DIST}.zip`);
-  mkdirSync(tmpDir, { recursive: true });
+  const tmpDir = mkdtempSync(join(root, '.tmp-node-fetch-win-'));
+  try {
+    const archive = join(tmpDir, `${NODE_DIST}.zip`);
+    const url = `https://nodejs.org/dist/v${NODE_VERSION}/${NODE_DIST}.zip`;
+    console.log(`[fetch-portable-node] Downloading ${url}`);
+    await download(url, archive);
+    await requirePinnedFile(archive, WINDOWS_ZIP_SHA256);
 
-  const url = `https://nodejs.org/dist/v${NODE_VERSION}/${NODE_DIST}.zip`;
-  console.log(`[fetch-portable-node] Downloading ${url}`);
-  await download(url, archive);
+    const extractDir = join(tmpDir, 'extracted');
+    console.log('[fetch-portable-node] Extracting verified Windows archive…');
+    // Windows PowerShell 5.1 lacks the three-argument .NET overload used by
+    // Expand-Archive -Force. Use the two-argument overload in a fresh directory.
+    execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${archive.replace(/'/g, "''")}', '${extractDir.replace(/'/g, "''")}')`,
+      ],
+      { stdio: 'inherit' },
+    );
 
-  console.log('[fetch-portable-node] Extracting node.exe…');
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
-
-  // Use PowerShell Expand-Archive on Windows (tar in Node may lack zip on older builds).
-  execFileSync(
-    'powershell',
-    [
-      '-NoProfile',
-      '-Command',
-      `Expand-Archive -LiteralPath '${archive.replace(/'/g, "''")}' -DestinationPath '${tmpDir.replace(/'/g, "''")}' -Force`,
-    ],
-    { stdio: 'inherit' },
-  );
-
-  const extractedExe = join(tmpDir, NODE_DIST, 'node.exe');
-  if (!existsSync(extractedExe)) {
-    throw new Error(`node.exe not found after extract: ${extractedExe}`);
+    const extractedExe = join(extractDir, NODE_DIST, 'node.exe');
+    await requirePinnedFile(extractedExe, WINDOWS_EXE_SHA256);
+    mkdirSync(outDir, { recursive: true });
+    // The staged file is on the same filesystem; never delete the prior runtime first.
+    renameSync(extractedExe, outExe);
+    console.log(`[fetch-portable-node] Wrote verified executable: ${outExe}`);
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
   }
-
-  const data = readFileSync(extractedExe);
-  const { writeFileSync } = await import('node:fs');
-  writeFileSync(outExe, data);
-
-  rmSync(tmpDir, { recursive: true, force: true });
-  console.log(`[fetch-portable-node] Wrote ${outExe} (${Math.round(data.length / 1024 / 1024)} MB)`);
 }
 
 main().catch((err) => {
   console.warn(`[fetch-portable-node] ${err instanceof Error ? err.message : err}`);
+  if (process.platform === 'win32' && (process.argv.includes('--required') || process.argv.includes('--verify-windows-bundle'))) {
+    console.error('[fetch-portable-node] Windows packaging requires the pinned bundled Node executable.');
+    process.exitCode = 1;
+    return;
+  }
   console.warn('[fetch-portable-node] Desktop install will fall back to system Node on PATH.');
   // The directory must exist even when the download fails: tauri.conf.json lists it as a
   // bundled resource, and an absent path aborts the whole build instead of degrading.

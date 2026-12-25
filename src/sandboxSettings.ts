@@ -614,7 +614,6 @@ export function shouldShowOnboardingWizard(): boolean {
   if (loadOnboardingComplete()) return false;
   if (isTauri()) return true;
   // Phones and tablets — not leanback TV. Tablets use desktop shell but still need first-run guide.
-  if (isNativeCapacitorNonTv()) return true;
-  if (isCapacitorNative()) return true;
+  if (isCapacitorNative()) return isNativeCapacitorNonTv();
   return usesMobileShellLayout();
 }

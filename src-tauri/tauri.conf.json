@@ -7,7 +7,7 @@
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:3002",
-    "beforeBuildCommand": "npm run build:client && npm run build:tier34",
+    "beforeBuildCommand": "npm run build:client && npm run build:tier34 && node scripts/fetch-portable-node.mjs --verify-windows-bundle",
     "frontendDist": "../dist"
   },
   "app": {
