@@ -66,10 +66,11 @@ Sandbox Audio is built on the opposite assumption.
   applications, so that settings, library and listening history follow you between devices. It is
   held on your own hardware and shared with nobody. There is no account on a server belonging to
   the author, because there is no such server.
-- **Nothing is collected.** There is no analytics, no crash reporting and no telemetry of any kind.
-  Nothing is gathered because nothing is sent.
-- **Working offline is the ordinary case, not a mode.** Playback is resolved from the local library
-  first, and an absent connection changes nothing about it.
+- **No author-operated telemetry service is documented.** Catalogue and archive searches, and
+  optional online integrations, can communicate with their respective services. This is not a
+  claim that all outbound connections are blocked.
+- **Local playback comes first.** Media already available on the device is designed for offline
+  listening; remote catalogue access, online services and cross-device features may require a connection.
 - **The licence protects you, not the author.** GPL-3.0 means the software you have come to depend
   upon cannot later be closed against you.
 

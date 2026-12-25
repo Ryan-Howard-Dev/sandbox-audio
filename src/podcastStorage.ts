@@ -309,6 +309,8 @@ export function getEpisodeResumePosition(episodeId: string): number {
 }
 
 export function saveEpisodeResumePosition(episodeId: string, seconds: number): void {
+  // Unknown media timing must not discard a previous finite listening position.
+  if (!Number.isFinite(seconds)) return;
   const map = readResumeMap();
   if (seconds < 3) {
     delete map[episodeId];
@@ -447,6 +449,7 @@ export function maybeAutoCompleteEpisode(
   positionSeconds: number,
   durationSeconds: number,
 ): boolean {
+  if (!Number.isFinite(positionSeconds) || !Number.isFinite(durationSeconds)) return false;
   if (!durationSeconds || durationSeconds < 30) return false;
   if (isEpisodePlayed(episodeId)) return false;
   if (positionSeconds / durationSeconds < PODCAST_AUTO_COMPLETE_RATIO) return false;

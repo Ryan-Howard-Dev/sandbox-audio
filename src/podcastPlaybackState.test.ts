@@ -8,6 +8,8 @@ import {
   isEpisodePlayed,
   isEpisodeUnplayed,
   markEpisodeCompleted,
+  getEpisodeResumePosition,
+  saveEpisodeResumePosition,
   markEpisodePlayed,
   markEpisodeUnplayed,
   maybeAutoCompleteEpisode,
@@ -75,6 +77,27 @@ describe('podcast playback state', () => {
   it('does not auto-complete early playback', () => {
     expect(maybeAutoCompleteEpisode(epB.id, 100, 1000)).toBe(false);
     expect(isEpisodeUnplayed(epB.id)).toBe(true);
+  });
+
+  it('preserves a saved resume position when media timing is non-finite', () => {
+    saveEpisodeResumePosition(epA.id, 127);
+    const saved = memory.get('sandbox_podcast_resume');
+    for (const seconds of [NaN, Infinity, -Infinity]) {
+      saveEpisodeResumePosition(epA.id, seconds);
+      expect(getEpisodeResumePosition(epA.id)).toBe(127);
+      expect(memory.get('sandbox_podcast_resume')).toBe(saved);
+    }
+  });
+
+  it('does not auto-complete on invalid timing or clear valid resume data', () => {
+    saveEpisodeResumePosition(epA.id, 127);
+    const saved = memory.get('sandbox_podcast_resume');
+    for (const [position, duration] of [[NaN, 1000], [Infinity, 1000], [Infinity, Infinity], [920, Infinity], [920, NaN]]) {
+      expect(maybeAutoCompleteEpisode(epA.id, position, duration)).toBe(false);
+      expect(isEpisodeUnplayed(epA.id)).toBe(true);
+      expect(getEpisodeResumePosition(epA.id)).toBe(127);
+      expect(memory.get('sandbox_podcast_resume')).toBe(saved);
+    }
   });
 
   it('markEpisodeCompleted sets played state', () => {

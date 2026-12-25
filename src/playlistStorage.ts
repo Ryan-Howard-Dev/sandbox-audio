@@ -542,18 +542,19 @@ export function mergePlaylistsFromManifest(
       (k) => k !== 'updatedAt' && metadataPatch[k as keyof StoredPlaylist] !== undefined,
     );
 
-    if (added === 0 && !metadataChanged) continue;
+    const metadataTimestampAdvanced = (metadataPatch.updatedAt ?? 0) > (existing.updatedAt ?? 0);
+    if (added === 0 && !metadataChanged && !metadataTimestampAdvanced) continue;
 
     let updated: StoredPlaylist = {
       ...existing,
       ...metadataPatch,
       tracks: mergedTracks,
     };
-    if (added > 0 || metadataChanged) {
+    if (added > 0) {
       updated.updatedAt = Math.max(existing.updatedAt ?? 0, remote.updatedAt ?? 0, Date.now());
-      if (existing.tracks.length === 0 && isImportedShellWithoutTracks(existing)) {
-        updated = clearPlaylistPendingImport(updated);
-      }
+    }
+    if ((added > 0 || metadataChanged) && existing.tracks.length === 0 && isImportedShellWithoutTracks(existing)) {
+      updated = clearPlaylistPendingImport(updated);
     }
 
     const idx = next.findIndex((pl) => pl.id === remote.id);
