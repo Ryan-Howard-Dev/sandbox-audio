@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ModalOverlay from '../stations/ModalOverlay';
+import { handlePromptDialogKeyDown } from './promptDialogKeyboard';
 import { useTranslation } from '../i18n';
 
 export interface PromptDialogProps {
@@ -52,10 +53,7 @@ export default function PromptDialog({
           placeholder={placeholder}
           className="input-elevated w-full h-10 px-3 text-sm border border-[var(--border)] rounded-lg focus-accent"
           autoFocus
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSubmit();
-            if (e.key === 'Escape') onClose();
-          }}
+          onKeyDown={(e) => handlePromptDialogKeyDown(e, handleSubmit, onClose)}
         />
       </label>
       <div className="flex gap-2 justify-end pt-6">

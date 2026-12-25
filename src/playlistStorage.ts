@@ -275,19 +275,27 @@ export function reorderPlaylistTracks(
   const playlists = loadPlaylists();
   const next = playlists.map((pl) => {
     if (pl.id !== playlistId || isSmartPlaylist(pl)) return pl;
-    const byId = new Map(pl.tracks.map((t) => [t.envelopeId, t]));
+    // An envelope ID may occur more than once in an existing manual playlist.
+    // Treat each original row as an occurrence, not a unique track identity.
+    const byId = new Map<string, { indices: number[]; next: number }>();
+    for (const [index, track] of pl.tracks.entries()) {
+      const group = byId.get(track.envelopeId);
+      if (group) group.indices.push(index);
+      else byId.set(track.envelopeId, { indices: [index], next: 0 });
+    }
     const reordered: MediaEnvelope[] = [];
-    const seen = new Set<string>();
+    const used = new Set<number>();
     for (const id of orderedEnvelopeIds) {
-      const track = byId.get(id);
-      if (!track || seen.has(id)) continue;
-      seen.add(id);
-      reordered.push(track);
+      const group = byId.get(id);
+      if (!group || group.next >= group.indices.length) continue;
+      const index = group.indices[group.next++];
+      used.add(index);
+      reordered.push(pl.tracks[index]);
     }
-    for (const track of pl.tracks) {
-      if (!seen.has(track.envelopeId)) reordered.push(track);
+    for (const [index, track] of pl.tracks.entries()) {
+      if (!used.has(index)) reordered.push(track);
     }
-    if (reordered.length === pl.tracks.length && reordered.every((t, i) => t.envelopeId === pl.tracks[i]?.envelopeId)) {
+    if (reordered.length === pl.tracks.length && reordered.every((t, i) => t === pl.tracks[i])) {
       return pl;
     }
     return { ...pl, tracks: reordered, updatedAt: Date.now() };

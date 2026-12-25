@@ -50,6 +50,7 @@ export const PERSISTED_PREF_KEYS = [
   'sandbox_download_tier_pref',
   'sandbox_platform_typography',
   'sandbox_locker_sync_settings',
+  'sandbox_locker_view_prefs_v1',
   'sandbox_collection_preferred_editions',
   'sandbox_playback_volume',
   'sandbox_audiophile_enabled',

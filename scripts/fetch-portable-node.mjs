@@ -41,6 +41,12 @@ const NODE_DIST = `node-v${NODE_VERSION}-win-x64`;
 // Exact official v22.16.0 SHASUMS256.txt entries; update with NODE_VERSION.
 const WINDOWS_ZIP_SHA256 = '21c2d9735c80b8f86dab19305aa6a9f6f59bbc808f68de3eef09d5832e3bfbbd';
 const WINDOWS_EXE_SHA256 = 'c5ff4c736112dd483c750fd4149d30c8a116db1a49b8b3ec88be4b65e6c86c19';
+// Official Linux archive checksums (SHASUMS256.txt); update with NODE_VERSION.
+const LINUX_ARCHIVE_SHA256 = Object.freeze({
+  'node-v22.16.0-linux-x64.tar.xz': 'f4cb75bb036f0d0eddf6b79d9596df1aaab9ddccd6a20bf489be5abe9467e84e',
+  'node-v22.16.0-linux-arm64.tar.xz': 'eab80cb88f8fda1e65f5e8d0420c9809bdb320b03fd34976ab7161b6e703b910',
+});
+class LinuxArchiveIntegrityError extends Error {}
 
 async function requirePinnedFile(file, expected) {
   const stat = lstatSync(file);
@@ -81,6 +87,16 @@ async function fetchUnixNode(target) {
   const url = `https://nodejs.org/dist/v${NODE_VERSION}/${target.dist}.${target.ext}`;
   console.log(`[fetch-portable-node] Downloading ${url}`);
   await download(url, archive);
+  if (process.platform === 'linux') {
+    const expected = LINUX_ARCHIVE_SHA256[`${target.dist}.${target.ext}`];
+    if (!expected) throw new LinuxArchiveIntegrityError('No official SHA-256 pin for this Linux archive.');
+    try {
+      await requirePinnedFile(archive, expected);
+    } catch (err) {
+      throw new LinuxArchiveIntegrityError(err instanceof Error ? err.message : String(err));
+    }
+    console.log('[fetch-portable-node] Verified pinned Linux archive.');
+  }
 
   // tar handles both .tar.gz and .tar.xz on Linux and macOS.
   execFileSync('tar', ['-xf', archive, '-C', tmpDir], { stdio: 'inherit' });
@@ -162,6 +178,11 @@ async function main() {
 
 main().catch((err) => {
   console.warn(`[fetch-portable-node] ${err instanceof Error ? err.message : err}`);
+  if (err instanceof LinuxArchiveIntegrityError) {
+    console.error('[fetch-portable-node] Linux archive integrity verification failed; packaging refused.');
+    process.exitCode = 1;
+    return;
+  }
   if (process.platform === 'win32' && (process.argv.includes('--required') || process.argv.includes('--verify-windows-bundle'))) {
     console.error('[fetch-portable-node] Windows packaging requires the pinned bundled Node executable.');
     process.exitCode = 1;
