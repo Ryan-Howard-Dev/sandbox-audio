@@ -413,7 +413,8 @@ function mergeRemotePlaylistMetadata(
     const remoteName = remote.name.trim();
     if (remoteName && remoteName !== local.name) patch.name = remoteName;
     const remoteDesc = remote.description?.trim();
-    if (remoteDesc && remoteDesc !== local.description) patch.description = remoteDesc;
+    // An explicit empty description is a user edit, not missing metadata.
+    if (remoteDesc !== undefined && remoteDesc !== local.description) patch.description = remoteDesc;
     const conflictResolved =
       patch.name !== undefined || patch.description !== undefined;
     return { patch, conflictResolved };
@@ -512,11 +513,14 @@ export function mergePlaylistsFromManifest(
     const existing = localById.get(remote.id);
 
     if (!existing) {
-      if (incomingTracks.length === 0) continue;
+      // Explicitly empty playlists still carry user-created library metadata.
+      // Nonempty remote playlists with no resolvable tracks remain deferred.
+      if (incomingTracks.length === 0 && remote.trackEnvelopeIds.length > 0) continue;
       const imported: StoredPlaylist = {
         id: remote.id,
         name: remote.name.trim() || 'Synced playlist',
-        description: remote.description?.trim() || 'Synced from locker',
+        // A known blank is different from an omitted remote description.
+        description: remote.description?.trim() ?? 'Synced from locker',
         tracks: incomingTracks,
         updatedAt: remote.updatedAt ?? Date.now(),
       };
