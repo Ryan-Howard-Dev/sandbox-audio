@@ -391,10 +391,30 @@ export type RehydrateContext = {
   playHistory: StoredPlayHit[];
 };
 
+type RehydratedTrackRef = { envelope: MediaEnvelope | null; sourceVerified: boolean };
+
 function rehydrateTrackRef(
   ref: PersistedTrackRef,
   ctx: RehydrateContext,
-): MediaEnvelope | null {
+): RehydratedTrackRef {
+  const fallback = (): RehydratedTrackRef => ({
+    envelope: ref.title?.trim() ? trackRefToEnvelope(ref) : null,
+    sourceVerified: false,
+  });
+  const agrees = (env: MediaEnvelope): boolean =>
+    Boolean(ref.provider && ref.provider !== 'unknown' && ref.sourceId?.trim() &&
+      env.provider === ref.provider && env.sourceId === ref.sourceId);
+
+  // Locker identities are provider/source pairs. A reused display id must not
+  // outrank the original local source, and duplicate source matches are ambiguous.
+  if (ref.provider === 'local-vault' && ref.sourceId?.trim()) {
+    const matches = ctx.lockerEnvelopes.filter(agrees);
+    if (matches.length === 1) return { envelope: matches[0], sourceVerified: true };
+    return fallback();
+  }
+
+  // Preserve existing non-local fallback resolution without claiming a source
+  // identity for an alias, missing provider, or a contradictory exact display id.
   const locker = ctx.lockerEnvelopes.find(
     (e) =>
       e.envelopeId === ref.envelopeId ||
@@ -403,13 +423,15 @@ function rehydrateTrackRef(
         ref.sourceId &&
         e.envelopeId === `local-${ref.sourceId}`),
   );
-  if (locker) return locker;
+  if (locker) return { envelope: locker, sourceVerified: agrees(locker) && locker.envelopeId === ref.envelopeId };
 
   const history = ctx.playHistory.find((h) => h.envelopeId === ref.envelopeId);
-  if (history) return sanitizeRestoredEnvelope(hitToEnvelope(history));
+  if (history) {
+    const envelope = sanitizeRestoredEnvelope(hitToEnvelope(history));
+    return { envelope, sourceVerified: agrees(envelope) };
+  }
 
-  if (!ref.title?.trim()) return null;
-  return trackRefToEnvelope(ref);
+  return fallback();
 }
 
 export function rehydrateQueueState(
@@ -423,8 +445,10 @@ export function rehydrateQueueState(
   // queueIndex can be remapped correctly when earlier/other entries are dropped — a plain
   // length-clamp would silently point at the wrong track once the array has shifted.
   const originalToNewIndex: number[] = [];
+  const originalSourceVerified: boolean[] = [];
   for (const ref of state.playQueue) {
-    const env = rehydrateTrackRef(ref, ctx);
+    const { envelope: env, sourceVerified } = rehydrateTrackRef(ref, ctx);
+    originalSourceVerified.push(sourceVerified);
     if (env) {
       originalToNewIndex.push(playQueue.length);
       playQueue.push(env);
@@ -444,15 +468,29 @@ export function rehydrateQueueState(
     remapped != null && remapped >= 0
       ? remapped
       : clampQueueIndex(state.queueIndex, playQueue.length);
+  let restoredSavedCurrent = false;
   if (savedCurrent) {
-    const idx = playQueue.findIndex((e) => e.envelopeId === savedCurrent);
-    if (idx >= 0) queueIndex = idx;
+    // Resolve the unique original saved reference, not an unrelated rehydrated
+    // entry that happens to reuse its envelope id. Legacy incomplete or duplicate
+    // identities cannot safely carry a playback offset.
+    const originalIndices = state.playQueue.flatMap((ref, i) =>
+      ref.envelopeId === savedCurrent ? [i] : [],
+    );
+    if (originalIndices.length === 1) {
+      const originalIndex = originalIndices[0];
+      const ref = state.playQueue[originalIndex];
+      const mappedIndex = originalToNewIndex[originalIndex];
+      const resolved = mappedIndex != null && mappedIndex >= 0 ? playQueue[mappedIndex] : undefined;
+      if (originalSourceVerified[originalIndex] && ref.provider && ref.provider !== 'unknown' && ref.sourceId?.trim() &&
+          resolved && resolved.provider === ref.provider && resolved.sourceId === ref.sourceId &&
+          (resolved.envelopeId === savedCurrent || ref.provider === 'local-vault')) {
+        queueIndex = mappedIndex;
+        restoredSavedCurrent = true;
+      }
+    }
   }
 
-  const currentTrackId =
-    savedCurrent && playQueue.some((e) => e.envelopeId === savedCurrent)
-      ? savedCurrent
-      : playQueue[queueIndex]?.envelopeId ?? null;
+  const currentTrackId = playQueue[queueIndex]?.envelopeId ?? null;
 
   return {
     playQueue,
@@ -462,7 +500,7 @@ export function rehydrateQueueState(
     currentTrackId,
     // The saved playback position belongs only to the saved current envelope.
     // A fallback queue entry must begin at its own start, never at another track's offset.
-    currentTimeSeconds: savedCurrent && currentTrackId === savedCurrent ? state.currentTimeSeconds : 0,
+    currentTimeSeconds: restoredSavedCurrent ? state.currentTimeSeconds : 0,
     wasPlaying: false,
   };
 }

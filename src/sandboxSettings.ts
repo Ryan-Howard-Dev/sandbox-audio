@@ -401,7 +401,6 @@ const SERVER_DOWNLOAD_TO_LOCKER_KEY = 'sandbox_server_download_to_locker';
 const SERVER_AUTO_START_KEY = 'sandbox_server_auto_start';
 const SERVER_SETUP_COMPLETE_KEY = 'sandbox_server_setup_complete_v1';
 const TIER34_BACKEND_KEY = 'sandbox_tier34_backend_url';
-const DESKTOP_ANCHOR_MIGRATION_KEY = 'sandbox_desktop_anchor_v1';
 
 /** Keep sandbox_tier34_backend_url aligned with vault server mode / remote URL. */
 export function syncTier34BackendUrlFromServerMode(): string | null {
@@ -417,7 +416,8 @@ export function syncTier34BackendUrlFromServerMode(): string | null {
       return remote;
     }
   }
-  if (mode === 'off') {
+  // A remote mode without a usable URL must not retain the previous backend.
+  if (mode === 'off' || mode === 'remote') {
     prefsRemoveItem(TIER34_BACKEND_KEY);
     return null;
   }
@@ -438,15 +438,7 @@ export function ensureDesktopSandboxDefaults(): void {
     saveSandboxServerMode('anchor');
     return;
   }
-  if (
-    prefsGetItem(DESKTOP_ANCHOR_MIGRATION_KEY) !== '1' &&
-    loadSandboxServerMode() === 'off' &&
-    !loadSandboxServerRemoteUrl().trim()
-  ) {
-    prefsSetItem(DESKTOP_ANCHOR_MIGRATION_KEY, '1');
-    saveSandboxServerMode('anchor');
-    return;
-  }
+  // A stored off mode is an explicit locker-only preference, not a missing default.
   syncTier34BackendUrlFromServerMode();
 }
 

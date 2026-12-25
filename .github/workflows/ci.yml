@@ -171,11 +171,26 @@ jobs:
           set -euo pipefail
           ./gradlew assembleDebug --no-daemon
           echo "PASS: assembleDebug (Android debug APK)"
+      - name: Verify Android debug APK outputs
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="android/app/build/outputs/apk/debug/app-${abi}-debug.apk"
+            if [[ ! -f "$apk" || ! -s "$apk" ]]; then
+              echo "::error file=$apk::Expected nonempty Android debug APK for $abi"
+              exit 1
+            fi
+          done
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
           name: android-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+            android/app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
+            android/app/build/outputs/apk/debug/app-x86-debug.apk
+            android/app/build/outputs/apk/debug/app-x86_64-debug.apk
+          if-no-files-found: error
 
   android-release:
     name: Build Android APK (F-Droid parity)

@@ -40,7 +40,7 @@ npm run build:android:apk
 
 This package script runs `npm run build:android` (including the Android-target client build and Capacitor sync) followed by `scripts/android-assemble-debug.mjs`, which invokes the Android Gradle wrapper's `assembleDebug` task on Windows or Linux. The equivalent explicit sequence in the README is `npm run build:android` followed by `assembleDebug` from the Android directory. Do not repeat the earlier generic client build and sync separately. These are source-verified instructions; no APK build was run for this documentation review.
 
-APK output: `android/app/build/outputs/apk/debug/app-debug.apk`
+APK output directory: `android/app/build/outputs/apk/debug/`. Gradle is configured for ABI-specific debug APKs (`app-<ABI>-debug.apk`) with no universal APK. Choose the matching ABI, such as `app-arm64-v8a-debug.apk` for an arm64-v8a device or `app-x86_64-debug.apk` for an x86_64 emulator. Check the generated `output-metadata.json` in that directory if unsure which outputs were built.
 
 ### Install on device
 

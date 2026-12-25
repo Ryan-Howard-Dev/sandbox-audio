@@ -231,7 +231,7 @@ npm run build:android
 cd android && ./gradlew assembleDebug   # Windows: gradlew.bat assembleDebug
 ```
 
-APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Configure LAN tier34 URL on device (no bundled tier34 in APK).
+APK output directory: `android/app/build/outputs/apk/debug/`. The build emits ABI-specific debug APKs (`app-<ABI>-debug.apk`), not a universal `app-debug.apk`. Choose the APK matching your Android device or emulator (for example, `app-arm64-v8a-debug.apk` for an arm64-v8a device or `app-x86_64-debug.apk` for an x86_64 emulator). Configure LAN tier34 URL on device (no bundled tier34 in APK).
 
 ## Key decisions
 
