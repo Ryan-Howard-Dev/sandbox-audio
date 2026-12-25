@@ -279,6 +279,17 @@ describe('storage round trip', () => {
     expect(listAudiobooksInProgress().map((e) => e.bookKey)).toEqual(['new', 'old']);
   });
 
+  it('keeps a listening position on the shelf just after a chapter change', () => {
+    const previous = entry({ bookKey: 'b', chapterIndex: 0, offsetSeconds: 590 });
+    const next = entry({ bookKey: 'b', chapterIndex: 1, offsetSeconds: 1, updatedAt: 1_200 });
+    saveAudiobookProgress(previous);
+    expect(shouldPersistAudiobookProgress(previous, next)).toBe(true);
+    saveAudiobookProgress(next);
+
+    expect(getAudiobookProgress('b')?.offsetSeconds).toBe(1);
+    expect(listAudiobooksInProgress().map((e) => e.bookKey)).toEqual(['b']);
+  });
+
   it('survives corrupt stored JSON rather than throwing', () => {
     localStorage.setItem('sandbox_audiobook_progress_v1', '{not json');
     expect(getAudiobookProgress('a')).toBeNull();

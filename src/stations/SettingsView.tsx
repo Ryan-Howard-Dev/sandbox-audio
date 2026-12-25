@@ -408,6 +408,10 @@ import {
   type SecuritySettings,
 } from '../securitySettings';
 import {
+  reviewLegacyListeningStorage,
+  reapplyLegacyListeningStorage,
+} from '../listeningPersistenceReapply';
+import {
   loadDiscoverStationEnabled,
   saveDiscoverStationEnabled,
 } from '../discoverStationSettings';
@@ -857,6 +861,7 @@ export default function SettingsView({
   const [watchSaving, setWatchSaving] = useState(false);
   const [watchStatusMsg, setWatchStatusMsg] = useState('');
   const [security, setSecurity] = useState<SecuritySettings>(() => loadSecuritySettings());
+  const [legacyListeningStatus, setLegacyListeningStatus] = useState('');
   const [deviceSecretSyncEnabled, setDeviceSecretSyncEnabled] = useState(() =>
     loadDeviceSyncEnabled(),
   );
@@ -4468,6 +4473,41 @@ export default function SettingsView({
                     <div>
                       <p className="font-mono text-sm font-semibold text-[var(--text)]">{row.label}</p>
                       <p className="ui-hint ui-hint--desc">{row.hint}</p>
+                      {row.key === 'dataPersistence' && !security.dataPersistence ? (
+                        <div className="mt-3 space-y-2">
+                          <button
+                            type="button"
+                            className="rounded-lg border px-3 py-2 text-sm"
+                            onClick={() => {
+                              const review = reviewLegacyListeningStorage();
+                              if (review.remaining === null) {
+                                setLegacyListeningStatus('Unable to verify legacy listening storage. Nothing was moved.');
+                                return;
+                              }
+                              if (review.conflicts > 0) {
+                                setLegacyListeningStatus(`${review.remaining} legacy listening metadata groups remain, including ${review.conflicts} conflicting groups. Nothing was moved; your current session is unchanged.`);
+                                return;
+                              }
+                              if (review.status !== 'ready') {
+                                setLegacyListeningStatus('No legacy listening metadata groups remain.');
+                                return;
+                              }
+                              const confirmed = window.confirm(
+                                `Move ${review.remaining} legacy podcast and audiobook metadata groups into this session only? Your current session is preserved. These groups will be lost when this session closes. No conflicting group will be moved.`,
+                              );
+                              const result = reapplyLegacyListeningStorage(review, confirmed);
+                              const remaining = result.remaining === null ? 'unknown' : String(result.remaining);
+                              setLegacyListeningStatus(
+                                `${result.status === 'cancelled' ? 'Cancelled.' : result.status === 'complete' ? 'Finished.' : 'Stopped; unresolved groups were not removed.'} Moved ${result.moved}; legacy groups remaining: ${remaining}; conflicts: ${result.conflicts}.`,
+                              );
+                            }}
+                          >
+                            Review and move legacy listening data into this session
+                          </button>
+                          <p className="ui-hint">Only existing podcast and audiobook metadata. Session closure discards moved groups. Conflicting copies are left unchanged.</p>
+                          {legacyListeningStatus ? <p role="status" className="ui-hint">{legacyListeningStatus}</p> : null}
+                        </div>
+                      ) : null}
                     </div>
                     <SandboxSwitch
                       checked={security[row.key]}
@@ -4475,6 +4515,7 @@ export default function SettingsView({
                       onChange={(checked) => {
                         const next = { ...security, [row.key]: checked };
                         setSecurity(next);
+                        if (row.key === 'dataPersistence') setLegacyListeningStatus('');
                         saveSecuritySettings({ [row.key]: checked });
                         if (row.key === 'defenseProtocol') {
                           setDefenseProtocolBusy(true);

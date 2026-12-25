@@ -10,6 +10,8 @@
  * here reaches the network.
  */
 
+import { prefsGetItem, prefsSetItem } from './prefsStorage';
+
 /** Position within one book. `chapterIndex` is the queue position, not the chapter's own id. */
 export type AudiobookProgress = {
   bookKey: string;
@@ -225,7 +227,7 @@ export function migrateAudiobookProgressKeys(map: AudiobookProgressMap): Audiobo
 
 function readMap(): AudiobookProgressMap {
   try {
-    const raw = localStorage.getItem(AUDIOBOOK_PROGRESS_STORAGE_KEY);
+    const raw = prefsGetItem(AUDIOBOOK_PROGRESS_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
@@ -243,7 +245,7 @@ function readMap(): AudiobookProgressMap {
 
 function writeMap(map: AudiobookProgressMap): void {
   try {
-    localStorage.setItem(AUDIOBOOK_PROGRESS_STORAGE_KEY, JSON.stringify(map));
+    prefsSetItem(AUDIOBOOK_PROGRESS_STORAGE_KEY, JSON.stringify(map));
   } catch {
     /* storage full or unavailable — losing a position must never break playback */
   }
@@ -295,7 +297,7 @@ export function clearAudiobookProgress(bookKey: string): void {
 /** In-progress books, most recent first — the source for a continue-listening shelf. */
 export function listAudiobooksInProgress(limit = 20): AudiobookProgress[] {
   return Object.values(readMap())
-    .filter((entry) => entry.offsetSeconds >= AUDIOBOOK_PROGRESS_MIN_SECONDS)
+    .filter((entry) => entry.chapterIndex > 0 || entry.offsetSeconds >= AUDIOBOOK_PROGRESS_MIN_SECONDS)
     .filter((entry) => !isAudiobookFinished(entry))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, limit);
