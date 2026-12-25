@@ -2,7 +2,18 @@
  * Routes non-secret UI prefs to localStorage or sessionStorage per Defense → Data Persistence.
  */
 
-import { loadSecuritySettings } from './securitySettings';
+// Keep this leaf module free of the security/client dependency graph: strict playback imports it.
+export const DATA_PERSISTENCE_KEY = 'sandbox_data_persistence';
+
+/** Read the non-secret persistence flag with the same defaults as Defense settings. */
+export function loadDataPersistence(): boolean {
+  try {
+    const value = localStorage.getItem(DATA_PERSISTENCE_KEY);
+    return value === null ? true : value === 'true';
+  } catch {
+    return true;
+  }
+}
 
 /** Keys that follow Data Persistence (theme + playback prefs). */
 export const PERSISTED_PREF_KEYS = [
@@ -76,8 +87,7 @@ export const PERSISTED_PREF_KEYS = [
 export type PersistedPrefKey = (typeof PERSISTED_PREF_KEYS)[number];
 
 function prefStore(): Storage {
-  const { dataPersistence } = loadSecuritySettings();
-  return dataPersistence ? localStorage : sessionStorage;
+  return loadDataPersistence() ? localStorage : sessionStorage;
 }
 
 function otherStore(primary: Storage): Storage {

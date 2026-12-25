@@ -8,7 +8,8 @@ import {
   LASTFM_SESSION_KEY,
   LISTENBRAINZ_TOKEN_KEY,
 } from './scrobbleSettings';
-import { migratePrefsOnPersistenceChange } from './prefsStorage';
+import { DATA_PERSISTENCE_KEY, loadDataPersistence, migratePrefsOnPersistenceChange } from './prefsStorage';
+export { DATA_PERSISTENCE_KEY } from './prefsStorage';
 
 export const PROWLARR_URL_KEY = 'sandbox_prowlarr_url';
 export const PROWLARR_API_KEY_KEY = 'sandbox_prowlarr_api_key';
@@ -18,7 +19,6 @@ export const DISCOGS_API_TOKEN_KEY = 'sandbox_discogs_api_token';
 export const EPHEMERAL_CHAMBER_KEY = 'sandbox_ephemeral_chamber';
 export const GHOST_PROTOCOL_KEY = 'sandbox_ghost_protocol';
 export const DEFENSE_PROTOCOL_KEY = 'sandbox_defense_protocol';
-export const DATA_PERSISTENCE_KEY = 'sandbox_data_persistence';
 
 const API_KEY_KEYS = [
   PROWLARR_API_KEY_KEY,
@@ -55,7 +55,7 @@ export function loadSecuritySettings(): SecuritySettings {
     ephemeralChamber: loadBool(EPHEMERAL_CHAMBER_KEY, false),
     ghostProtocol: loadBool(GHOST_PROTOCOL_KEY, true),
     defenseProtocol: loadBool(DEFENSE_PROTOCOL_KEY, true),
-    dataPersistence: loadBool(DATA_PERSISTENCE_KEY, true),
+    dataPersistence: loadDataPersistence(),
   };
 }
 

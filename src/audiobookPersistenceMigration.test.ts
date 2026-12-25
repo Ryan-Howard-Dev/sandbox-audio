@@ -72,6 +72,23 @@ describe('audiobook resume metadata follows Defense Data Persistence', () => {
     expect((await import('./audiobookProgress')).getAudiobookProgress(bookKey)).toBeNull();
   });
 
+  it('uses identical persistence flag defaults and values in preferences and Defense', async () => {
+    const prefs = await import('./prefsStorage');
+    const security = await import('./securitySettings');
+    const store = await import('./audiobookProgress');
+    expect(prefs.DATA_PERSISTENCE_KEY).toBe(security.DATA_PERSISTENCE_KEY);
+    for (const [value, persistent] of [[null, true], ['true', true], ['false', false], ['unexpected', false]] as const) {
+      localStorage.clear();
+      sessionStorage.clear();
+      if (value !== null) localStorage.setItem(security.DATA_PERSISTENCE_KEY, value);
+      expect(prefs.loadDataPersistence()).toBe(persistent);
+      expect(security.loadSecuritySettings().dataPersistence).toBe(persistent);
+      store.saveAudiobookProgress(entry);
+      expect((persistent ? localStorage : sessionStorage).getItem(key)).not.toBeNull();
+      expect((persistent ? sessionStorage : localStorage).getItem(key)).toBeNull();
+    }
+  });
+
   it('keeps the default persistent behaviour and clears the selected book', async () => {
     const store = await import('./audiobookProgress');
     store.saveAudiobookProgress(entry);
