@@ -52,6 +52,8 @@ export function isAndroidLeanbackNative(): boolean {
 /** Native Android tablet (`sw600dp`) — excludes touch tablets from TV UA heuristics. */
 export function isAndroidTabletNative(): boolean {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return false;
+  // TV displays can also be sw600dp; the explicit Leanback feature wins.
+  if (isAndroidLeanbackNative()) return false;
   try {
     const fromBridge = getSandboxNativeBridge()?.isTabletFormFactor?.();
     if (typeof fromBridge === 'boolean') return fromBridge;
