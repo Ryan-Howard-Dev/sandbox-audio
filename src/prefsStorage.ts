@@ -169,6 +169,16 @@ export function migratePrefsOnPersistenceChange(enabled: boolean): void {
   const to = enabled ? localStorage : sessionStorage;
   const from = enabled ? sessionStorage : localStorage;
   for (const key of PERSISTED_PREF_KEYS) {
+    // First-run completion flags are deliberately durable, even when other
+    // preferences become session-only. Recover an old session-only flag first.
+    if (key === 'sandbox_onboarding_complete' || key === 'sandbox_server_setup_complete_v1') {
+      const legacy = sessionStorage.getItem(key);
+      if (localStorage.getItem(key) === null && legacy !== null) {
+        localStorage.setItem(key, legacy);
+      }
+      if (legacy !== null) sessionStorage.removeItem(key);
+      continue;
+    }
     const v = from.getItem(key);
     if (v !== null) {
       to.setItem(key, v);
