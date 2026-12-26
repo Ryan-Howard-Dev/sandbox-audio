@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'src-tauri', 'resources', 'node');
 const outExe = join(outDir, 'node.exe');
+const outNotice = join(outDir, 'LICENSE');
 
 /** Pin LTS — update when bumping desktop runtime. */
 const NODE_VERSION = '22.16.0';
@@ -47,6 +48,13 @@ const LINUX_ARCHIVE_SHA256 = Object.freeze({
   'node-v22.16.0-linux-arm64.tar.xz': 'eab80cb88f8fda1e65f5e8d0420c9809bdb320b03fd34976ab7161b6e703b910',
 });
 class LinuxArchiveIntegrityError extends Error {}
+class NodeNoticeIntegrityError extends Error {}
+// Official v22.16.0 LICENSE, copied by the upstream Unix/Windows package builders.
+// Accept only the exact LF or CRLF representation; preserve the archived bytes.
+const NODE_NOTICE_SHA256 = [
+  '1ae62e2015784ba438db7b04ebd33f3c4ff3efdb824c111c4ececd99945fd52d',
+  '0fa7833794553b38c02f14c5b86a708dc79372fde5232fe2ca97b52135ee08eb',
+];
 
 async function requirePinnedFile(file, expected) {
   const stat = lstatSync(file);
@@ -56,7 +64,34 @@ async function requirePinnedFile(file, expected) {
   if (hash.digest('hex') !== expected) throw new Error(`SHA-256 mismatch: ${file}`);
 }
 
+async function requireNodeNotice(file) {
+  for (const expected of NODE_NOTICE_SHA256) {
+    try {
+      await requirePinnedFile(file, expected);
+      return;
+    } catch {
+      // Try the other official line-ending representation.
+    }
+  }
+  throw new NodeNoticeIntegrityError(`Missing or unverified Node ${NODE_VERSION} LICENSE: ${file}`);
+}
+
+function bundledNodePresent() {
+  return existsSync(outExe) || existsSync(join(outDir, 'node'));
+}
+
+async function installNodeNotice(extractedNotice) {
+  try {
+    renameSync(extractedNotice, outNotice);
+    await requireNodeNotice(outNotice);
+  } catch (err) {
+    throw new NodeNoticeIntegrityError(`Cannot stage verified Node LICENSE: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
 async function verifyWindowsBundle() {
+  // The resource directory is bundled on every desktop platform, not just Windows.
+  if (bundledNodePresent()) await requireNodeNotice(outNotice);
   if (process.platform !== 'win32') return;
   await requirePinnedFile(outExe, WINDOWS_EXE_SHA256);
   const entrypoint = join(root, 'dist', 'tier34-server.mjs');
@@ -77,8 +112,13 @@ async function download(url, dest) {
 async function fetchUnixNode(target) {
   const outBin = join(outDir, 'node');
   if (existsSync(outBin) && !process.argv.includes('--force')) {
-    console.log(`[fetch-portable-node] Already present: ${outBin}`);
-    return;
+    try {
+      await requireNodeNotice(outNotice);
+      console.log(`[fetch-portable-node] Already present with verified LICENSE: ${outBin}`);
+      return;
+    } catch {
+      console.warn('[fetch-portable-node] Cached Unix runtime LICENSE is missing or stale; recovering from the archive.');
+    }
   }
   const tmpDir = join(root, '.tmp-node-fetch');
   rmSync(tmpDir, { recursive: true, force: true });
@@ -102,11 +142,14 @@ async function fetchUnixNode(target) {
   execFileSync('tar', ['-xf', archive, '-C', tmpDir], { stdio: 'inherit' });
   const extracted = join(tmpDir, target.dist, 'bin', 'node');
   if (!existsSync(extracted)) throw new Error(`node not found after extract: ${extracted}`);
+  const extractedNotice = join(tmpDir, target.dist, 'LICENSE');
+  await requireNodeNotice(extractedNotice);
 
   mkdirSync(outDir, { recursive: true });
   const { copyFileSync, chmodSync, statSync } = await import('node:fs');
   copyFileSync(extracted, outBin);
   chmodSync(outBin, 0o755);
+  await installNodeNotice(extractedNotice);
   rmSync(tmpDir, { recursive: true, force: true });
   console.log(
     `[fetch-portable-node] Wrote ${outBin} (${Math.round(statSync(outBin).size / 1024 / 1024)} MB)`,
@@ -135,10 +178,11 @@ async function main() {
   if (existsSync(outExe) && !process.argv.includes('--force')) {
     try {
       await requirePinnedFile(outExe, WINDOWS_EXE_SHA256);
-      console.log(`[fetch-portable-node] Verified existing: ${outExe}`);
+      await requireNodeNotice(outNotice);
+      console.log(`[fetch-portable-node] Verified existing runtime and LICENSE: ${outExe}`);
       return;
     } catch {
-      console.warn('[fetch-portable-node] Existing Windows runtime is not the pinned executable; replacing only after verification.');
+      console.warn('[fetch-portable-node] Existing Windows runtime or LICENSE is not verified; replacing only after verification.');
     }
   }
 
@@ -167,17 +211,25 @@ async function main() {
 
     const extractedExe = join(extractDir, NODE_DIST, 'node.exe');
     await requirePinnedFile(extractedExe, WINDOWS_EXE_SHA256);
+    const extractedNotice = join(extractDir, NODE_DIST, 'LICENSE');
+    await requireNodeNotice(extractedNotice);
     mkdirSync(outDir, { recursive: true });
     // The staged file is on the same filesystem; never delete the prior runtime first.
     renameSync(extractedExe, outExe);
+    await installNodeNotice(extractedNotice);
     console.log(`[fetch-portable-node] Wrote verified executable: ${outExe}`);
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 
-main().catch((err) => {
+main().catch(async (err) => {
   console.warn(`[fetch-portable-node] ${err instanceof Error ? err.message : err}`);
+  if (err instanceof NodeNoticeIntegrityError) {
+    console.error('[fetch-portable-node] Node LICENSE verification failed; packaging refused.');
+    process.exitCode = 1;
+    return;
+  }
   if (err instanceof LinuxArchiveIntegrityError) {
     console.error('[fetch-portable-node] Linux archive integrity verification failed; packaging refused.');
     process.exitCode = 1;
@@ -187,6 +239,16 @@ main().catch((err) => {
     console.error('[fetch-portable-node] Windows packaging requires the pinned bundled Node executable.');
     process.exitCode = 1;
     return;
+  }
+  // A failed download must not turn a stale cached executable into an unlicensed bundle.
+  if (bundledNodePresent()) {
+    try {
+      await requireNodeNotice(outNotice);
+    } catch (noticeError) {
+      console.error(`[fetch-portable-node] ${noticeError.message}; packaging refused.`);
+      process.exitCode = 1;
+      return;
+    }
   }
   console.warn('[fetch-portable-node] Desktop install will fall back to system Node on PATH.');
   // The directory must exist even when the download fails: tauri.conf.json lists it as a

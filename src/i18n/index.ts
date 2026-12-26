@@ -65,9 +65,9 @@ function resolveNested(dict: TranslationDict, key: string): string | undefined {
 
 function interpolate(text: string, params?: TranslationParams): string {
   if (!params) return text;
-  return Object.entries(params).reduce(
-    (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
-    text,
+  // Insert each original placeholder once, without interpreting user text as a replacement pattern.
+  return text.replace(/\{([^{}]+)\}/g, (placeholder, key: string) =>
+    Object.prototype.propertyIsEnumerable.call(params, key) ? String(params[key]) : placeholder,
   );
 }
 

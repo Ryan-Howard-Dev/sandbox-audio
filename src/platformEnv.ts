@@ -186,7 +186,13 @@ function disablePwaServiceWorkerOnNative(): void {
     return;
   }
 
-  const sw = navigator.serviceWorker;
+  let sw: ServiceWorkerContainer;
+  try {
+    sw = navigator.serviceWorker;
+  } catch (error) {
+    console.warn('[Sandbox] Cannot access native service-worker API:', error);
+    return;
+  }
   const blockedRegister = (): Promise<ServiceWorkerRegistration> =>
     Promise.reject(
       new DOMException('Service workers are disabled on Capacitor native', 'AbortError'),
@@ -199,19 +205,27 @@ function disablePwaServiceWorkerOnNative(): void {
       writable: true,
     });
   } catch {
-    (sw as ServiceWorkerContainer & { register: typeof blockedRegister }).register =
-      blockedRegister;
-  }
-
-  void sw.getRegistrations().then((registrations) => {
-    for (const registration of registrations) {
-      void registration.unregister();
+    try {
+      (sw as ServiceWorkerContainer & { register: typeof blockedRegister }).register =
+        blockedRegister;
+    } catch (error) {
+      console.warn('[Sandbox] Cannot block native service-worker registration:', error);
     }
-  });
-
-  if (typeof caches !== 'undefined') {
-    void caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))));
   }
+
+  // WebView policy can reject these housekeeping calls; do not abort app startup.
+  void Promise.resolve()
+    .then(() => sw.getRegistrations())
+    .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
+    .catch((error) => console.warn('[Sandbox] Cannot unregister native service workers:', error));
+
+  void Promise.resolve()
+    .then(() => {
+      if (typeof caches !== 'undefined') {
+        return caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))));
+      }
+    })
+    .catch((error) => console.warn('[Sandbox] Cannot clear native service-worker caches:', error));
 }
 
 /** Apply `data-platform` on :root and expose read-only `window.__SANDBOX_PLATFORM__`. */

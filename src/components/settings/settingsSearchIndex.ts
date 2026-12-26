@@ -566,6 +566,7 @@ export function filterSettingsSearch(
 ): SettingsSearchItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const terms = q.split(/\s+/);
 
   return items.filter((item) => {
     const haystack = [
@@ -578,6 +579,6 @@ export function filterSettingsSearch(
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
-    return haystack.includes(q);
+    return terms.every((term) => haystack.includes(term));
   });
 }

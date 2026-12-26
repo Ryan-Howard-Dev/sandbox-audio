@@ -7,16 +7,18 @@ vi.mock('./sandboxSettings', () => ({ getPlaybackVolumeCap: () => 1 }));
 
 describe('global playback shortcuts preserve focused controls', () => {
   const togglePlay = vi.fn();
+  const focusSearch = vi.fn();
   let cleanup: () => void;
 
-  function press(target: HTMLElement, code = 'Space', key = ' ') {
-    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code, key });
+  function press(target: HTMLElement, code = 'Space', key = ' ', modifiers: KeyboardEventInit = {}) {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code, key, ...modifiers });
     target.dispatchEvent(event);
     return event;
   }
 
   beforeEach(() => {
     togglePlay.mockClear();
+    focusSearch.mockClear();
     cleanup = registerKeyboardShortcuts({
       togglePlay,
       toggleMute: vi.fn(),
@@ -25,7 +27,7 @@ describe('global playback shortcuts preserve focused controls', () => {
       seekRelative: vi.fn(),
       getVolume: () => 0.5,
       setVolume: vi.fn(),
-      focusSearch: vi.fn(),
+      focusSearch,
       isIdle: () => false,
     });
   });
@@ -92,5 +94,33 @@ describe('global playback shortcuts preserve focused controls', () => {
     expect(press(document.body).defaultPrevented).toBe(true);
     expect(press(document.body, 'KeyK', 'k').defaultPrevented).toBe(true);
     expect(togglePlay).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps Ctrl+K, Meta+K and slash inside an open modal instead of focusing background search', () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const input = document.createElement('input');
+    const button = document.createElement('button');
+    dialog.append(input, button);
+    document.body.append(dialog);
+    input.focus();
+    expect(press(input, 'KeyK', 'k', { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(press(input, 'KeyK', 'k', { metaKey: true }).defaultPrevented).toBe(false);
+    button.focus();
+    expect(press(button, 'Slash', '/').defaultPrevented).toBe(false);
+    expect(focusSearch).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('still lets Ctrl+K focus search from an input and slash from the shell when no modal is open', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+    expect(press(input, 'KeyK', 'k', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(press(input, 'Slash', '/').defaultPrevented).toBe(false);
+    input.blur();
+    expect(press(document.body, 'Slash', '/').defaultPrevented).toBe(true);
+    expect(focusSearch).toHaveBeenCalledTimes(2);
   });
 });

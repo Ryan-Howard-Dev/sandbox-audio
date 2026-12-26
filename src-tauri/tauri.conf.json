@@ -31,7 +31,8 @@
     "active": true,
     "resources": [
       "../dist/",
-      "resources/node/"
+      "resources/node/",
+      "../LICENSE"
     ],
     "targets": [
       "msi",

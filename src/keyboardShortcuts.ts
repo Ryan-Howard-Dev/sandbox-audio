@@ -100,6 +100,9 @@ export function registerKeyboardShortcuts(
   const onKeyDown = (event: KeyboardEvent) => {
     if (isCtrlSpace(event) || isAltArrow(event)) return;
 
+    // A modal owns keyboard focus; do not move it to background search.
+    if (isModalOpen()) return;
+
     if (!carMode && (event.ctrlKey || event.metaKey) && event.code === 'KeyK') {
       event.preventDefault();
       handlers.focusSearch();

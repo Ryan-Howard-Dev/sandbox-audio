@@ -1417,7 +1417,7 @@
     "pinsFull": "Pin slots full — unpin an album first (max 4).",
     "downloaded": "Offline",
     "partialDownload": "Partial",
-    "releaseNotifBellAria": "{{count}} new releases from artists you follow",
+    "releaseNotifBellAria": "{count} new releases from artists you follow",
     "play": "Play",
     "shuffle": "Shuffle",
     "upload": "Upload",

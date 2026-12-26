@@ -70,9 +70,18 @@ export function platformIdToArchitectFont(fontId: PlatformFontId): string {
   return FONT_ID_TO_LEGACY[fontId] ?? 'sans-serif';
 }
 
+function readStoredTypography(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    // Storage may be blocked; typography must still work for this session.
+    return null;
+  }
+}
+
 export function loadPlatformTypography(): { fontId: PlatformFontId; sizePx: number } {
-  const rawId = localStorage.getItem(FONT_ID_KEY) as PlatformFontId | null;
-  const legacyFont = localStorage.getItem(LEGACY_FONT_KEY);
+  const rawId = readStoredTypography(FONT_ID_KEY) as PlatformFontId | null;
+  const legacyFont = readStoredTypography(LEGACY_FONT_KEY);
   let fontId: PlatformFontId =
     rawId && rawId in PLATFORM_FONTS ? rawId : 'inter';
   if (legacyFont && legacyFont in LEGACY_FONT_TO_ID) {
@@ -81,7 +90,7 @@ export function loadPlatformTypography(): { fontId: PlatformFontId; sizePx: numb
       fontId = legacyId;
     }
   }
-  const rawSize = parseInt(localStorage.getItem(FONT_SIZE_KEY) ?? '', 10);
+  const rawSize = parseInt(readStoredTypography(FONT_SIZE_KEY) ?? '', 10);
   const sizePx =
     Number.isFinite(rawSize) && rawSize >= 12 && rawSize <= 24
       ? rawSize
@@ -107,9 +116,13 @@ export function applyPlatformTypography(fontId: PlatformFontId, sizePx: number):
   root.style.setProperty('--app-font-size', sizeValue);
   // rem-based UI scales from html root font-size.
   root.style.fontSize = sizeValue;
-  localStorage.setItem(FONT_ID_KEY, fontId);
-  localStorage.setItem(FONT_SIZE_KEY, String(clamped));
-  localStorage.setItem(LEGACY_FONT_KEY, FONT_ID_TO_LEGACY[fontId]);
+  try {
+    localStorage.setItem(FONT_ID_KEY, fontId);
+    localStorage.setItem(FONT_SIZE_KEY, String(clamped));
+    localStorage.setItem(LEGACY_FONT_KEY, FONT_ID_TO_LEGACY[fontId]);
+  } catch {
+    // The current style is already applied; do not abort bootstrap or UI updates.
+  }
   window.dispatchEvent(new Event('sandbox-typography-change'));
 }
 
