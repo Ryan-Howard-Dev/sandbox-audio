@@ -45,8 +45,8 @@ the device's own speech engine, so a book or a paper you hold only as a file bec
 can listen to on a commute. It reads the chapter marks embedded in M4B files, groups recordings
 split across many files back into single books, imports a Calibre library from its folder tree
 without touching its database, and recognises series so the next volume is offered when you finish
-one. Public-domain catalogues — LibriVox, Project Gutenberg, the Internet Archive — are searchable
-from inside it.
+one. LibriVox, Project Gutenberg and the Internet Archive are searchable from inside it. Check each
+item’s rights in the applicable jurisdiction; catalogue availability does not establish permission to reuse.
 
 That combination is the unusual part. Players that handle music and podcasts well are common;
 players that treat audiobooks as a first-class format are rarer; players that will also read your
