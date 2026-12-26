@@ -1,4 +1,23 @@
-# Codebase Health — 2026-07-09
+# Codebase Health
+
+## Last fully verified CI snapshot — 2026-12-25
+
+**Source revision:** [`ef426689`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/ef42668948a581546cde7451cba808ae97e6b199). [CI run #123](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721) completed successfully (8 of 8 jobs).
+
+[CI run #124](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703) for the newer [`a65daa33`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/a65daa3399260ed3865172b25bbe3b8eef9d8d5f) revision was in progress when this evidence was reviewed on 26 December 2026. Check that run for its final result; do not carry the previous pass forward to the newer revision.
+
+| Check | Observed result |
+|---|---|
+| Lint, TypeScript and Vitest | [1,855 tests passed across 260 test files](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721/job/160309764703); lint and typecheck job passed. |
+| Web/PWA and server | Build job passed. |
+| Windows and Linux desktop | Tauri build jobs passed; no clean-machine installation or complete native acceptance inferred. |
+| Android | Debug APK build, unsigned F-Droid parity build, emulator smoke and playback E2E passed. The [playback job](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721/job/160310428838) recorded direct audio, a gapless boundary and a locker fixture. |
+
+These are automated CI results for the identified revision, not a claim that every feature or manual device scenario has passed. Native desktop onboarding and restart persistence, commercial streaming coverage and broader device/TV acceptance remain outside this evidence. No signed or published release is claimed. See [STATUS.md](./STATUS.md) and [known limitations](./README.md#known-limitations).
+
+## Historical snapshot — 2026-07-09
+
+The July measurements and observations below are retained for provenance. They are not a current health report: the July risk entries predate the successful December CI run, and the later July 31 test count is separately dated. Historic line counts and recommendations have not been remeasured or independently accepted here.
 
 Snapshot for **Sandbox Music** (`sovereign-music-console`). Documentation only; no refactor applied.
 
@@ -39,7 +58,7 @@ Measured with PowerShell `(Get-Content … | Measure-Object -Line).Lines` on 202
 - **Partial shell extraction already done** — Hooks (`useMobileShell`, `usePlayerHomeNavigation`, `useAndroidShellBridges`, …) and lazy station chunks reduce initial bundle vs monolith baseline.
 - **Playback logic modularizing** — `playbackSession.ts`, `podcastPlayback.ts`, `ensureLockerPlayable.ts`, `exoQueueSync.ts`, `play/*` policies extracted from the shell.
 
-### Risks
+### Risks (historical July snapshot; not current CI failures)
 
 | Area | Status |
 |------|--------|
@@ -49,7 +68,7 @@ Measured with PowerShell `(Get-Content … | Measure-Object -Line).Lines` on 202
 | **Phone E2E gate** | Scripts exist; not enforced on every release build. |
 | **Safe-area / mobile layout** | User-reported overlaps; iterative fixes ongoing. |
 
-### Recommendations (non-blocking)
+### Recommendations (historical July snapshot; reassess before acting)
 
 1. Fix the 13 `tsc` errors before the next tagged release.
 2. Stabilize the 3 failing unit tests or quarantine with tracked issues.

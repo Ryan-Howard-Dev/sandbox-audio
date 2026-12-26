@@ -8,7 +8,8 @@
 
 [![License](https://img.shields.io/badge/License-GPL--3.0-C2410C?style=for-the-badge&labelColor=07080c)](./LICENSE)
 [![Local first](https://img.shields.io/badge/Local–first-your%20library%2C%20your%20hardware-C2410C?style=for-the-badge&labelColor=07080c)](#why-this-exists)
-[![Telemetry](https://img.shields.io/badge/Telemetry-none-6E758C?style=for-the-badge&labelColor=07080c)](#why-this-exists)
+[![Author-operated telemetry](https://img.shields.io/badge/Author--operated%20telemetry-not%20documented-6E758C?style=for-the-badge&labelColor=07080c)](#why-this-exists)
+[![CI](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/workflows/ci.yml)
 
 [![Platforms](https://img.shields.io/badge/Web·PWA-1C1C1E?style=flat-square&labelColor=07080c)](./BUILDING.md)
 [![Desktop](https://img.shields.io/badge/Tauri%20desktop-Windows%20·%20Linux-1C1C1E?style=flat-square&labelColor=07080c)](./BUILDING.md)
@@ -18,10 +19,11 @@
 
 ---
 
-**Sandbox Audio** is a self-hosted player built on three pillars — **music**, **podcasts** and
+**Sandbox Audio** is a beta self-hosted player built on three pillars — **music**, **podcasts** and
 **audiobooks** — which share one playback engine, one queue and one library. It runs as a **web
 application**, as **desktop software** for Windows and Linux, and on **Android**, including Android
-TV, and it continues to work when the network does not.
+TV. Media available locally is designed for offline playback; remote catalogues and optional online
+integrations can require a connection.
 
 <p align="center">
   <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="230" alt="Sandbox Audio Android beta audiobook playback screen">
@@ -29,6 +31,12 @@ TV, and it continues to work when the network does not.
 </p>
 
 <p align="center"><em>Existing Android beta screenshots from this repository; not evidence of a published release.</em></p>
+
+## Build and verification evidence
+
+- Last fully verified [CI run #123 (25 December 2026)](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721), revision [`ef426689`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/ef42668948a581546cde7451cba808ae97e6b199): all 8 jobs passed, including [1,855 automated tests across 260 files](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721/job/160309764703), Windows/Linux desktop and web builds, Android debug and unsigned F-Droid parity builds, and [emulator playback](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721/job/160310428838).
+- [CI run #124](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703) for the newer [`a65daa33`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/a65daa3399260ed3865172b25bbe3b8eef9d8d5f) revision was in progress when this evidence was reviewed on 26 December 2026. Check that run for its final result; do not carry the previous pass forward to the newer revision.
+- Read [build instructions](./BUILDING.md), [dated verification status](./STATUS.md) and [known limitations](#known-limitations). Automated CI and emulator evidence do not establish complete manual device testing, native desktop onboarding and restart persistence, commercial streaming coverage or a signed public release.
 
 The audiobooks pillar is the broadest of the three, and covers reading as well as listening. It
 handles spoken-word recordings, your ebook collection and your own documents, and it will narrate
