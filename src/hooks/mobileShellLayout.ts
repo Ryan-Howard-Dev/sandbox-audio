@@ -83,6 +83,7 @@ export function matchesMobileShellViewport(maxWidthPx = MOBILE_SHELL_MAX_WIDTH_P
  */
 export function usesMobileShellLayout(maxWidthPx = MOBILE_SHELL_MAX_WIDTH_PX): boolean {
   if (isTauri()) return false;
+  if (isCapacitorNative() && detectTVPlatform()) return false;
   if (prefersTabletBottomNav()) return true;
   if (isTabletViewport()) return false;
   if (isNativeMobileShellClient()) return true;

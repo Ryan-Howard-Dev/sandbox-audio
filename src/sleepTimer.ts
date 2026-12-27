@@ -97,7 +97,14 @@ function readSleep(): PersistedSleepTimer | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as PersistedSleepTimer;
-    if (!parsed?.preset) return null;
+    const def = SLEEP_TIMER_PRESETS.find((p) => p.id === parsed?.preset);
+    if (!def || !Number.isSafeInteger(parsed.startedAt)) return null;
+    if (def.minutes === undefined) {
+      if (parsed.endsAt !== null) return null;
+    } else if (
+      !Number.isSafeInteger(parsed.endsAt) ||
+      parsed.endsAt !== parsed.startedAt + def.minutes * 60_000
+    ) return null;
     return parsed;
   } catch {
     return null;

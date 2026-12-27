@@ -1729,6 +1729,7 @@ export default function SettingsView({
   const handleSettingsSearchSelect = (item: SettingsSearchItem) => {
     setActiveTab(item.categoryId);
     if (isMobileLayout) setMobileDrill(item.categoryId);
+    else if (item.categoryId === 'telemetry' || item.categoryId === 'diagnostics') setAdvancedNavOpen(true);
     setSettingsSearchQuery('');
     if (item.anchorId) setPendingSettingsAnchor(item.anchorId);
   };

@@ -564,7 +564,7 @@ export function filterSettingsSearch(
   items: SettingsSearchItem[],
   query: string,
 ): SettingsSearchItem[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase().normalize('NFC');
   if (!q) return [];
   const terms = q.split(/\s+/);
 
@@ -578,7 +578,8 @@ export function filterSettingsSearch(
     ]
       .filter(Boolean)
       .join(' ')
-      .toLowerCase();
+      .toLowerCase()
+      .normalize('NFC');
     return terms.every((term) => haystack.includes(term));
   });
 }
