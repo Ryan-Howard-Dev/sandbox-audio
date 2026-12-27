@@ -6124,6 +6124,7 @@ export default function SettingsView({
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={heroDisplay === opt.id}
                       onClick={() => {
                         setHeroDisplay(opt.id);
                         saveHeroDisplayMode(opt.id);

@@ -295,6 +295,7 @@ export default function ServerDiscovery({
               <button
                 key={card.id}
                 type="button"
+                aria-pressed={discoveryMode === card.id}
                 onClick={() => applyMode(card.id)}
                 className={cardClass(discoveryMode === card.id)}
               >
