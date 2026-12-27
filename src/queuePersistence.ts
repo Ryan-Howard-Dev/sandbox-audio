@@ -413,19 +413,33 @@ function rehydrateTrackRef(
     return fallback();
   }
 
-  // Preserve existing non-local fallback resolution without claiming a source
-  // identity for an alias, missing provider, or a contradictory exact display id.
-  const locker = ctx.lockerEnvelopes.find(
-    (e) =>
-      e.envelopeId === ref.envelopeId ||
-      (ref.sourceId && e.sourceId === ref.sourceId) ||
-      (ref.provider === 'local-vault' &&
-        ref.sourceId &&
-        e.envelopeId === `local-${ref.sourceId}`),
-  );
+  // A known original source must outrank a reused display id for non-local
+  // tracks too. A same-source locker alias can still provide offline playback,
+  // but a contradictory source must never replace the queue entry.
+  const knownSource = ref.sourceId?.trim() ? ref.sourceId : undefined;
+  let locker: MediaEnvelope | undefined;
+  if (knownSource) {
+    const matches = ctx.lockerEnvelopes.filter((e) => e.sourceId === knownSource);
+    const exact = matches.filter(agrees);
+    // Prefer the unique original provider/source; if that is absent, retain a
+    // unique same-source offline alias without claiming provider verification.
+    if (exact.length === 1) locker = exact[0];
+    else if (exact.length > 1 || matches.length > 1) return fallback();
+    else if (matches.length === 1) locker = matches[0];
+  } else {
+    // Older saved references without source identity retain the old display-id
+    // resolution, but cannot carry a verified position.
+    locker = ctx.lockerEnvelopes.find((e) => e.envelopeId === ref.envelopeId);
+  }
   if (locker) return { envelope: locker, sourceVerified: agrees(locker) && locker.envelopeId === ref.envelopeId };
 
-  const history = ctx.playHistory.find((h) => h.envelopeId === ref.envelopeId);
+  const historyMatches = ctx.playHistory.filter((h) =>
+    h.envelopeId === ref.envelopeId &&
+    (!knownSource || (h.sourceId ?? h.envelopeId) === knownSource),
+  );
+  const history = knownSource && ref.provider && ref.provider !== 'unknown'
+    ? historyMatches.find((h) => h.provider === ref.provider) ?? historyMatches[0]
+    : historyMatches[0];
   if (history) {
     const envelope = sanitizeRestoredEnvelope(hitToEnvelope(history));
     return { envelope, sourceVerified: agrees(envelope) };

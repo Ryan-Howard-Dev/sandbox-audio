@@ -26,6 +26,28 @@ wait_logcat() {
   return 1
 }
 
+verify_restart_persistence() {
+  adb -s "$EMU_SERIAL" logcat -c >/dev/null
+  deeplink 'probe-vinyl?mode=album-cover'
+  wait_logcat 'SandboxE2E.*AREA=vinyl-mode RESULT=PASS.*mode=album-cover.*modeOk=true visualOk=true' 25 ||
+    { echo 'Persistence FAIL: baseline'; return 1; }
+
+  adb -s "$EMU_SERIAL" logcat -c >/dev/null
+  deeplink 'set-vinyl-mode?mode=vinyl-shades'
+  wait_logcat 'SandboxE2E.*AREA=vinyl-mode-set RESULT=PASS.*mode=vinyl-shades' 25 ||
+    { echo 'Persistence FAIL: save'; return 1; }
+
+  adb -s "$EMU_SERIAL" shell am force-stop "$PACKAGE" >/dev/null
+  local launch
+  launch="$(adb -s "$EMU_SERIAL" shell am start -W -n "$PACKAGE/.MainActivity")"
+  grep -q 'Status: ok' <<< "$launch"
+  adb -s "$EMU_SERIAL" logcat -c >/dev/null
+  deeplink 'probe-vinyl?mode=vinyl-shades'
+  wait_logcat 'SandboxE2E.*AREA=vinyl-mode RESULT=PASS.*mode=vinyl-shades.*modeOk=true visualOk=true' 25 ||
+    { echo 'Persistence FAIL: fresh post-restart readback'; return 1; }
+  echo 'PERSISTENCE PASS: nondefault hero display survived force-stop'
+}
+
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
   SANDBOX_ANDROID_E2E=true npm run build:android:apk
 fi
@@ -43,6 +65,10 @@ wait_logcat 'SandboxE2E.*AREA=onboarding RESULT=PASS' 90 || { echo 'Smoke FAIL: 
 
 deeplink 'clear-server'
 sleep 4
+
+export -f deeplink wait_logcat verify_restart_persistence
+EMU_SERIAL="$EMU_SERIAL" PACKAGE="$PACKAGE" timeout 120s bash -c \
+  'set -euo pipefail; verify_restart_persistence'
 
 # A smoke test asks one question: does the app boot and play audio? It used to ask that via
 # a YouTube-sourced track, which cannot be fetched from a datacenter IP (R-017), so it failed

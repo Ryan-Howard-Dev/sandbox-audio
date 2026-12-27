@@ -3,7 +3,7 @@
  * app restarts and force-stop even when Data Persistence routes other prefs to sessionStorage.
  */
 
-import { prefsGetItem, prefsSetItem } from './prefsStorage';
+import { prefsGetItem, trySetDurablePrefItem, trySetSessionFirstRunPrefItem } from './prefsStorage';
 
 export function firstRunGetItem(key: string): string | null {
   try {
@@ -11,11 +11,8 @@ export function firstRunGetItem(key: string): string | null {
     if (fromLocal !== null) return fromLocal;
     const fromSession = sessionStorage.getItem(key);
     if (fromSession !== null) {
-      try {
-        localStorage.setItem(key, fromSession);
-        sessionStorage.removeItem(key);
-      } catch {
-        /* quota */
+      if (trySetDurablePrefItem(key, fromSession)) {
+        try { sessionStorage.removeItem(key); } catch { /* ignore */ }
       }
       return fromSession;
     }
@@ -26,18 +23,16 @@ export function firstRunGetItem(key: string): string | null {
 }
 
 export function firstRunSetItem(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
+  if (trySetDurablePrefItem(key, value)) {
     try {
       sessionStorage.removeItem(key);
     } catch {
       /* ignore */
     }
     return;
-  } catch {
-    /* fall through */
   }
-  prefsSetItem(key, value);
+  // Preserve the existing degraded session fallback when durable storage cannot recover.
+  trySetSessionFirstRunPrefItem(key, value);
 }
 
 export function firstRunRemoveItem(key: string): void {

@@ -9,12 +9,15 @@ import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'src-tauri', 'resources', 'node');
 const outExe = join(outDir, 'node.exe');
 const outNotice = join(outDir, 'LICENSE');
+// Keep proof outside bundled resources, under the repository's ignored .tmp_* pattern.
+const linuxProofDir = join(root, '.tmp_node-fetch-proof');
 
 /** Pin LTS — update when bumping desktop runtime. */
 const NODE_VERSION = '22.16.0';
@@ -56,12 +59,16 @@ const NODE_NOTICE_SHA256 = [
   '0fa7833794553b38c02f14c5b86a708dc79372fde5232fe2ca97b52135ee08eb',
 ];
 
-async function requirePinnedFile(file, expected) {
+async function digestRegularFile(file) {
   const stat = lstatSync(file);
   if (!stat.isFile() || stat.size === 0) throw new Error(`Missing or empty required file: ${file}`);
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(file)) hash.update(chunk);
-  if (hash.digest('hex') !== expected) throw new Error(`SHA-256 mismatch: ${file}`);
+  return hash.digest('hex');
+}
+
+async function requirePinnedFile(file, expected) {
+  if (await digestRegularFile(file) !== expected) throw new Error(`SHA-256 mismatch: ${file}`);
 }
 
 async function requireNodeNotice(file) {
@@ -89,7 +96,43 @@ async function installNodeNotice(extractedNotice) {
   }
 }
 
+function pathPresent(file) {
+  return lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+}
+
+async function verifyLinuxBundle() {
+  const outBin = join(outDir, 'node');
+  if (pathPresent(outExe)) throw new LinuxArchiveIntegrityError('Unexpected Windows runtime in Linux bundle.');
+  if (!pathPresent(outBin)) return;
+  try {
+    await requireNodeNotice(outNotice);
+    const target = nodeDistFor(process.platform, process.arch);
+    const name = `${target.dist}.${target.ext}`;
+    const archive = join(linuxProofDir, name);
+    const expected = LINUX_ARCHIVE_SHA256[name];
+    if (!expected) throw new Error('No pinned Linux archive.');
+    await requirePinnedFile(archive, expected);
+    const stat = lstatSync(outBin);
+    if (!stat.isFile() || !(stat.mode & 0o111)) throw new Error('Linux runtime must be an executable regular file.');
+    // Recompute from the authenticated archive, never from a locally writable checksum marker.
+    const tar = spawn('tar', ['-xOf', archive, `${target.dist}/bin/node`], { stdio: ['ignore', 'pipe', 'ignore'] });
+    const exited = once(tar, 'close');
+    // Observe errors immediately even before stdout completes.
+    exited.catch(() => {});
+    const hash = createHash('sha256');
+    let size = 0;
+    for await (const chunk of tar.stdout) { hash.update(chunk); size += chunk.length; }
+    const [code, signal] = await exited;
+    if (code !== 0 || signal !== null || size === 0) throw new Error('Cannot read pinned Linux archive runtime.');
+    if (await digestRegularFile(outBin) !== hash.digest('hex')) throw new Error('Bundled Linux runtime does not match pinned archive.');
+    console.log('[fetch-portable-node] Verified pinned Linux runtime and LICENSE.');
+  } catch (error) {
+    throw new LinuxArchiveIntegrityError(error instanceof Error ? error.message : String(error));
+  }
+}
+
 async function verifyWindowsBundle() {
+  if (process.platform === 'linux') { await verifyLinuxBundle(); return; }
   // The resource directory is bundled on every desktop platform, not just Windows.
   if (bundledNodePresent()) await requireNodeNotice(outNotice);
   if (process.platform !== 'win32') return;
@@ -113,11 +156,12 @@ async function fetchUnixNode(target) {
   const outBin = join(outDir, 'node');
   if (existsSync(outBin) && !process.argv.includes('--force')) {
     try {
-      await requireNodeNotice(outNotice);
+      if (process.platform === 'linux') await verifyLinuxBundle();
+      else await requireNodeNotice(outNotice);
       console.log(`[fetch-portable-node] Already present with verified LICENSE: ${outBin}`);
       return;
     } catch {
-      console.warn('[fetch-portable-node] Cached Unix runtime LICENSE is missing or stale; recovering from the archive.');
+      console.warn('[fetch-portable-node] Cached Unix runtime or LICENSE is unverified; recovering from the archive.');
     }
   }
   const tmpDir = join(root, '.tmp-node-fetch');
@@ -150,6 +194,11 @@ async function fetchUnixNode(target) {
   copyFileSync(extracted, outBin);
   chmodSync(outBin, 0o755);
   await installNodeNotice(extractedNotice);
+  if (process.platform === 'linux') {
+    mkdirSync(linuxProofDir, { recursive: true });
+    renameSync(archive, join(linuxProofDir, `${target.dist}.${target.ext}`));
+    await verifyLinuxBundle();
+  }
   rmSync(tmpDir, { recursive: true, force: true });
   console.log(
     `[fetch-portable-node] Wrote ${outBin} (${Math.round(statSync(outBin).size / 1024 / 1024)} MB)`,
@@ -239,6 +288,14 @@ main().catch(async (err) => {
     console.error('[fetch-portable-node] Windows packaging requires the pinned bundled Node executable.');
     process.exitCode = 1;
     return;
+  }
+  // A failed Linux download cannot admit an unverified cached runtime.
+  if (process.platform === 'linux') {
+    try { await verifyLinuxBundle(); } catch (integrityError) {
+      console.error(`[fetch-portable-node] ${integrityError.message}; packaging refused.`);
+      process.exitCode = 1;
+      return;
+    }
   }
   // A failed download must not turn a stale cached executable into an unlicensed bundle.
   if (bundledNodePresent()) {

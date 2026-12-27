@@ -107,21 +107,21 @@ export function prefsGetItem(key: string): string | null {
 }
 
 /** Prefixes of non-essential cached data that can be evicted to recover from a full store. */
-const EVICTABLE_KEY_PREFIXES = [
+const FIRST_RUN_EVICTABLE_CACHE_PREFIXES = [
   'sandbox_discovery_cache:',
   'sandbox_explore_cache',
   'sandbox_catalog_cache',
-  'sandbox_last_queue',
 ];
+const EVICTABLE_KEY_PREFIXES = [...FIRST_RUN_EVICTABLE_CACHE_PREFIXES, 'sandbox_last_queue'];
 
 /** Evict non-essential cache keys when the store is full, so essential writes can proceed. */
-function evictNonEssential(store: Storage): number {
+function evictNonEssential(store: Storage, prefixes = EVICTABLE_KEY_PREFIXES): number {
   let removed = 0;
   try {
     const keys: string[] = [];
     for (let i = 0; i < store.length; i++) {
       const k = store.key(i);
-      if (k && EVICTABLE_KEY_PREFIXES.some((p) => k.startsWith(p))) keys.push(k);
+      if (k && prefixes.some((p) => k.startsWith(p))) keys.push(k);
     }
     for (const k of keys) {
       store.removeItem(k);
@@ -131,6 +131,44 @@ function evictNonEssential(store: Storage): number {
     /* ignore */
   }
   return removed;
+}
+
+// For first-run recovery, preserve legacy playback queue state as user data.
+function trySetFirstRunStoreItem(store: Storage, key: string, value: string): boolean {
+  try {
+    store.setItem(key, value);
+    return true;
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError') return false;
+    try {
+      if (evictNonEssential(store, FIRST_RUN_EVICTABLE_CACHE_PREFIXES) === 0) return false;
+      store.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/** Keep first-run flags durable even when a disposable cache fills localStorage. */
+export function trySetDurablePrefItem(key: string, value: string): boolean {
+  try {
+    return trySetFirstRunStoreItem(localStorage, key, value);
+  } catch {
+    return false;
+  }
+}
+
+/** Preserve the existing session-only fallback without risking playback queue eviction. */
+export function trySetSessionFirstRunPrefItem(key: string, value: string): boolean {
+  if (loadDataPersistence()) return false;
+  try {
+    if (!trySetFirstRunStoreItem(sessionStorage, key, value)) return false;
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function prefsSetItem(key: string, value: string): boolean {
@@ -174,10 +212,9 @@ export function migratePrefsOnPersistenceChange(enabled: boolean): void {
     // preferences become session-only. Recover an old session-only flag first.
     if (key === 'sandbox_onboarding_complete' || key === 'sandbox_server_setup_complete_v1') {
       const legacy = sessionStorage.getItem(key);
-      if (localStorage.getItem(key) === null && legacy !== null) {
-        localStorage.setItem(key, legacy);
+      if (legacy !== null && (localStorage.getItem(key) !== null || trySetDurablePrefItem(key, legacy))) {
+        sessionStorage.removeItem(key);
       }
-      if (legacy !== null) sessionStorage.removeItem(key);
       continue;
     }
     const v = from.getItem(key);

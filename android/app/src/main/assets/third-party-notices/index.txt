@@ -1,0 +1,9 @@
+Sandbox Audio - Android native third-party notices (partial)
+
+QuickJS 2025-04-26 - MIT
+Notice: quickjs-2025-04-26-MIT.txt
+Source: https://bellard.org/quickjs/quickjs-2025-04-26.tar.xz
+
+Version verified in historical four-ABI debug APKs only.
+Current release inclusion and full native notice coverage remain unverified.
+The existing application licence is unchanged.

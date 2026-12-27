@@ -1,0 +1,39 @@
+Sandbox Audio — THIRD-PARTY NOTICES (PARTIAL)
+This is not a complete third-party software or asset inventory.
+The application's existing GPL-3.0-only licence is unchanged.
+
+React runtime (exact CI #127 web bundle; exact locked npm archives):
+  React 19.2.7 — MIT
+  React DOM 19.2.7 — MIT
+  Scheduler 0.27.0 — MIT
+  Shared unmodified notice: react-19.2.7-react-dom-19.2.7-scheduler-0.27.0-MIT.txt
+
+Music metadata dependency cluster (preserved prior candidate notices):
+  music-metadata 11.0.2 — music-metadata-11.0.2.txt
+  @tokenizer/token 0.3.0 — tokenizer_token-0.3.0.txt
+  content-type 1.0.5 — content-type-1.0.5.txt
+  debug 4.4.3 — debug-4.4.3.txt
+  file-type 19.6.0 — file-type-19.6.0.txt
+  media-typer 1.1.0 — media-typer-1.1.0.txt
+  strtok3 10.3.5 — strtok3-10.3.5.txt
+  token-types 6.1.2 — token-types-6.1.2.txt
+  uint8array-extras 1.5.0 — uint8array-extras-1.5.0.txt
+
+Current output presence for the metadata cluster remains unverified;
+these preserved notices are not a claim that every component is shipped.
+The link 2.1.2 full notice remains unresolved and is not substituted here.
+Windows native WebView2 binding and loader (exact CI #127 lock and build):
+  webview2-com-sys 0.38.2 — MIT binding source; wrapper notice:
+    webview2-com-sys-0.38.2-MIT.txt
+  Microsoft.Web.WebView2 SDK 1.0.3650.58 — loader binaries, BSD-3-Clause terms:
+    microsoft-web-webview2-sdk-1.0.3650.58-LICENSE.txt
+  SDK third-party information and notices:
+    microsoft-web-webview2-sdk-1.0.3650.58-NOTICE.txt
+
+The Microsoft SDK loader path is distinct from the installed Evergreen or
+fixed WebView2 Runtime. Exact final executable linkage and distribution
+of the complete runtime remain unverified. These prepared notices do not
+assert that either the full SDK or WebView2 Runtime is bundled.
+
+Other dependencies, native libraries, software/creative assets and full
+release rights remain subject to separate verification.

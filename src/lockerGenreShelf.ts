@@ -115,6 +115,16 @@ export function normalizeGenreLabel(raw: string | undefined | null): string {
     return UNKNOWN_GENRE_LABEL;
   }
 
+  // Match recognised compound genre names before treating their internal
+  // slash/“and” as a multi-genre separator. Prefer the longest matching alias.
+  const normalized = trimmed.replace(/[()[\]]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  const compoundAlias = Object.keys(GENRE_ALIASES)
+    .filter((alias) => normalized === alias || (
+      normalized.startsWith(alias) && /^(?:\s*[/,;|]|\s+and\s+)/i.test(normalized.slice(alias.length))
+    ))
+    .sort((a, b) => b.length - a.length)[0];
+  if (compoundAlias) return GENRE_ALIASES[compoundAlias];
+
   const firstToken = trimmed
     .split(/[/,;|]| and /i)[0]
     .replace(/[()[\]]/g, ' ')
@@ -123,7 +133,7 @@ export function normalizeGenreLabel(raw: string | undefined | null): string {
   if (!firstToken) return UNKNOWN_GENRE_LABEL;
 
   const lower = firstToken.toLowerCase();
-  if (GENRE_ALIASES[lower]) return GENRE_ALIASES[lower];
+  if (Object.hasOwn(GENRE_ALIASES, lower)) return GENRE_ALIASES[lower];
   return titleCase(firstToken);
 }
 
