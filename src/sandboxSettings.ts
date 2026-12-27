@@ -281,6 +281,7 @@ export function loadPlaybackVolume(): number {
 }
 
 export function savePlaybackVolume(level: number): void {
+  if (!Number.isFinite(level)) return;
   const clamped = Math.max(0, Math.min(getPlaybackVolumeCap(), level));
   prefsSetItem(PLAYBACK_VOLUME_KEY, String(clamped));
 }

@@ -6,6 +6,7 @@ export function catalogStreamDurationMismatch(
   streamSeconds: number,
   catalogSeconds: number,
 ): boolean {
+  if (!Number.isFinite(catalogSeconds) || !Number.isFinite(streamSeconds)) return false;
   if (catalogSeconds <= 45 || streamSeconds <= 0) return false;
   const ratio = streamSeconds / catalogSeconds;
   return (
@@ -23,7 +24,7 @@ export function resolveCatalogAwareDuration(
     return catalogSeconds;
   }
   if (Number.isFinite(streamSeconds) && streamSeconds > 0) return streamSeconds;
-  return catalogSeconds > 0 ? catalogSeconds : 0;
+  return Number.isFinite(catalogSeconds) && catalogSeconds > 0 ? catalogSeconds : 0;
 }
 
 /** End-of-track for album-length streams — advance queue at catalog duration, not file end. */
@@ -47,8 +48,8 @@ export function catalogPlaybackDisplayPosition(
   catalogSeconds: number,
   displayDurationSeconds: number,
 ): number {
-  const safePos = Math.max(0, positionSeconds);
-  if (displayDurationSeconds <= 0) return safePos;
+  const safePos = Number.isFinite(positionSeconds) ? Math.max(0, positionSeconds) : 0;
+  if (!Number.isFinite(displayDurationSeconds) || displayDurationSeconds <= 0) return safePos;
   if (catalogStreamDurationMismatch(streamSeconds, catalogSeconds)) {
     return Math.min(safePos, displayDurationSeconds);
   }

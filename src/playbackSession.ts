@@ -134,7 +134,7 @@ export function resolveNowPlayingDisplay(input: {
   ) {
     const seedMatches = input.displaySeed?.envelopeId === envId;
     const seed = seedMatches ? input.displaySeed : null;
-    const parallelArt = input.parallelArtworkUrl?.trim() || '';
+    const parallelArt = seedMatches ? input.parallelArtworkUrl?.trim() || '' : '';
     const lockerVaultArt = resolveLockerEntryAlbumArt(env) ?? '';
     const isLockerVault = env.provider === 'local-vault';
     // When display seed matches the active envelope, it owns metadata atomically.

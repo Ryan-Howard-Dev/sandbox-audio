@@ -2126,6 +2126,7 @@ export function useAudioFSM(): UseAudioFSMResult {
 
   const setVolume = useCallback(
     (level: number) => {
+      if (!Number.isFinite(level)) return;
       const cap = getPlaybackVolumeCap();
       const clamped = Math.max(0, Math.min(cap, level));
       setVolumeState(clamped);
