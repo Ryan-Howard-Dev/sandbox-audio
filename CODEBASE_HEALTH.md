@@ -1,17 +1,17 @@
 # Codebase Health
 
-## Last fully verified CI snapshot — 2026-12-26
+## Latest verified CI snapshot — 2026-12-27
 
-**Source revision:** [`a65daa33`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/a65daa3399260ed3865172b25bbe3b8eef9d8d5f). [CI run #124](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703) completed successfully (8 of 8 jobs).
+**Source revision:** [`2331057d`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/2331057d2f761f711ba7426adf5103f4e39cab88). [CI run #129](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003) completed successfully (eight of eight jobs across the original attempt and one debug-APK retry after an HTTP 429 download failure).
 
-Earlier [CI run #123 (25 December 2026)](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721) remains historical evidence for its own revision. Results below apply to the named development revision, not automatically to subsequent commits.
+Earlier [runs #127](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51933348753), [#124](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703) and [#123](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721) remain historical evidence for their own revisions. Results below apply to the named development revision, not automatically to subsequent commits.
 
 | Check | Observed result |
 |---|---|
-| Lint, TypeScript and Vitest | [1,884 tests passed across 264 test files](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703/job/160549937910); lint and typecheck job passed. |
+| Lint, TypeScript and Vitest | [1,884 tests passed across 264 test files](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092561869); lint and typecheck job passed. |
 | Web/PWA and server | Build job passed. |
 | Windows and Linux desktop | Tauri build jobs passed; no clean-machine installation or complete native acceptance inferred. |
-| Android | Debug APK build, unsigned F-Droid parity build, emulator smoke and playback E2E passed. The [playback job](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703/job/160550455865) recorded direct audio, a gapless boundary and full offline locker fixture (seed, play and progress); commercial catalogue explicitly not covered. |
+| Android | [Debug APK retry](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092510527), unsigned F-Droid parity build, [emulator smoke](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092512781) and [playback E2E](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092551830) passed. Smoke verified one nondefault display preference across force-stop/relaunch; playback recorded direct audio, a gapless boundary and full offline locker fixture (seed, play and progress). Commercial catalogue coverage remains unverified. |
 
 These are automated CI results for the identified revision, not a claim that every feature or manual device scenario has passed. Native desktop onboarding and restart persistence, commercial streaming coverage and broader device/TV acceptance remain outside this evidence. No signed or published release is claimed. See [STATUS.md](./STATUS.md) and [known limitations](./README.md#known-limitations).
 
