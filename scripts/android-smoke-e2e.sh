@@ -33,19 +33,31 @@ verify_restart_persistence() {
     { echo 'Persistence FAIL: baseline'; return 1; }
 
   adb -s "$EMU_SERIAL" logcat -c >/dev/null
-  deeplink 'set-vinyl-mode?mode=vinyl-shades'
-  wait_logcat 'SandboxE2E.*AREA=vinyl-mode-set RESULT=PASS.*mode=vinyl-shades' 25 ||
+  deeplink 'set-vinyl-mode?mode=vinyl-shades&requirePersistent=1'
+  wait_logcat 'SandboxE2E.*AREA=vinyl-mode-set RESULT=PASS.*mode=vinyl-shades.*saved=true modeOk=true.*persistedOk=true' 25 ||
     { echo 'Persistence FAIL: save'; return 1; }
 
   adb -s "$EMU_SERIAL" shell am force-stop "$PACKAGE" >/dev/null
   local launch
   launch="$(adb -s "$EMU_SERIAL" shell am start -W -n "$PACKAGE/.MainActivity")"
   grep -q 'Status: ok' <<< "$launch"
+  # A one-shot visual probe can precede WebView/hero mount after a cold start.
+  # Repeat only the read-only probe, never the setter, and keep both checks strict.
   adb -s "$EMU_SERIAL" logcat -c >/dev/null
-  deeplink 'probe-vinyl?mode=vinyl-shades'
-  wait_logcat 'SandboxE2E.*AREA=vinyl-mode RESULT=PASS.*mode=vinyl-shades.*modeOk=true visualOk=true' 25 ||
-    { echo 'Persistence FAIL: fresh post-restart readback'; return 1; }
-  echo 'PERSISTENCE PASS: nondefault hero display survived force-stop'
+  local attempt
+  for attempt in 1 2 3; do
+    deeplink "probe-vinyl?mode=vinyl-shades&requirePersistent=1&restartProbe=${attempt}"
+    if wait_logcat 'SandboxE2E.*AREA=vinyl-mode RESULT=PASS.*mode=vinyl-shades.*modeOk=true visualOk=true.*persistedOk=true' 12; then
+      echo 'PERSISTENCE PASS: nondefault hero display survived force-stop'
+      return 0
+    fi
+  done
+  # Only bounded probe records: distinguish mode, visual, and durable-readback mismatch.
+  adb -s "$EMU_SERIAL" logcat -d -s 'Capacitor/Console:*' -t 8000 2>/dev/null |
+    grep -E 'SandboxE2E.*AREA=vinyl-mode RESULT=(PASS|FAIL) mode=(album-cover|vinyl-shades) visual=[a-z-]+ expected=vinyl-shades modeOk=(true|false) visualOk=(true|false) persisted=(album-cover|vinyl-shades|none) persistedOk=(true|false)' |
+    tail -n 6 || true
+  echo 'Persistence FAIL: fresh post-restart readback'
+  return 1
 }
 
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then

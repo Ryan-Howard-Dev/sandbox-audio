@@ -41,7 +41,7 @@ import {
   tier34HealthOk,
 } from './tier34/client';
 import { getYtDlpMobileStatus, resolveViaYtDlpMobile, waitForYtDlpInit } from './ytDlpMobile';
-import { loadHeroDisplayMode, saveHeroDisplayMode, toggleHeroDisplayMode, type HeroDisplayMode } from './heroDisplaySettings';
+import { loadHeroDisplayMode, loadPersistedHeroDisplayMode, saveHeroDisplayMode, toggleHeroDisplayMode, type HeroDisplayMode } from './heroDisplaySettings';
 import {
   clickHomeVinylToggleButton,
   probeHeroVisualFromDom,
@@ -2645,11 +2645,14 @@ export async function handleE2eAction(action: string, params: URLSearchParams): 
             : null;
       const modeOk = !expected || mode === expected;
       const visualOk = !expectedVisual || probe.visual === expectedVisual;
-      const pass = modeOk && visualOk;
+      const persisted = loadPersistedHeroDisplayMode();
+      const persistedOk = !expected || persisted === expected;
+      const requirePersistent = params.get('requirePersistent') === '1';
+      const pass = modeOk && visualOk && (!requirePersistent || persistedOk);
       logE2e(
         'vinyl-mode',
         pass,
-        `mode=${mode} visual=${probe.visual} expected=${expected ?? 'any'} modeOk=${modeOk} visualOk=${visualOk}`,
+        `mode=${mode} visual=${probe.visual} expected=${expected ?? 'any'} modeOk=${modeOk} visualOk=${visualOk} persisted=${persisted ?? 'none'} persistedOk=${persistedOk}`,
       );
       return pass;
     }
@@ -2659,10 +2662,16 @@ export async function handleE2eAction(action: string, params: URLSearchParams): 
         logE2e('vinyl-mode-set', false, 'mode must be album-cover or vinyl-shades');
         return false;
       }
-      saveHeroDisplayMode(mode);
-      handlers.setHeroDisplayMode?.(mode);
-      logE2e('vinyl-mode-set', true, `mode=${mode}`);
-      return true;
+      // One write: saveHeroDisplayMode already broadcasts the explicit UI change.
+      // The live handler also saves, so calling it would mask a failed first write.
+      const saved = saveHeroDisplayMode(mode);
+      const modeOk = loadHeroDisplayMode() === mode;
+      const persisted = loadPersistedHeroDisplayMode();
+      const persistedOk = persisted === mode;
+      const requirePersistent = params.get('requirePersistent') === '1';
+      const pass = saved && modeOk && (!requirePersistent || persistedOk);
+      logE2e('vinyl-mode-set', pass, `mode=${mode} saved=${saved} modeOk=${modeOk} persisted=${persisted ?? 'none'} persistedOk=${persistedOk}`);
+      return pass;
     }
     case 'set-vinyl-visual-preset': {
       const preset = params.get('preset')?.trim() as MobileVinylVisualPresetId | undefined;

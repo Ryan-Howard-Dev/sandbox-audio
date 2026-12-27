@@ -1,4 +1,4 @@
-import { prefsGetItem, prefsSetItem } from './prefsStorage';
+import { loadDataPersistence, prefsGetItem, prefsSetItem } from './prefsStorage';
 
 export const HERO_DISPLAY_KEY = 'sandbox_hero_display';
 
@@ -9,15 +9,28 @@ export function loadHeroDisplayMode(): HeroDisplayMode {
   return v === 'vinyl-shades' ? 'vinyl-shades' : 'album-cover';
 }
 
-export function saveHeroDisplayMode(mode: HeroDisplayMode): void {
+/** Explicit durable readback; never substitutes session state or a default. */
+export function loadPersistedHeroDisplayMode(): HeroDisplayMode | null {
   try {
-    prefsSetItem(HERO_DISPLAY_KEY, mode);
+    if (!loadDataPersistence()) return null;
+    const value = localStorage.getItem(HERO_DISPLAY_KEY);
+    return value === 'album-cover' || value === 'vinyl-shades' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveHeroDisplayMode(mode: HeroDisplayMode): boolean {
+  let saved = false;
+  try {
+    saved = prefsSetItem(HERO_DISPLAY_KEY, mode);
   } catch {
     /* quota / private mode — still broadcast so UI updates this session */
   }
   window.dispatchEvent(
     new CustomEvent('sandbox-settings-change', { detail: { heroDisplayMode: mode } }),
   );
+  return saved;
 }
 
 /** Flip album-cover ↔ vinyl-shades (mobile home quick toggle). */
