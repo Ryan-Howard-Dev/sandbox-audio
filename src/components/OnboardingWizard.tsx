@@ -111,7 +111,7 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
     if (lockerPlatform !== 'tauri' || currentLockerRootPath().trim()) return;
     let cancelled = false;
     void suggestLockerRootPath().then((suggested) => {
-      if (!cancelled && suggested) setLockerRootPath(suggested);
+      if (!cancelled && suggested) setLockerRootPath((current) => current.trim() ? current : suggested);
     });
     return () => {
       cancelled = true;

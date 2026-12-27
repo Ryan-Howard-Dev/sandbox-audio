@@ -331,4 +331,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-playback-e2e-report
-          path: .android-playback-e2e-report.txt
+          path: android-playback-e2e-report.txt
