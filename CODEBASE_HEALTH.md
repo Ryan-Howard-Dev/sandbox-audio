@@ -1,17 +1,17 @@
 # Codebase Health
 
-## Latest verified CI snapshot — 2026-12-27
+## Latest verified CI snapshot — 2026-12-28
 
-**Source revision:** [`2331057d`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/2331057d2f761f711ba7426adf5103f4e39cab88). [CI run #129](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003) completed successfully (eight of eight jobs across the original attempt and one debug-APK retry after an HTTP 429 download failure).
+**Source revision:** [`7858d7f`](https://github.com/Ryan-Howard-Dev/sandbox-audio/commit/7858d7f801365296dbb5b001c12aa2869c08544f). [CI run #138](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52274146378) completed successfully (eight of eight jobs).
 
-Earlier [runs #127](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51933348753), [#124](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703) and [#123](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721) remain historical evidence for their own revisions. Results below apply to the named development revision, not automatically to subsequent commits.
+Earlier [run #135](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52192731893), [run #129](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003) (one debug-APK retry after an HTTP 429 download failure), [run #127](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51933348753), [#124](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51927876703) and [#123](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/51852924721) remain historical evidence for their own revisions. Results below apply to the named development revision, not automatically to subsequent commits.
 
 | Check | Observed result |
 |---|---|
-| Lint, TypeScript and Vitest | [1,884 tests passed across 264 test files](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092561869); lint and typecheck job passed. |
+| Lint, TypeScript and Vitest | [1,912 tests passed across 271 test files](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52274146378/job/161658121141); lint and typecheck job passed. |
 | Web/PWA and server | Build job passed. |
 | Windows and Linux desktop | Tauri build jobs passed; no clean-machine installation or complete native acceptance inferred. |
-| Android | [Debug APK retry](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092510527), unsigned F-Droid parity build, [emulator smoke](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092512781) and [playback E2E](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52095250003/job/161092551830) passed. Smoke verified one nondefault display preference across force-stop/relaunch; playback recorded direct audio, a gapless boundary and full offline locker fixture (seed, play and progress). Commercial catalogue coverage remains unverified. |
+| Android | [Debug APK](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52274146378/job/161663926451), unsigned F-Droid parity build, [emulator smoke](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52274146378/job/161658999989) and [playback E2E](https://github.com/Ryan-Howard-Dev/sandbox-audio/actions/runs/52274146378/job/161658999997) passed. Smoke verified one nondefault display preference across force-stop/relaunch; playback recorded direct audio, a gapless boundary and full offline locker fixture (seed, play and progress). Commercial catalogue coverage remains unverified. |
 
 These are automated CI results for the identified revision, not a claim that every feature or manual device scenario has passed. Native desktop onboarding and restart persistence, commercial streaming coverage and broader device/TV acceptance remain outside this evidence. No signed or published release is claimed. See [STATUS.md](./STATUS.md) and [known limitations](./README.md#known-limitations).
 
