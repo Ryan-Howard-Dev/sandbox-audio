@@ -57,13 +57,16 @@ export function sortCollectionsForLocker(
     );
   }
   if (sortBy === 'added') {
-    return copy.sort((a, b) => {
-      const aTracks = preferredEdition(a).tracks;
-      const bTracks = preferredEdition(b).tracks;
-      const aAdded = Math.max(...aTracks.map((t) => t.addedAt), 0);
-      const bAdded = Math.max(...bTracks.map((t) => t.addedAt), 0);
-      return bAdded - aAdded;
+    if (copy.length < 2) return copy;
+    // Resolve and scan each preferred edition once, not on every sort comparison.
+    const dated = copy.map((collection) => {
+      let addedAt = 0;
+      for (const track of preferredEdition(collection).tracks) {
+        addedAt = Math.max(addedAt, track.addedAt);
+      }
+      return { collection, addedAt };
     });
+    return dated.sort((a, b) => b.addedAt - a.addedAt).map(({ collection }) => collection);
   }
   return copy.sort((a, b) =>
     a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' }),

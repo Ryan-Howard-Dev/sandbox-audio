@@ -38,7 +38,7 @@ function resolveLikedTracks(lockerEntries?: LockerEntry[]): MediaEnvelope[] {
   const lockerByEnvelopeId = new Map<string, MediaEnvelope>();
   if (lockerEntries) {
     for (const entry of lockerEntries) {
-      if (!entry.url?.trim()) continue;
+      if (!entry.url?.trim() && entry.offlineReady !== true) continue;
       const env = lockerEntryToEnvelope(entry);
       lockerByEnvelopeId.set(env.envelopeId, env);
     }
@@ -69,7 +69,12 @@ function resolveLikedTracks(lockerEntries?: LockerEntry[]): MediaEnvelope[] {
 
 function tracksEqual(a: MediaEnvelope[], b: MediaEnvelope[]): boolean {
   if (a.length !== b.length) return false;
-  return a.every((t, i) => t.envelopeId === b[i]?.envelopeId);
+  return a.every((t, i) => {
+    const other = b[i];
+    if (!other) return false;
+    const keys = new Set([...Object.keys(t), ...Object.keys(other)] as (keyof MediaEnvelope)[]);
+    return [...keys].every((key) => Object.is(t[key], other[key]));
+  });
 }
 
 /**

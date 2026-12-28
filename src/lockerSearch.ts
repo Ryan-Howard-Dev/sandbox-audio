@@ -3,7 +3,7 @@
  */
 
 import type { MediaEnvelope } from './sandboxLayer1';
-import { groupLockerSearchHits } from './collectionIntelligence';
+import { groupLockerSearchHits, lockerSearchCollectionKey } from './collectionIntelligence';
 import { getLockerEntries, type LockerEntry } from './lockerStorage';
 import type {
   LockerSearchFacets,
@@ -146,17 +146,18 @@ export function processLockerSearchHits(hits: Tier34SearchHit[]): LockerSearchPr
     envelope: hitToEnvelope(hit),
   }));
 
+  const hitsByCollectionKey = new Map<string, Tier34SearchHit[]>();
+  for (const hit of hits) {
+    const key = lockerSearchCollectionKey(hit);
+    const groupHits = hitsByCollectionKey.get(key) ?? [];
+    groupHits.push(hit);
+    hitsByCollectionKey.set(key, groupHits);
+  }
+
   const collections: LockerSearchCollectionResult[] = grouped.map((g) => {
+    const collectionHits = hitsByCollectionKey.get(g.collectionKey) ?? [];
     const editionHits = new Map<string, Tier34SearchHit[]>();
-    for (const hit of hits) {
-      const rg = hit.musicbrainzReleaseGroupId?.trim();
-      const matchesCollection =
-        (rg && g.releaseGroupId === rg) ||
-        (!rg &&
-          !g.releaseGroupId &&
-          g.collectionKey ===
-            `album:${hit.artist.toLowerCase()}::${(hit.album || '').toLowerCase()}`);
-      if (!matchesCollection) continue;
+    for (const hit of collectionHits) {
       const ek = albumKey(hit);
       const list = editionHits.get(ek) ?? [];
       list.push(hit);
@@ -180,15 +181,6 @@ export function processLockerSearchHits(hits: Tier34SearchHit[]): LockerSearchPr
         };
       },
     );
-
-    const collectionHits = hits.filter((hit) => {
-      const rg = hit.musicbrainzReleaseGroupId?.trim();
-      if (rg && g.releaseGroupId) return rg === g.releaseGroupId;
-      return (
-        g.collectionKey ===
-        `album:${hit.artist.toLowerCase()}::${(hit.album || '').toLowerCase()}`
-      );
-    });
 
     return {
       collectionKey: g.collectionKey,

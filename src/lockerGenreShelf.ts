@@ -162,9 +162,13 @@ function collectionTracks(collection: AlbumCollection): LockerEntry[] {
 
 /** Dominant genre for a collection = most common track genre (ties → first seen). */
 export function dominantCollectionGenre(collection: AlbumCollection): string {
+  return dominantTracksGenre(collectionTracks(collection));
+}
+
+function dominantTracksGenre(tracks: LockerEntry[]): string {
   const tally = new Map<string, number>();
   const order: string[] = [];
-  for (const track of collectionTracks(collection)) {
+  for (const track of tracks) {
     // Sub-genre wins so shelves stay specific (Trap, not Hip-Hop). Falls back to
     // the umbrella genre when no sub-genre is set.
     const label = normalizeGenreLabel(track.subGenre?.trim() || track.genre);
@@ -239,7 +243,8 @@ export function buildLockerGenreShelves(
   >();
 
   for (const collection of collections) {
-    const label = dominantCollectionGenre(collection);
+    const tracks = collectionTracks(collection);
+    const label = dominantTracksGenre(tracks);
     if (!includeUnknown && label === UNKNOWN_GENRE_LABEL) continue;
     let bucket = byLabel.get(label);
     if (!bucket) {
@@ -247,13 +252,13 @@ export function buildLockerGenreShelves(
       byLabel.set(label, bucket);
     }
     bucket.collections.push(collection);
-    bucket.trackCount += collectionTracks(collection).length;
-    const cover = collectionCoverUrl(collection);
-    if (cover && bucket.covers.length < 4 && !bucket.covers.some((c) => c.url === cover)) {
-      const coverTrack =
-        collectionTracks(collection).find((t) => t.albumArt?.trim() === cover) ??
-        collectionTracks(collection)[0];
-      if (coverTrack) bucket.covers.push({ url: cover, trackId: coverTrack.id });
+    bucket.trackCount += tracks.length;
+    if (bucket.covers.length < 4) {
+      const cover = pickLockerAlbumCover(tracks);
+      if (cover && !bucket.covers.some((c) => c.url === cover)) {
+        const coverTrack = tracks.find((t) => t.albumArt?.trim() === cover) ?? tracks[0];
+        if (coverTrack) bucket.covers.push({ url: cover, trackId: coverTrack.id });
+      }
     }
     const artist = collection.artist?.trim();
     if (artist) bucket.artists.add(artist);

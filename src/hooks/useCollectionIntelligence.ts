@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LockerEntry } from '../lockerStorage';
 import {
   buildAlbumCollections,
-  buildMediaGraph,
+  buildCanonicalAlbums,
+  buildCanonicalArtists,
+  computeCollectionStats,
   loadPreferredEditionPrefs,
   resolvePreferredEdition,
   savePreferredEditionPref,
@@ -54,9 +56,19 @@ export function useCollectionIntelligence(
     [entries, prefs],
   );
 
+  // The graph and browse UI use the same collection snapshot. Keep independent
+  // artist and canonical-album projections stable when only graph stats refresh.
+  const albums = useMemo(() => buildCanonicalAlbums(collections), [collections]);
+  // Retain preference/settings-triggered artist refresh; only stats updates skip it.
+  const artists = useMemo(() => buildCanonicalArtists(entries), [entries, prefs]);
   const graph = useMemo(
-    () => buildMediaGraph(entries, undefined, prefs, graphStats),
-    [entries, prefs, graphStats],
+    () => ({
+      albums,
+      artists,
+      collections,
+      stats: computeCollectionStats(entries, collections, graphStats),
+    }),
+    [albums, artists, collections, entries, graphStats],
   );
 
   const stats = graph.stats;

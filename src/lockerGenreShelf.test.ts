@@ -116,3 +116,28 @@ describe('buildLockerGenreShelves', () => {
     expect(withUnknown.map((s) => s.label).sort()).toEqual(['Pop', 'Unknown']);
   });
 });
+
+describe('genre shelf mosaic work', () => {
+  it('does not resolve later covers after four distinct covers are collected', () => {
+    let reads = 0;
+    const entries = Array.from({ length: 100 }, (_, i) => entry(`fixture-${i}`, {
+      albumName: `Fixture album ${i}`,
+      genre: 'Pop',
+    }));
+    const collections = sourceCollections(entries);
+    const instrumented = collections.map((collection) => ({
+      ...collection,
+      editions: collection.editions.map((edition) => ({
+        ...edition,
+        tracks: edition.tracks.map((track) => {
+          const art = track.albumArt;
+          return { ...track, get albumArt() { reads++; return art; } };
+        }),
+      })),
+    }));
+    const [shelf] = buildLockerGenreShelves(instrumented);
+    expect(shelf.trackCount).toBe(100);
+    expect(shelf.covers).toHaveLength(4);
+    expect(reads).toBeLessThan(20);
+  });
+});

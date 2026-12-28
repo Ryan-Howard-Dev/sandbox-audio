@@ -12,7 +12,7 @@ import {
   type AlbumCollection,
 } from './collectionIntelligence';
 import type { LockerEntry } from './lockerStorage';
-import { resolveLockerEntryGroupArt } from './lockerStorage';
+import { getLockerEntriesSnapshot, lockerAlbumGroupKey, resolveLockerEntryGroupArt } from './lockerStorage';
 import type { MediaEnvelope } from './sandboxLayer1';
 import type { StoredPlayHit } from './playHistory';
 import { getSmartPlaylistRating } from './tasteProfile';
@@ -314,6 +314,10 @@ export type SmartTrackContext = {
 };
 
 export function lockerEntryToEnvelope(entry: LockerEntry): MediaEnvelope {
+  return lockerEntryToEnvelopeWithArt(entry, resolveLockerEntryGroupArt(entry));
+}
+
+function lockerEntryToEnvelopeWithArt(entry: LockerEntry, artworkUrl: string | undefined): MediaEnvelope {
   return {
     envelopeId: `local-${entry.id}`,
     title: entry.title,
@@ -324,7 +328,7 @@ export function lockerEntryToEnvelope(entry: LockerEntry): MediaEnvelope {
     provider: 'local-vault',
     transport: 'element-src',
     sourceId: entry.id,
-    artworkUrl: resolveLockerEntryGroupArt(entry),
+    artworkUrl,
     releaseYear: entry.releaseYear,
     /* Last link in the chain: measured at import, stored on the row, shown on the badge. */
     bitrateKbps: entry.bitrateKbps,
@@ -604,6 +608,29 @@ export function resolveEnvelopeIdsToTracks(
   const byLockerId = new Map(lockerEntries.map((e) => [e.id, e]));
   const tracks: MediaEnvelope[] = [];
   const seen = new Set<string>();
+  const snapshot = getLockerEntriesSnapshot();
+  const siblingsByKey = new Map<string, LockerEntry[]>();
+  const artworkByKey = new Map<string, string | undefined>();
+  // Index the authoritative snapshot once; only resolve art for groups actually requested.
+  if (snapshot?.length && envelopeIds.length > 1) {
+    for (const row of snapshot) {
+      const key = lockerAlbumGroupKey(row);
+      if (!key) continue;
+      const siblings = siblingsByKey.get(key) ?? [];
+      siblings.push(row);
+      siblingsByKey.set(key, siblings);
+    }
+  }
+  const resolveArt = (entry: LockerEntry): string | undefined => {
+    if (!siblingsByKey.size) return resolveLockerEntryGroupArt(entry);
+    const key = lockerAlbumGroupKey(entry);
+    const siblings = key ? siblingsByKey.get(key) : undefined;
+    if (!key || !siblings) return resolveLockerEntryGroupArt(entry);
+    if (!artworkByKey.has(key)) {
+      artworkByKey.set(key, resolveLockerEntryGroupArt(entry, siblings));
+    }
+    return artworkByKey.get(key);
+  };
   for (const id of envelopeIds) {
     if (!id || seen.has(id)) continue;
     seen.add(id);
@@ -611,7 +638,7 @@ export function resolveEnvelopeIdsToTracks(
     const entry = byLockerId.get(lockerId);
     // Any entry that exists in the locker is playable (native path or IDB blob); `url` is
     // empty for downloads, so requiring it here emptied every smart playlist.
-    if (entry) tracks.push(lockerEntryToEnvelope(entry));
+    if (entry) tracks.push(lockerEntryToEnvelopeWithArt(entry, resolveArt(entry)));
   }
   return tracks;
 }

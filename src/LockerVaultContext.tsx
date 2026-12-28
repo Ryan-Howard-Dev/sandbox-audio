@@ -147,6 +147,8 @@ export function LockerVaultProvider({ children }: { children: React.ReactNode })
   const [ready, setReady] = useState(() => snap !== null);
 
   useEffect(() => {
+    // Deferred work may outlive this provider (including StrictMode remounts).
+    let cancelled = false;
     const repairPlaylistsFromLocker = (vaultEntries: LockerEntry[]) => {
       const lockerTracks = vaultEntries
         .filter((e) => e.offlineReady === true)
@@ -175,6 +177,7 @@ export function LockerVaultProvider({ children }: { children: React.ReactNode })
     };
 
     const sync = () => {
+      if (cancelled) return;
       const next = getLockerEntriesSnapshot();
       if (next) {
         setEntries(next);
@@ -184,27 +187,34 @@ export function LockerVaultProvider({ children }: { children: React.ReactNode })
     sync();
     void warmLockerCache()
       .then((list) => {
+        if (cancelled) return;
         setEntries(list);
         setReady(true);
         void syncLockerMirror(list);
-        scheduleDeferredVaultBoot(() =>
-          runDeferredVaultBoot((fresh) => {
+        scheduleDeferredVaultBoot(async () => {
+          if (cancelled) return;
+          await runDeferredVaultBoot((fresh) => {
+            if (cancelled) return;
             setEntries(fresh);
             setReady(true);
-          }, repairPlaylistsFromLocker),
-        );
+          }, repairPlaylistsFromLocker);
+        });
         runAfterBootInteractive(() => {
+          if (cancelled) return;
           void refreshLockerPlayabilityFull().catch((err) =>
             console.warn('[locker] full playability refresh failed:', err),
           );
         });
       })
-      .catch(() => setReady(true));
+      .catch(() => {
+        if (!cancelled) setReady(true);
+      });
     const unsubLocker = subscribeLockerCache(sync);
 
     let stopBackgroundSync: (() => void) | null = null;
     let stopAutoFollow: (() => void) | null = null;
     runAfterBootInteractive(() => {
+      if (cancelled) return;
       initPlaylistSyncPushListener();
       initTrackTombstonePushListener();
       initCollaborativePlaylistSync();
@@ -213,6 +223,7 @@ export function LockerVaultProvider({ children }: { children: React.ReactNode })
     });
 
     return () => {
+      cancelled = true;
       unsubLocker();
       stopAutoFollow?.();
       stopBackgroundSync?.();

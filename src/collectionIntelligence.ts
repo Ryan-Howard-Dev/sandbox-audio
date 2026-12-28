@@ -954,6 +954,16 @@ export type GroupedSearchCollection = {
   albums: CatalogAlbum[];
 };
 
+/** Canonical key for grouping and rematching locker search hits. */
+export function lockerSearchCollectionKey(
+  hit: Pick<Tier34SearchHit, 'artist' | 'album' | 'musicbrainzReleaseGroupId'>,
+): string {
+  const rg = hit.musicbrainzReleaseGroupId?.trim();
+  const album = hit.album?.trim() || 'Unknown Album';
+  const artist = hit.artist?.trim() || 'Unknown Artist';
+  return rg ? `rg:${rg}` : `album:${artist.toLowerCase()}::${album.toLowerCase()}`;
+}
+
 /** Group Meilisearch / catalog locker hits by release group → collection → editions. */
 export function groupLockerSearchHits(
   hits: Array<
@@ -970,7 +980,7 @@ export function groupLockerSearchHits(
     const rg = hit.musicbrainzReleaseGroupId?.trim();
     const album = hit.album?.trim() || 'Unknown Album';
     const artist = hit.artist?.trim() || 'Unknown Artist';
-    const collectionKey = rg ? `rg:${rg}` : `album:${artist.toLowerCase()}::${album.toLowerCase()}`;
+    const collectionKey = lockerSearchCollectionKey(hit);
     const track = toTrack(hit);
 
     let group = byCollection.get(collectionKey);

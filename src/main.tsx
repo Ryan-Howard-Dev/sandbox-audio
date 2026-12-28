@@ -1,7 +1,5 @@
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
-import CinemaCastView from './stations/CinemaCastView';
-import VinylWidgetView from './stations/VinylWidgetView';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import WindowsTitleBar from './components/WindowsTitleBar';
 import { isCinemaCastView } from './cinemaCast';
@@ -51,6 +49,8 @@ function preloadSearchStationChunk(): void {
 }
 
 const SandboxShell = lazy(() => sandboxShellImport ?? import('./sandboxLayer3.tsx'));
+const CinemaCastView = lazy(() => import('./stations/CinemaCastView'));
+const VinylWidgetView = lazy(() => import('./stations/VinylWidgetView'));
 
 installAirGapFetchGuard();
 

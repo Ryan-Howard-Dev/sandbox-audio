@@ -158,3 +158,26 @@ describe('queue persistence source identity', () => {
     expect(restored.currentTimeSeconds).toBe(137);
   });
 });
+
+describe('queue restoration lookup scaling', () => {
+  it('retains identity and position without rescanning the entire locker per saved ref', () => {
+    const queue = Array.from({ length: 200 }, (_, i) => track(`track-${i}`, `source-${i}`));
+    let reads = 0;
+    const locker = Array.from({ length: 1000 }, (_, i) => {
+      const entry = track(`track-${i}`, `source-${i}`);
+      const source = entry.sourceId;
+      return { ...entry, get sourceId() { reads++; return source; } };
+    });
+    const state: PersistedQueueState = {
+      version: 1, savedAt: 1, playQueue: queue, queueIndex: 199,
+      currentTrackId: queue[199].envelopeId, currentTimeSeconds: 137,
+      shuffleOn: false, repeatMode: 'none', wasPlaying: true,
+    };
+    const result = rehydrateQueueState(state, { lockerEnvelopes: locker, playHistory: [] });
+    expect(result?.playQueue).toEqual(locker.slice(0, 200));
+    expect(result?.queueIndex).toBe(199);
+    expect(result?.currentTimeSeconds).toBe(137);
+    expect(result?.wasPlaying).toBe(false);
+    expect(reads).toBeLessThan(2500);
+  });
+});

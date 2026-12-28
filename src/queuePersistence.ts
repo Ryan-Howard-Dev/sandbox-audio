@@ -393,9 +393,55 @@ export type RehydrateContext = {
 
 type RehydratedTrackRef = { envelope: MediaEnvelope | null; sourceVerified: boolean };
 
+/** Per-restore lookup only: preserve insertion order, duplicates and fresh context. */
+function createRehydrateLookup(ctx: RehydrateContext, useIndex: boolean) {
+  let bySource: Map<string, MediaEnvelope[]> | undefined;
+  let byDisplay: Map<string, MediaEnvelope> | undefined;
+  let historyByDisplay: Map<string, StoredPlayHit[]> | undefined;
+
+  return {
+    lockerBySource(source: string): MediaEnvelope[] {
+      if (!useIndex) return ctx.lockerEnvelopes.filter((entry) => entry.sourceId === source);
+      if (!bySource) {
+        bySource = new Map();
+        for (const entry of ctx.lockerEnvelopes) {
+          const key = entry.sourceId;
+          const bucket = bySource.get(key);
+          if (bucket) bucket.push(entry);
+          else bySource.set(key, [entry]);
+        }
+      }
+      return bySource.get(source) ?? [];
+    },
+    lockerByDisplay(id: string): MediaEnvelope | undefined {
+      if (!useIndex) return ctx.lockerEnvelopes.find((entry) => entry.envelopeId === id);
+      if (!byDisplay) {
+        byDisplay = new Map();
+        for (const entry of ctx.lockerEnvelopes) {
+          if (!byDisplay.has(entry.envelopeId)) byDisplay.set(entry.envelopeId, entry);
+        }
+      }
+      return byDisplay.get(id);
+    },
+    historyByDisplay(id: string): StoredPlayHit[] {
+      if (!useIndex) return ctx.playHistory.filter((hit) => hit.envelopeId === id);
+      if (!historyByDisplay) {
+        historyByDisplay = new Map();
+        for (const hit of ctx.playHistory) {
+          const key = hit.envelopeId;
+          const bucket = historyByDisplay.get(key);
+          if (bucket) bucket.push(hit);
+          else historyByDisplay.set(key, [hit]);
+        }
+      }
+      return historyByDisplay.get(id) ?? [];
+    },
+  };
+}
+
 function rehydrateTrackRef(
   ref: PersistedTrackRef,
-  ctx: RehydrateContext,
+  lookup: ReturnType<typeof createRehydrateLookup>,
 ): RehydratedTrackRef {
   const fallback = (): RehydratedTrackRef => ({
     envelope: ref.title?.trim() ? trackRefToEnvelope(ref) : null,
@@ -408,7 +454,7 @@ function rehydrateTrackRef(
   // Locker identities are provider/source pairs. A reused display id must not
   // outrank the original local source, and duplicate source matches are ambiguous.
   if (ref.provider === 'local-vault' && ref.sourceId?.trim()) {
-    const matches = ctx.lockerEnvelopes.filter(agrees);
+    const matches = lookup.lockerBySource(ref.sourceId).filter(agrees);
     if (matches.length === 1) return { envelope: matches[0], sourceVerified: true };
     return fallback();
   }
@@ -419,7 +465,7 @@ function rehydrateTrackRef(
   const knownSource = ref.sourceId?.trim() ? ref.sourceId : undefined;
   let locker: MediaEnvelope | undefined;
   if (knownSource) {
-    const matches = ctx.lockerEnvelopes.filter((e) => e.sourceId === knownSource);
+    const matches = lookup.lockerBySource(knownSource);
     const exact = matches.filter(agrees);
     // Prefer the unique original provider/source; if that is absent, retain a
     // unique same-source offline alias without claiming provider verification.
@@ -429,13 +475,12 @@ function rehydrateTrackRef(
   } else {
     // Older saved references without source identity retain the old display-id
     // resolution, but cannot carry a verified position.
-    locker = ctx.lockerEnvelopes.find((e) => e.envelopeId === ref.envelopeId);
+    locker = lookup.lockerByDisplay(ref.envelopeId);
   }
   if (locker) return { envelope: locker, sourceVerified: agrees(locker) && locker.envelopeId === ref.envelopeId };
 
-  const historyMatches = ctx.playHistory.filter((h) =>
-    h.envelopeId === ref.envelopeId &&
-    (!knownSource || (h.sourceId ?? h.envelopeId) === knownSource),
+  const historyMatches = lookup.historyByDisplay(ref.envelopeId).filter((h) =>
+    !knownSource || (h.sourceId ?? h.envelopeId) === knownSource,
   );
   const history = knownSource && ref.provider && ref.provider !== 'unknown'
     ? historyMatches.find((h) => h.provider === ref.provider) ?? historyMatches[0]
@@ -454,6 +499,7 @@ export function rehydrateQueueState(
 ): QueueRestoreResult | null {
   if (!state || state.playQueue.length === 0) return null;
 
+  const lookup = createRehydrateLookup(ctx, state.playQueue.length > 1);
   const playQueue: MediaEnvelope[] = [];
   // Track where each original index landed (or -1 if its ref failed to rehydrate) so a saved
   // queueIndex can be remapped correctly when earlier/other entries are dropped — a plain
@@ -461,7 +507,7 @@ export function rehydrateQueueState(
   const originalToNewIndex: number[] = [];
   const originalSourceVerified: boolean[] = [];
   for (const ref of state.playQueue) {
-    const { envelope: env, sourceVerified } = rehydrateTrackRef(ref, ctx);
+    const { envelope: env, sourceVerified } = rehydrateTrackRef(ref, lookup);
     originalSourceVerified.push(sourceVerified);
     if (env) {
       originalToNewIndex.push(playQueue.length);
