@@ -35,5 +35,29 @@ fixed WebView2 Runtime. Exact final executable linkage and distribution
 of the complete runtime remain unverified. These prepared notices do not
 assert that either the full SDK or WebView2 Runtime is bundled.
 
+PDF.js (pdfjs-dist 6.2.108; exact CI #146 web artifact):
+  Core Apache-2.0 — pdfjs-dist-6.2.108-LICENSE.txt
+  The emitted PDF worker matches the exact locked npm package member.
+  The transformed PDF extraction chunk identifies the same version;
+  full transformed and inlined component attribution remains unverified.
+
+Additional exact upstream package notices retained pending target-specific
+asset mapping (their inclusion is not a claim that every asset ships):
+  Adobe CMaps — pdfjs-dist-6.2.108-cmaps-LICENSE.txt
+  ICC profiles — pdfjs-dist-6.2.108-iccs-LICENSE.txt
+  Foxit fonts — pdfjs-dist-6.2.108-standard_fonts-LICENSE_FOXIT.txt
+  Liberation fonts — pdfjs-dist-6.2.108-standard_fonts-LICENSE_LIBERATION.txt
+  JBIG2 — pdfjs-dist-6.2.108-wasm-LICENSE_JBIG2.txt
+  PDF.js JBIG2 wrapper — pdfjs-dist-6.2.108-wasm-LICENSE_PDFJS_JBIG2.txt
+  OpenJPEG — pdfjs-dist-6.2.108-wasm-LICENSE_OPENJPEG.txt
+  PDF.js OpenJPEG wrapper — pdfjs-dist-6.2.108-wasm-LICENSE_PDFJS_OPENJPEG.txt
+  QCMS — pdfjs-dist-6.2.108-wasm-LICENSE_QCMS.txt
+  PDF.js QCMS wrapper — pdfjs-dist-6.2.108-wasm-LICENSE_PDFJS_QCMS.txt
+
+The exact QuickJS upstream build revision and copyright/licence notice
+remain unresolved; no QuickJS target shipment is asserted. Desktop and
+Android output attribution remains unverified. Retain applicable notices
+and verify target-specific assets before distribution.
+
 Other dependencies, native libraries, software/creative assets and full
 release rights remain subject to separate verification.
