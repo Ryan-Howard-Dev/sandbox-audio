@@ -678,10 +678,11 @@ export function ensureCoreBuiltInPlaylists(
 function buildCoreBuiltInPlaylists(
   lockerEntries: LockerEntry[],
   playHistory: StoredPlayHit[],
-): { playlists: StoredPlaylist[]; changed: boolean } {
+): { playlists: StoredPlaylist[]; changed: boolean; evaluatedRules: Map<StoredPlaylist, string> } {
   const playlists = loadPlaylists();
   let changed = false;
   const next = [...playlists];
+  const evaluatedRules = new Map<StoredPlaylist, string>();
 
   for (const builtInId of CORE_BUILTIN_SMART_PLAYLIST_IDS) {
     const preset = getBuiltInPreset(builtInId);
@@ -690,6 +691,10 @@ function buildCoreBuiltInPlaylists(
     const stableId = coreBuiltInPlaylistId(builtInId);
     const idx = next.findIndex((pl) => pl.id === stableId || pl.builtInId === builtInId);
     const rules = preset.rules;
+    // Reuse only time-independent core evaluations within this synchronous refresh.
+    const reusable = !rules.extensions?.aiPrompt && !rules.conditions.some(
+      (rule) => rule.operator === 'withinDays' || rule.operator === 'notWithinDays',
+    );
     const tracks = evaluateSmartPlaylistTracks(rules, lockerEntries, playHistory);
     const prevIds =
       idx >= 0 ? next[idx].tracks.map((t) => t.envelopeId).join('\0') : '';
@@ -700,6 +705,7 @@ function buildCoreBuiltInPlaylists(
         next[idx] = { ...next[idx], tracks, rules, updatedAt: Date.now() };
         changed = true;
       }
+      if (reusable) evaluatedRules.set(next[idx], JSON.stringify(rules));
       continue;
     }
 
@@ -713,10 +719,11 @@ function buildCoreBuiltInPlaylists(
       builtInId,
       updatedAt: Date.now(),
     });
+    if (reusable) evaluatedRules.set(next[0], JSON.stringify(rules));
     changed = true;
   }
 
-  return { playlists: changed ? next : playlists, changed };
+  return { playlists: changed ? next : playlists, changed, evaluatedRules };
 }
 
 /** Rebuild smart playlist track caches from locker + play history. */
@@ -731,11 +738,12 @@ export function refreshSmartPlaylists(
    * respond by calling loadPlaylists() and parsing all of it straight back — so a second write
    * here cost another stringify plus a re-parse, and the extra notify re-entered this refresh.
    */
-  const { playlists, changed: coreChanged } = buildCoreBuiltInPlaylists(lockerEntries, history);
+  const { playlists, changed: coreChanged, evaluatedRules } = buildCoreBuiltInPlaylists(lockerEntries, history);
   let changed = false;
   const next = playlists.map((pl) => {
     const rules = resolveSmartRules(pl);
     if (!rules) return pl;
+    if (evaluatedRules.has(pl) && evaluatedRules.get(pl) === JSON.stringify(rules)) return pl;
     const tracks = evaluateSmartPlaylistTracks(rules, lockerEntries, history);
     const prevIds = pl.tracks.map((t) => t.envelopeId).join('\0');
     const nextIds = tracks.map((t) => t.envelopeId).join('\0');
