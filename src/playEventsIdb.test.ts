@@ -16,10 +16,12 @@ import {
 } from './playEventsIdb';
 import {
   ANALYTICS_SCHEMA_VERSION,
+  PLAY_HISTORY_CHANGE_EVENT,
   getAllPlayEvents,
   getPlayEventsPage,
   readyPlayHistoryIdb,
   resetPlayHistoryRuntimeForTests,
+  subscribePlayHistory,
 } from './playHistory';
 import { installFakeIndexedDB, resetFakeIndexedDB } from './test/fakeIndexedDB';
 
@@ -217,4 +219,106 @@ describe('play events IndexedDB migration', () => {
     const viaApi = await getPlayEventsPage({ limit: 40 });
     expect(viaApi).toHaveLength(40);
   });
+
+  it('6. publishes one hydrated snapshot when synchronous readers first see an empty IDB mirror', async () => {
+    await migratePlayEventsToIdb();
+    const write = await writePlayEventRecordsInOneTxn([
+      makeRecord(1, { envelopeId: 'fixture-hydrated-a' }),
+      makeRecord(2, { envelopeId: 'fixture-hydrated-b' }),
+    ]);
+    expect(write.written).toBe(2);
+
+    const observed: string[][] = [];
+    const reentrantReady: Promise<boolean>[] = [];
+    const unsubscribe = subscribePlayHistory(() => {
+      observed.push(getAllPlayEvents().map(event => event.envelopeId).sort());
+      reentrantReady.push(readyPlayHistoryIdb());
+    });
+    const dispatch = vi.mocked(window.dispatchEvent);
+    dispatch.mockClear();
+    try {
+      expect(getAllPlayEvents()).toEqual([]);
+      expect(await Promise.all([readyPlayHistoryIdb(), readyPlayHistoryIdb()])).toEqual([true, true]);
+      expect(await Promise.all(reentrantReady)).toEqual([true]);
+      expect(observed).toEqual([['fixture-hydrated-a', 'fixture-hydrated-b']]);
+      expect(dispatch.mock.calls.filter(([e]) => e.type === PLAY_HISTORY_CHANGE_EVENT)).toHaveLength(1);
+      expect(await readyPlayHistoryIdb()).toBe(true);
+      expect(observed).toHaveLength(1);
+      expect(dispatch.mock.calls.filter(([e]) => e.type === PLAY_HISTORY_CHANGE_EVENT)).toHaveLength(1);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('7. publishes an empty successful hydration once, without duplicate readiness notifications', async () => {
+    await migratePlayEventsToIdb();
+    const observed: number[] = [];
+    const unsubscribe = subscribePlayHistory(() => observed.push(getAllPlayEvents().length));
+    const dispatch = vi.mocked(window.dispatchEvent);
+    dispatch.mockClear();
+    try {
+      expect(getAllPlayEvents()).toEqual([]);
+      expect(await readyPlayHistoryIdb()).toBe(true);
+      expect(await readyPlayHistoryIdb()).toBe(true);
+      expect(observed).toEqual([0]);
+      expect(dispatch.mock.calls.filter(([e]) => e.type === PLAY_HISTORY_CHANGE_EVENT)).toHaveLength(1);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+
+  it('8. isolates a throwing hydration subscriber while later subscribers and DOM observe readiness', async () => {
+    await migratePlayEventsToIdb();
+    await writePlayEventRecordsInOneTxn([makeRecord(1, { envelopeId: 'fixture-throwing-observer' })]);
+
+    const thrown = new Error('fictional observer failure');
+    const bad = subscribePlayHistory(() => { throw thrown; });
+    const observed: string[][] = [];
+    const reentrant: Promise<boolean>[] = [];
+    const good = subscribePlayHistory(() => {
+      observed.push(getAllPlayEvents().map(event => event.envelopeId));
+      reentrant.push(readyPlayHistoryIdb());
+    });
+    const dispatch = vi.mocked(window.dispatchEvent);
+    dispatch.mockClear();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(getAllPlayEvents()).toEqual([]);
+      expect(await Promise.all([readyPlayHistoryIdb(), readyPlayHistoryIdb()])).toEqual([true, true]);
+      expect(await Promise.all(reentrant)).toEqual([true]);
+      expect(observed).toEqual([['fixture-throwing-observer']]);
+      expect(dispatch.mock.calls.filter(([e]) => e.type === PLAY_HISTORY_CHANGE_EVENT)).toHaveLength(1);
+      expect(warn).toHaveBeenCalledWith('[Sandbox] play history hydration observer failed:', thrown);
+      expect(await readyPlayHistoryIdb()).toBe(true);
+      expect(observed).toHaveLength(1);
+    } finally {
+      bad();
+      good();
+      warn.mockRestore();
+    }
+  });
+
+
+  it('9. a failed DOM dispatch cannot reset successful hydration readiness', async () => {
+    await migratePlayEventsToIdb();
+    const seen: number[] = [];
+    const off = subscribePlayHistory(() => seen.push(getAllPlayEvents().length));
+    const dispatch = vi.mocked(window.dispatchEvent);
+    dispatch.mockClear();
+    const failure = new Error('fictional DOM dispatch failure');
+    dispatch.mockImplementationOnce(() => { throw failure; });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(await readyPlayHistoryIdb()).toBe(true);
+      expect(await readyPlayHistoryIdb()).toBe(true);
+      expect(seen).toEqual([0]);
+      expect(dispatch.mock.calls.filter(([e]) => e.type === PLAY_HISTORY_CHANGE_EVENT)).toHaveLength(1);
+      expect(warn).toHaveBeenCalledWith('[Sandbox] play history hydration observer failed:', failure);
+    } finally {
+      off();
+      warn.mockRestore();
+    }
+  });
+
 });

@@ -41,10 +41,21 @@ export const PLAY_HISTORY_CHANGE_EVENT = 'sandbox-play-history-change';
 
 const playHistoryListeners = new Set<() => void>();
 
-function notifyPlayHistoryChange(): void {
-  playHistoryListeners.forEach((fn) => fn());
+function notifyPlayHistoryChange(isolateObserverErrors = false): void {
+  const notify = (observer: () => void): void => {
+    if (!isolateObserverErrors) {
+      observer();
+      return;
+    }
+    try {
+      observer();
+    } catch (err) {
+      console.warn('[Sandbox] play history hydration observer failed:', err);
+    }
+  };
+  playHistoryListeners.forEach((fn) => notify(fn));
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-    window.dispatchEvent(new Event(PLAY_HISTORY_CHANGE_EVENT));
+    notify(() => { window.dispatchEvent(new Event(PLAY_HISTORY_CHANGE_EVENT)); });
   }
 }
 
@@ -404,6 +415,8 @@ function kickIdbEnsure(): void {
       if (ok && isPlayEventsIdbActive()) {
         await hydrateIdbMirror();
         writeSchemaVersion(ANALYTICS_SCHEMA_VERSION);
+        // Hydration is complete; an observer cannot turn readiness into a failure.
+        notifyPlayHistoryChange(true);
       }
       return ok;
     })
