@@ -187,19 +187,21 @@ export const GENRE_PRESET_MAP: Record<VinylGenreBucket, string> = {
 };
 
 /** Maps legacy genre preset ids and official addon ids → shade ids. */
-const PRESET_ID_TO_SHADE_ID: Record<string, string> = {
-  [OFFICIAL_GENRE_PRESETS['hip-hop'].id]: 'warm-amber',
-  [OFFICIAL_GENRE_PRESETS.electronic.id]: 'neon-cyan',
-  [OFFICIAL_GENRE_PRESETS.rock.id]: 'classic-pulse',
-  [OFFICIAL_GENRE_PRESETS.jazz.id]: 'classic-orange',
-  [OFFICIAL_GENRE_PRESETS.pop.id]: 'subtle-bright',
-  [OFFICIAL_GENRE_PRESETS.rnb.id]: 'magenta-glow',
-  [OFFICIAL_GENRE_PRESETS.default.id]: 'void-black',
-  [OFFICIAL_PRESET_IDS.classicVoid]: 'void-black',
-  [OFFICIAL_PRESET_IDS.neonTrip]: 'neon-cyan',
-  [OFFICIAL_PRESET_IDS.vinylWarmth]: 'classic-orange',
-  [OFFICIAL_PRESET_IDS.tvHypnosis]: 'tv-hypnosis',
-};
+function getPresetIdToShadeId(): Record<string, string> {
+  return {
+    [OFFICIAL_GENRE_PRESETS['hip-hop'].id]: 'warm-amber',
+    [OFFICIAL_GENRE_PRESETS.electronic.id]: 'neon-cyan',
+    [OFFICIAL_GENRE_PRESETS.rock.id]: 'classic-pulse',
+    [OFFICIAL_GENRE_PRESETS.jazz.id]: 'classic-orange',
+    [OFFICIAL_GENRE_PRESETS.pop.id]: 'subtle-bright',
+    [OFFICIAL_GENRE_PRESETS.rnb.id]: 'magenta-glow',
+    [OFFICIAL_GENRE_PRESETS.default.id]: 'void-black',
+    [OFFICIAL_PRESET_IDS.classicVoid]: 'void-black',
+    [OFFICIAL_PRESET_IDS.neonTrip]: 'neon-cyan',
+    [OFFICIAL_PRESET_IDS.vinylWarmth]: 'classic-orange',
+    [OFFICIAL_PRESET_IDS.tvHypnosis]: 'tv-hypnosis',
+  };
+}
 
 export function shadeToGenrePreset(shade: VinylShade, bucket: VinylGenreBucket): GenreVinylPreset {
   return {
@@ -214,7 +216,7 @@ export function shadeToGenrePreset(shade: VinylShade, bucket: VinylGenreBucket):
 
 function normalizeOverrideToShadeId(raw: string): string | null {
   if (isVinylShadeId(raw)) return raw;
-  const mapped = PRESET_ID_TO_SHADE_ID[raw];
+  const mapped = getPresetIdToShadeId()[raw];
   if (mapped && isVinylShadeId(mapped)) return mapped;
   const preset = getPresetRegistry().get(raw);
   if (preset) {
