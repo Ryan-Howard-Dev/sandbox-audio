@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MediaEnvelope } from './sandboxLayer1';
-import { createPlaylistWithTracks, loadPlaylists, reorderPlaylistTracks, savePlaylists } from './playlistStorage';
+import { createPlaylistWithTracks, loadPlaylists, movePlaylistTrackOccurrence, reorderPlaylistTracks, savePlaylists } from './playlistStorage';
 
 const { unexpected } = vi.hoisted(() => ({
   unexpected: () => { throw new Error('Unrelated runtime dependency invoked'); },
@@ -67,4 +67,44 @@ describe('manual playlist reorder preserves track occurrences', () => {
     expect(reloaded.tracks.length).toBe(original.length);
     if (noOp) expect(result.updatedAt).toBe(1);
   });
+  it('moves the second occurrence of a repeated ID without moving the first', () => {
+    const created = createPlaylistWithTracks('Fictional playlist', [a, b, repeat, c]);
+    const snapshot = loadPlaylists()[0].tracks;
+    const result = movePlaylistTrackOccurrence(created.id, snapshot, 2, 3)[0];
+    expect(result.tracks.map((entry) => entry.title)).toEqual(['A first', 'B', 'C', 'A repeat']);
+    expect(loadPlaylists()[0].tracks).toEqual(result.tracks);
+  });
+
+  it('moves between two occurrences of the same ID', () => {
+    const created = createPlaylistWithTracks('Fictional playlist', [a, b, repeat, c]);
+    const snapshot = loadPlaylists()[0].tracks;
+    const result = movePlaylistTrackOccurrence(created.id, snapshot, 2, 0)[0];
+    expect(result.tracks.map((entry) => entry.title)).toEqual(['A repeat', 'A first', 'B', 'C']);
+    expect(loadPlaylists()[0].tracks).toEqual(result.tracks);
+  });
+
+  it('does not overwrite a changed playlist using a stale drag snapshot', () => {
+    const created = createPlaylistWithTracks('Fictional playlist', [a, b, repeat, c]);
+    const snapshot = loadPlaylists()[0].tracks;
+    const changed = { ...created, tracks: [c, b, repeat, a], updatedAt: 1 };
+    savePlaylists([changed]);
+    expect(movePlaylistTrackOccurrence(created.id, snapshot, 2, 3)[0]).toEqual(changed);
+    expect(loadPlaylists()[0]).toEqual(changed);
+  });
+
+  it('keeps invalid, equal-index and smart playlist moves unchanged', () => {
+    const created = createPlaylistWithTracks('Fictional playlist', [a, b, repeat, c]);
+    const manual = { ...created, updatedAt: 1 };
+    savePlaylists([manual]);
+    const snapshot = loadPlaylists()[0].tracks;
+    for (const [from, to] of [[-1, 0], [2, 99], [1.5, 2], [1, 1]]) {
+      expect(movePlaylistTrackOccurrence(created.id, snapshot, from, to)[0]).toEqual(manual);
+      expect(loadPlaylists()[0]).toEqual(manual);
+    }
+    const smart = { ...manual, type: 'smart' as const };
+    savePlaylists([smart]);
+    expect(movePlaylistTrackOccurrence(created.id, snapshot, 2, 3)[0]).toEqual(smart);
+    expect(loadPlaylists()[0]).toEqual(smart);
+  });
+
 });
