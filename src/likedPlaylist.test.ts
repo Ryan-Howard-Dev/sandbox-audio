@@ -58,7 +58,7 @@ const fallback: MediaEnvelope = {
   transport: 'element-src', sourceId: '1',
 };
 const prior: StoredPlaylist = {
-  id: 'system-liked', name: 'Liked', tracks: [fallback], updatedAt: 1,
+  id: 'system-liked', name: 'Liked', description: 'Tracks and episodes you thumbs-upped', tracks: [fallback], updatedAt: 1,
 };
 const tracks = (rows: StoredPlaylist[]) =>
   rows.find((p) => p.id === LIKED_PLAYLIST_ID)!.tracks;
