@@ -223,7 +223,14 @@ function readProfiles(): SandboxProfile[] {
     const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as SandboxProfile[];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (profile) =>
+            profile != null &&
+            typeof profile.id === 'string' &&
+            typeof profile.displayName === 'string',
+        )
+      : [];
   } catch {
     return [];
   }
