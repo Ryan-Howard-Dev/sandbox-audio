@@ -1644,6 +1644,7 @@ export async function healInheritedAlbumArtToStorage(): Promise<number> {
   const { entries } = await readLockerEntriesFromDb();
   const inherited = inheritLockerAlbumArt(entries);
   let healed = 0;
+  let rowById: Map<string, LockerRow> | undefined;
 
   for (let i = 0; i < entries.length; i++) {
     const before = entries[i]!;
@@ -1651,7 +1652,13 @@ export async function healInheritedAlbumArtToStorage(): Promise<number> {
     const newArt = after.albumArt?.trim();
     if (!newArt || newArt === before.albumArt) continue;
     if (!isPersistentAlbumArt(newArt)) continue;
-    const row = rows.find((r) => r.id === before.id);
+    if (!rowById) {
+      rowById = new Map<string, LockerRow>();
+      for (const row of rows) {
+        if (!rowById.has(row.id)) rowById.set(row.id, row);
+      }
+    }
+    const row = rowById.get(before.id);
     if (row && rowHasPersistedCover(row)) continue;
     await updateLockerEntryMetadata(
       before.id,
