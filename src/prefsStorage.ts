@@ -111,6 +111,7 @@ const FIRST_RUN_EVICTABLE_CACHE_PREFIXES = [
   'sandbox_discovery_cache:',
   'sandbox_explore_cache',
   'sandbox_catalog_cache',
+  'sandbox_catalog_search_cache_v1:',
 ];
 const EVICTABLE_KEY_PREFIXES = [...FIRST_RUN_EVICTABLE_CACHE_PREFIXES, 'sandbox_last_queue'];
 
