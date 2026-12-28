@@ -92,7 +92,8 @@ export function detectTVPlatform(): boolean {
     const landscape = width > height && width >= 1280;
     const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
     const noHover = window.matchMedia('(hover: none)').matches;
-    if (landscape && coarsePointer && noHover && height >= 720) return true;
+    const hasTouch = navigator.maxTouchPoints > 0;
+    if (landscape && coarsePointer && noHover && height >= 720 && !hasTouch) return true;
   }
 
   return false;
