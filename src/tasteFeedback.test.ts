@@ -17,7 +17,8 @@ import {
   recordTasteFeedback,
   TASTE_FEEDBACK_CHANGE_EVENT,
 } from './tasteFeedback';
-import { getTasteProfile, setExplicitFeedbackMap } from './tasteProfile';
+import { albumAffinityKey, artistAffinityKey, getTasteProfile, setExplicitFeedbackMap } from './tasteProfile';
+import * as prefsStorage from './prefsStorage';
 import { loadPlaylists, savePlaylists } from './playlistStorage';
 
 const PLAYLISTS_KEY = 'sandbox_layer4_playlists';
@@ -174,5 +175,56 @@ describe('liked playlist sync', () => {
     expect(getTrackTasteFeedback(env.envelopeId)).toBe('like');
     const liked = loadPlaylists().find((p) => p.id === LIKED_PLAYLIST_ID);
     expect(liked?.tracks.some((t) => t.envelopeId === env.envelopeId)).toBe(true);
+  });
+});
+
+describe('explicit feedback metadata lookup', () => {
+  beforeEach(() => {
+    stubWindow();
+    clearStorage();
+    setExplicitFeedbackMap({});
+  });
+
+  it('uses first playlist metadata including smart rows and reads playlist storage once per rebuild lookup', () => {
+    localStorage.setItem(PLAYLISTS_KEY, JSON.stringify([
+      { type: 'smart', tracks: [
+        { envelopeId: 'metadata-fixture-a', artist: 'Fixture artist A', album: 'Fixture album A' },
+        { envelopeId: 'metadata-fixture-b', artist: 'Fixture artist B', album: 'Fixture album B' },
+        { envelopeId: ' metadata-fixture-c ', artist: 'Fixture artist C', album: 'Fixture album C' },
+      ] },
+      { tracks: [{ envelopeId: 'metadata-fixture-a', artist: 'Wrong duplicate', album: 'Wrong album' }] },
+    ]));
+    const read = vi.spyOn(prefsStorage, 'prefsGetItem');
+    try {
+      const profile = setExplicitFeedbackMap({
+        'metadata-fixture-a': 'like',
+        'metadata-fixture-b': 'dislike',
+        ' metadata-fixture-c ': 'like',
+        'metadata-fixture-miss': 'like',
+      });
+      expect(profile.artistAffinity[artistAffinityKey('Fixture artist A')]).toBe(5);
+      expect(profile.artistAffinity[artistAffinityKey('Fixture artist B')]).toBe(-5);
+      expect(profile.artistAffinity[artistAffinityKey('Fixture artist C')]).toBe(5);
+      expect(profile.albumAffinity[albumAffinityKey('Fixture artist A', 'Fixture album A')]).toBe(5);
+      expect(profile.artistAffinity[artistAffinityKey('Wrong duplicate')]).toBeUndefined();
+      expect(read.mock.calls.filter(([key]) => key === PLAYLISTS_KEY)).toHaveLength(2);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('retains metadata resolved before malformed playlist rows without admitting later rows', () => {
+    localStorage.setItem(PLAYLISTS_KEY, JSON.stringify([
+      { tracks: [{ envelopeId: 'metadata-fixture-before', artist: 'Fixture before', album: 'Before' }] },
+      { tracks: [null] },
+      { tracks: [{ envelopeId: 'metadata-fixture-after', artist: 'Fixture after', album: 'After' }] },
+    ]));
+    const profile = setExplicitFeedbackMap({
+      'metadata-fixture-before': 'like',
+      'metadata-fixture-after': 'like',
+    });
+    expect(profile.artistAffinity[artistAffinityKey('Fixture before')]).toBe(5);
+    expect(profile.artistAffinity[artistAffinityKey('Fixture after')]).toBeUndefined();
+    expect(profile.albumAffinity[albumAffinityKey('Fixture before', 'Before')]).toBe(5);
   });
 });

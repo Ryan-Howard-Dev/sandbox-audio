@@ -145,29 +145,43 @@ function skipPenaltyWeight(event: PlayEvent): number {
   return penalty;
 }
 
-function resolveEnvelopeMetadata(
-  envelopeId: string,
-  events: PlayEvent[],
-): { artist?: string; album?: string; genre?: string } {
-  const event = events.find((e) => e.envelopeId === envelopeId);
-  if (event) {
-    return { artist: event.artist, album: event.album };
+function createEnvelopeMetadataResolver(events: PlayEvent[]): (envelopeId: string) => { artist?: string; album?: string; genre?: string } {
+  type Metadata = { artist?: string; album?: string; genre?: string };
+  const history = new Map<string, Metadata>();
+  for (const event of events) {
+    if (!history.has(event.envelopeId)) {
+      history.set(event.envelopeId, { artist: event.artist, album: event.album });
+    }
   }
-  const raw = prefsGetItem(PLAYLISTS_STORAGE_KEY);
-  if (!raw) return {};
-  try {
-    const parsed = JSON.parse(raw) as PlaylistRow[];
-    if (!Array.isArray(parsed)) return {};
-    for (const pl of parsed) {
-      const track = pl.tracks?.find((t) => t.envelopeId === envelopeId);
-      if (track) {
-        return { artist: track.artist, album: track.album, genre: track.genre };
+  let playlists: Map<string, Metadata> | undefined;
+  return (envelopeId) => {
+    const event = history.get(envelopeId);
+    if (event) return event;
+    if (!playlists) {
+      playlists = new Map<string, Metadata>();
+      const raw = prefsGetItem(PLAYLISTS_STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as PlaylistRow[];
+          if (Array.isArray(parsed)) {
+            for (const pl of parsed) {
+              if (pl.tracks == null) continue;
+              if (!Array.isArray(pl.tracks)) break;
+              for (const track of pl.tracks) {
+                const id = track.envelopeId;
+                if (typeof id === 'string' && !playlists.has(id)) {
+                  playlists.set(id, { artist: track.artist, album: track.album, genre: track.genre });
+                }
+              }
+            }
+          }
+        } catch {
+          /* preserve metadata resolved before malformed rows */
+        }
       }
     }
-  } catch {
-    /* ignore */
-  }
-  return {};
+    return playlists.get(envelopeId) ?? {};
+  };
 }
 
 function applyExplicitFeedback(
@@ -177,10 +191,13 @@ function applyExplicitFeedback(
   albumAffinity: Record<string, number>,
   events: PlayEvent[],
 ): void {
-  for (const [envelopeId, kind] of Object.entries(explicitFeedback)) {
+  const feedbackEntries = Object.entries(explicitFeedback);
+  if (feedbackEntries.length === 0) return;
+  const resolveEnvelopeMetadata = createEnvelopeMetadataResolver(events);
+  for (const [envelopeId, kind] of feedbackEntries) {
     const boost = kind === 'like' ? EXPLICIT_LIKE_BOOST : EXPLICIT_DISLIKE_PENALTY;
     addToMap(trackAffinity, envelopeId, boost);
-    const meta = resolveEnvelopeMetadata(envelopeId, events);
+    const meta = resolveEnvelopeMetadata(envelopeId);
     if (meta.artist) {
       addToMap(artistAffinity, artistAffinityKey(meta.artist), boost);
     }
