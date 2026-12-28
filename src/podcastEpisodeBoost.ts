@@ -15,7 +15,7 @@ function readMap(): Record<string, number> {
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as Record<string, number>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch {
     return {};
   }

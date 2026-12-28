@@ -24,7 +24,8 @@ export default function SandboxSwitch({
   'aria-label': ariaLabel,
   'data-testid': dataTestId,
 }: SandboxSwitchProps) {
-  const switchId = id ?? `sandbox-switch-${label?.replace(/\s/g, '-') ?? 'toggle'}`;
+  const generatedId = React.useId();
+  const switchId = id ?? `sandbox-switch-${generatedId}`;
   const compact = size === 'compact';
 
   return (

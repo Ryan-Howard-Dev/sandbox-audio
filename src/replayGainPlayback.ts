@@ -76,8 +76,13 @@ export async function lookupLockerReplayGainDb(entryId: string): Promise<number 
         req.onsuccess = () => resolve(req.result as { trackGainDb?: number | null } | undefined);
         req.onerror = () => reject(req.error);
       },
+    ).then(
+      row => { db.close(); return row; },
+      error => {
+        try { db.close(); } catch { /* preserve the original lookup failure */ }
+        throw error;
+      },
     );
-    db.close();
     if (typeof row?.trackGainDb === 'number' && Number.isFinite(row.trackGainDb)) {
       return row.trackGainDb;
     }
