@@ -126,6 +126,7 @@ export function greedySonicReorder(nodes: SonicTrackNode[], startIdx?: number): 
 export function twoOptImprove(order: number[], nodes: SonicTrackNode[], maxPasses = 2): number[] {
   if (order.length < 4) return order;
   let current = [...order];
+  let currentCost: number | undefined;
 
   for (let pass = 0; pass < maxPasses; pass++) {
     let improved = false;
@@ -135,8 +136,11 @@ export function twoOptImprove(order: number[], nodes: SonicTrackNode[], maxPasse
         const next = [...current];
         const segment = next.slice(i, j + 1).reverse();
         next.splice(i, j - i + 1, ...segment);
-        if (pathTransitionCost(next, nodes) + 1e-6 < pathTransitionCost(current, nodes)) {
+        const nextCost = pathTransitionCost(next, nodes);
+        currentCost ??= pathTransitionCost(current, nodes);
+        if (nextCost + 1e-6 < currentCost) {
           current = next;
+          currentCost = nextCost;
           improved = true;
         }
       }

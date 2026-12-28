@@ -305,6 +305,30 @@ export function reorderPlaylistTracks(
   return next;
 }
 
+/** Move a specific manual-playlist row, even when its envelope ID is repeated. */
+export function movePlaylistTrackOccurrence(
+  playlistId: string,
+  expectedTracks: MediaEnvelope[],
+  from: number,
+  to: number,
+): StoredPlaylist[] {
+  const playlists = loadPlaylists();
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from === to) return playlists;
+  let changed = false;
+  const next = playlists.map((pl) => {
+    if (pl.id !== playlistId || isSmartPlaylist(pl)) return pl;
+    if (from < 0 || to < 0 || from >= pl.tracks.length || to >= pl.tracks.length) return pl;
+    if (JSON.stringify(pl.tracks) !== JSON.stringify(expectedTracks)) return pl;
+    const tracks = [...pl.tracks];
+    const [moved] = tracks.splice(from, 1);
+    tracks.splice(to, 0, moved!);
+    changed = true;
+    return { ...pl, tracks, updatedAt: Date.now() };
+  });
+  if (changed) savePlaylists(next);
+  return changed ? next : playlists;
+}
+
 export function updatePlaylistCover(playlistId: string, coverUrl: string | null): StoredPlaylist[] {
   const playlists = loadPlaylists();
   const next = playlists.map((pl) => {

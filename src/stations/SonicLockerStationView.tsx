@@ -47,10 +47,10 @@ export default function SonicLockerStationView({
     const next = buildSonicLockerQueue(24, seed);
     setPicks(next);
     setLoading(false);
-    if (next.length > 0 && !selectedId) {
-      setSelectedId(next[0].envelope.envelopeId);
+    if (next.length > 0) {
+      setSelectedId((current) => current ?? next[0].envelope.envelopeId);
     }
-  }, [activeEnvelopeId, lockerTracks, selectedId]);
+  }, [activeEnvelopeId, lockerTracks]);
 
   useEffect(() => {
     refreshQueue();

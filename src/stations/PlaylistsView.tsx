@@ -47,6 +47,7 @@ import {
   loadPlaylists,
   MAX_PINNED_PLAYLISTS,
   movePlaylistToFolder,
+  movePlaylistTrackOccurrence,
   pinPlaylistById,
   playlistCoverUrl,
   refreshSmartPlaylists,
@@ -461,7 +462,7 @@ export default function PlaylistsView({
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [detailSelectionMode, setDetailSelectionMode] = useState(false);
   const [detailSelectedIds, setDetailSelectedIds] = useState<Set<string>>(new Set());
-  const [detailDragId, setDetailDragId] = useState<string | null>(null);
+  const [detailDrag, setDetailDrag] = useState<{ playlistId: string; tracks: MediaEnvelope[]; index: number } | null>(null);
   const [showEnhancePanel, setShowEnhancePanel] = useState(false);
   const [importMatchProgress, setImportMatchProgress] = useState<{ matched: number; total: number } | null>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -501,7 +502,7 @@ export default function PlaylistsView({
     setDetailSelectedIds(new Set());
     setImportMatchProgress(null);
     setShowEnhancePanel(false);
-    setDetailDragId(null);
+    setDetailDrag(null);
   }, [openPlaylistId]);
 
   useEffect(() => {
@@ -1405,16 +1406,9 @@ export default function PlaylistsView({
     showToast(`Removed ${count} track${count === 1 ? '' : 's'}`);
   };
 
-  const reorderDetailTrack = (pl: StoredPlaylist, fromId: string, toId: string) => {
-    if (fromId === toId || isSmartPlaylist(pl)) return;
-    const ids = pl.tracks.map((t) => t.envelopeId);
-    const from = ids.indexOf(fromId);
-    const to = ids.indexOf(toId);
-    if (from < 0 || to < 0) return;
-    const next = [...ids];
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved!);
-    setPlaylists(reorderPlaylistTracks(pl.id, next));
+  const reorderDetailTrack = (pl: StoredPlaylist, to: number) => {
+    if (!detailDrag || detailDrag.playlistId !== pl.id || detailSelectionMode || isSmartPlaylist(pl)) return;
+    setPlaylists(movePlaylistTrackOccurrence(pl.id, detailDrag.tracks, detailDrag.index, to));
   };
 
   const addEnhanceTracks = (pl: StoredPlaylist, tracks: MediaEnvelope[]) => {
@@ -2926,24 +2920,24 @@ export default function PlaylistsView({
                         </button>
                       ) : null}
                       <ul className="space-y-2">
-                        {openPlaylist.tracks.map((track) => (
+                        {openPlaylist.tracks.map((track, trackIndex) => (
                           <li
-                            key={track.envelopeId}
+                            key={JSON.stringify([track.envelopeId, trackIndex])}
                             draggable={!detailSelectionMode && !isSmart}
-                            onDragStart={() => setDetailDragId(track.envelopeId)}
-                            onDragEnd={() => setDetailDragId(null)}
+                            onDragStart={() => setDetailDrag({ playlistId: openPlaylist.id, tracks: openPlaylist.tracks, index: trackIndex })}
+                            onDragEnd={() => setDetailDrag(null)}
                             onDragOver={(e) => {
-                              if (!detailDragId || detailSelectionMode || isSmart) return;
+                              if (!detailDrag || detailSelectionMode || isSmart) return;
                               e.preventDefault();
                             }}
                             onDrop={(e) => {
                               e.preventDefault();
-                              if (detailDragId) {
-                                reorderDetailTrack(openPlaylist, detailDragId, track.envelopeId);
+                              if (detailDrag) {
+                                reorderDetailTrack(openPlaylist, trackIndex);
                               }
-                              setDetailDragId(null);
+                              setDetailDrag(null);
                             }}
-                            className={detailDragId === track.envelopeId ? 'opacity-50' : ''}
+                            className={detailDrag?.playlistId === openPlaylist.id && detailDrag.index === trackIndex ? 'opacity-50' : ''}
                           >
                             <div
                               className={`w-full flex items-center gap-2 p-2 rounded-lg border text-left ${
@@ -3094,24 +3088,24 @@ export default function PlaylistsView({
                       </button>
                     ) : null}
                     <ul className="space-y-2">
-                    {openPlaylist.tracks.map((track) => (
+                    {openPlaylist.tracks.map((track, trackIndex) => (
                       <li
-                        key={track.envelopeId}
+                        key={JSON.stringify([track.envelopeId, trackIndex])}
                         draggable={!detailSelectionMode && !isSmart}
-                        onDragStart={() => setDetailDragId(track.envelopeId)}
-                        onDragEnd={() => setDetailDragId(null)}
+                        onDragStart={() => setDetailDrag({ playlistId: openPlaylist.id, tracks: openPlaylist.tracks, index: trackIndex })}
+                        onDragEnd={() => setDetailDrag(null)}
                         onDragOver={(e) => {
-                          if (!detailDragId || detailSelectionMode || isSmart) return;
+                          if (!detailDrag || detailSelectionMode || isSmart) return;
                           e.preventDefault();
                         }}
                         onDrop={(e) => {
                           e.preventDefault();
-                          if (detailDragId) {
-                            reorderDetailTrack(openPlaylist, detailDragId, track.envelopeId);
+                          if (detailDrag) {
+                            reorderDetailTrack(openPlaylist, trackIndex);
                           }
-                          setDetailDragId(null);
+                          setDetailDrag(null);
                         }}
-                        className={detailDragId === track.envelopeId ? 'opacity-50' : ''}
+                        className={detailDrag?.playlistId === openPlaylist.id && detailDrag.index === trackIndex ? 'opacity-50' : ''}
                       >
                         <div
                           className={`w-full flex items-center gap-2 p-2 rounded-lg border text-left ${
