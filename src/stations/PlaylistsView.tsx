@@ -630,14 +630,17 @@ export default function PlaylistsView({
      */
     scheduleSmartRefresh();
     const unsubLocker = subscribeLockerCache(scheduleSmartRefresh);
-    const unsubHistory = subscribePlayHistory(scheduleSmartRefresh);
-    const onLikedChange = () => scheduleSmartRefresh();
-    window.addEventListener(TASTE_FEEDBACK_CHANGE_EVENT, onLikedChange);
+    const onHistoryOrFeedbackChange = () => {
+      lastSmartRefreshSigRef.current = null;
+      scheduleSmartRefresh();
+    };
+    const unsubHistory = subscribePlayHistory(onHistoryOrFeedbackChange);
+    window.addEventListener(TASTE_FEEDBACK_CHANGE_EVENT, onHistoryOrFeedbackChange);
     const intervalId = window.setInterval(runSmartRefresh, SMART_PLAYLIST_REFRESH_INTERVAL_MS);
     return () => {
       unsubLocker();
       unsubHistory();
-      window.removeEventListener(TASTE_FEEDBACK_CHANGE_EVENT, onLikedChange);
+      window.removeEventListener(TASTE_FEEDBACK_CHANGE_EVENT, onHistoryOrFeedbackChange);
       window.clearInterval(intervalId);
       if (smartRefreshDebounceRef.current) {
         window.clearTimeout(smartRefreshDebounceRef.current);
