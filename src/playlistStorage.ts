@@ -9,6 +9,7 @@ import {
   CORE_BUILTIN_SMART_PLAYLIST_IDS,
   evaluateSmartPlaylistTracks,
   getBuiltInPreset,
+  hasSmartPlaylistAgeChange,
   type BuiltInSmartPlaylistId,
   type SmartPlaylistRules,
 } from './smartPlaylistEngine';
@@ -658,6 +659,25 @@ function resolveSmartRules(pl: StoredPlaylist): SmartPlaylistRules | null {
   return pl.rules;
 }
 
+/** Include both core presets and persisted custom rules when checking relative-date ageing. */
+export function hasSmartPlaylistAgeChangeSince(
+  lockerEntries: LockerEntry[],
+  playHistory: StoredPlayHit[],
+  previousNow: number,
+  now: number,
+): boolean {
+  const rules: SmartPlaylistRules[] = [];
+  for (const id of CORE_BUILTIN_SMART_PLAYLIST_IDS) {
+    const preset = getBuiltInPreset(id);
+    if (preset) rules.push(preset.rules);
+  }
+  for (const playlist of loadPlaylists()) {
+    const resolved = resolveSmartRules(playlist);
+    if (resolved) rules.push(resolved);
+  }
+  return hasSmartPlaylistAgeChange(rules, lockerEntries, playHistory, previousNow, now);
+}
+
 /**
  * Ensure auto-managed core built-in smart playlists exist locally.
  * Smart playlists are local-only (rules + play history); not replicated in Phase 3 sync.
@@ -665,8 +685,9 @@ function resolveSmartRules(pl: StoredPlaylist): SmartPlaylistRules | null {
 export function ensureCoreBuiltInPlaylists(
   lockerEntries: LockerEntry[],
   playHistory: StoredPlayHit[],
+  now = Date.now(),
 ): StoredPlaylist[] {
-  const { playlists, changed } = buildCoreBuiltInPlaylists(lockerEntries, playHistory);
+  const { playlists, changed } = buildCoreBuiltInPlaylists(lockerEntries, playHistory, now);
   if (changed) savePlaylists(playlists, { skipSync: true });
   return playlists;
 }
@@ -678,6 +699,7 @@ export function ensureCoreBuiltInPlaylists(
 function buildCoreBuiltInPlaylists(
   lockerEntries: LockerEntry[],
   playHistory: StoredPlayHit[],
+  now: number,
 ): { playlists: StoredPlaylist[]; changed: boolean; evaluatedRules: Map<StoredPlaylist, string> } {
   const playlists = loadPlaylists();
   let changed = false;
@@ -695,7 +717,7 @@ function buildCoreBuiltInPlaylists(
     const reusable = !rules.extensions?.aiPrompt && !rules.conditions.some(
       (rule) => rule.operator === 'withinDays' || rule.operator === 'notWithinDays',
     );
-    const tracks = evaluateSmartPlaylistTracks(rules, lockerEntries, playHistory);
+    const tracks = evaluateSmartPlaylistTracks(rules, lockerEntries, playHistory, now);
     const prevIds =
       idx >= 0 ? next[idx].tracks.map((t) => t.envelopeId).join('\0') : '';
     const nextIds = tracks.map((t) => t.envelopeId).join('\0');
@@ -730,6 +752,7 @@ function buildCoreBuiltInPlaylists(
 export function refreshSmartPlaylists(
   lockerEntries: LockerEntry[],
   playHistory?: StoredPlayHit[],
+  now = Date.now(),
 ): StoredPlaylist[] {
   const history = playHistory ?? getSmartPlaylistPlayHistory();
   /*
@@ -738,13 +761,13 @@ export function refreshSmartPlaylists(
    * respond by calling loadPlaylists() and parsing all of it straight back — so a second write
    * here cost another stringify plus a re-parse, and the extra notify re-entered this refresh.
    */
-  const { playlists, changed: coreChanged, evaluatedRules } = buildCoreBuiltInPlaylists(lockerEntries, history);
+  const { playlists, changed: coreChanged, evaluatedRules } = buildCoreBuiltInPlaylists(lockerEntries, history, now);
   let changed = false;
   const next = playlists.map((pl) => {
     const rules = resolveSmartRules(pl);
     if (!rules) return pl;
     if (evaluatedRules.has(pl) && evaluatedRules.get(pl) === JSON.stringify(rules)) return pl;
-    const tracks = evaluateSmartPlaylistTracks(rules, lockerEntries, history);
+    const tracks = evaluateSmartPlaylistTracks(rules, lockerEntries, history, now);
     const prevIds = pl.tracks.map((t) => t.envelopeId).join('\0');
     const nextIds = tracks.map((t) => t.envelopeId).join('\0');
     if (prevIds === nextIds) return pl;

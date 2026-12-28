@@ -41,6 +41,7 @@ import {
   createPlaylistWithTracks,
   deletePlaylistById,
   getPinnedPlaylists,
+  hasSmartPlaylistAgeChangeSince,
   isPlaylistPinned,
   isSmartPlaylist,
   loadPlaylists,
@@ -554,6 +555,7 @@ export default function PlaylistsView({
   const smartRefreshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const smartRefreshIndicatorRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSmartRefreshSigRef = useRef<string | null>(null);
+  const lastSmartRefreshAtRef = useRef<number | null>(null);
 
   const clearSmartRefreshIndicator = useCallback(() => {
     if (smartRefreshIndicatorRef.current) {
@@ -575,7 +577,9 @@ export default function PlaylistsView({
       setSmartRefreshing(true);
     }, SMART_PLAYLIST_REFRESH_INDICATOR_DELAY_MS);
 
-    const refreshed = refreshSmartPlaylists(lockerEntriesRef.current, history);
+    const now = Date.now();
+    const refreshed = refreshSmartPlaylists(lockerEntriesRef.current, history, now);
+    lastSmartRefreshAtRef.current = now;
     const withLiked = syncLikedPlaylist(lockerEntriesRef.current);
 
     /*
@@ -636,7 +640,15 @@ export default function PlaylistsView({
     };
     const unsubHistory = subscribePlayHistory(onHistoryOrFeedbackChange);
     window.addEventListener(TASTE_FEEDBACK_CHANGE_EVENT, onHistoryOrFeedbackChange);
-    const intervalId = window.setInterval(runSmartRefresh, SMART_PLAYLIST_REFRESH_INTERVAL_MS);
+    const intervalId = window.setInterval(() => {
+      const previousNow = lastSmartRefreshAtRef.current;
+      if (previousNow != null && hasSmartPlaylistAgeChangeSince(
+        lockerEntriesRef.current, getSmartPlaylistPlayHistory(), previousNow, Date.now(),
+      )) {
+        lastSmartRefreshSigRef.current = null;
+      }
+      runSmartRefresh();
+    }, SMART_PLAYLIST_REFRESH_INTERVAL_MS);
     return () => {
       unsubLocker();
       unsubHistory();

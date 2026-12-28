@@ -538,6 +538,32 @@ function matchesRuleConditions(
   return rules.conditions.every((rule) => evaluateRule(ctx, rule, now));
 }
 
+/** Detect a time-only rule-membership change between two refresh observations. */
+export function hasSmartPlaylistAgeChange(
+  rulesList: SmartPlaylistRules[],
+  lockerEntries: LockerEntry[],
+  playHistory: StoredPlayHit[],
+  previousNow: number,
+  now: number,
+): boolean {
+  if (previousNow === now) return false;
+  const relative = rulesList.filter((rules) =>
+    rules.extensions?.algorithm !== 'unfinished-albums' &&
+    rules.conditions.some((rule) => rule.operator === 'withinDays' || rule.operator === 'notWithinDays'),
+  );
+  if (!relative.length) return false;
+  const contexts = buildSmartTrackContexts(lockerEntries, playHistory);
+  return relative.some((rules) => {
+    const pinned = new Set(rules.extensions?.pinnedIds ?? []);
+    const aiPrompt = rules.extensions?.aiPrompt?.trim();
+    return contexts.some((ctx) =>
+      !pinned.has(ctx.envelopeId) &&
+      (!aiPrompt || matchesAiPrompt(ctx, aiPrompt)) &&
+      matchesRuleConditions(ctx, rules, previousNow) !== matchesRuleConditions(ctx, rules, now),
+    );
+  });
+}
+
 /**
  * Evaluate smart playlist rules against locker entries + play history.
  * Returns envelope IDs in display order.
@@ -647,8 +673,9 @@ export function evaluateSmartPlaylistTracks(
   rules: SmartPlaylistRules,
   lockerEntries: LockerEntry[],
   playHistory: StoredPlayHit[],
+  now = Date.now(),
 ): MediaEnvelope[] {
-  const ids = evaluateSmartPlaylist(rules, lockerEntries, playHistory);
+  const ids = evaluateSmartPlaylist(rules, lockerEntries, playHistory, now);
   return resolveEnvelopeIdsToTracks(ids, lockerEntries);
 }
 

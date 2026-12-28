@@ -39,18 +39,16 @@ function trackNeedsLockerRepair(track: MediaEnvelope): boolean {
 }
 
 /** `playableIds` is precomputed in bulk by the caller — see filterPlayableLockerIds. */
-async function trackLockerRefIsStale(
+function trackLockerRefIsStale(
   track: MediaEnvelope,
   playableIds: Set<string>,
-): Promise<boolean> {
+): boolean {
   if (!trackNeedsLockerRepair(track)) return false;
   const sourceId = track.sourceId?.trim();
   if (sourceId && playableIds.has(sourceId)) {
     if (isAndroid()) {
       const url = track.url?.trim() ?? '';
-      if (url && !url.startsWith('blob:')) return false;
-      const resolved = await resolveLockerEnvelopeForPlayback(track);
-      return !resolved?.url?.trim() || resolved.url.startsWith('blob:');
+      return !url || url.startsWith('blob:');
     }
     return !track.url?.trim();
   }
@@ -72,7 +70,7 @@ export async function rematchPlaylistTracksFromLocker(
   const nextTracks: MediaEnvelope[] = [];
 
   for (const track of playlist.tracks) {
-    if (!(await trackLockerRefIsStale(track, playableIds))) {
+    if (!trackLockerRefIsStale(track, playableIds)) {
       nextTracks.push(track);
       continue;
     }
