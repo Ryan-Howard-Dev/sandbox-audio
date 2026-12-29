@@ -26,24 +26,28 @@ abi=$(grep '^native-code:' <<< "$badging" | sed -E 's/[[:space:]]+$//')
 declared_code=$(sed -nE 's/^[[:space:]]*versionCode ([0-9]+)[[:space:]]*$/\1/p' android/app/build.gradle)
 declared_name=$(sed -nE 's/^[[:space:]]*versionName "([^"]+)"[[:space:]]*$/\1/p' android/app/build.gradle)
 printf 'Actual APK metadata: package=%s versionCode=%s versionName=%s %s\n' "$package" "$code" "$name" "$abi"
-[[ "$package" == rd.sheepskin.sandboxmusic ]]
-[[ "$code" =~ ^[0-9]+$ && "$code" == "$declared_code" && "$code" -gt 533 ]]
-[[ -n "$name" && "$name" == "$declared_name" ]]
-[[ "$abi" == "native-code: 'arm64-v8a'" ]]
+fail() { printf 'ARM64 APK verification failed: %s\n' "$*" >&2; exit 1; }
+[[ "$package" == rd.sheepskin.sandboxmusic ]] || fail "unexpected package: $package"
+[[ "$code" =~ ^[0-9]+$ && "$code" == "$declared_code" && "$code" -gt 533 ]] || fail "versionCode $code does not match declared code $declared_code above 533"
+[[ -n "$name" && "$name" == "$declared_name" ]] || fail "versionName $name does not match declared name $declared_name"
+[[ "$abi" == "native-code: 'arm64-v8a'" ]] || fail "unexpected native ABI: $abi"
 # Debug APKs must verify; the unsigned F-Droid parity build is not an installable signed release.
 set +e
 cert_output=$("$tools/apksigner" verify --print-certs "$apk" 2>&1)
 cert_rc=$?
 set -e
+printf 'apksigner exit code: %s\napksigner output:\n%s\n' "$cert_rc" "$cert_output"
 fingerprints=$(grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$cert_output" || true)
 if [[ "$mode" == debug ]]; then
-  [[ "$cert_rc" -eq 0 && -n "$fingerprints" ]]
+  [[ "$cert_rc" -eq 0 ]] || fail "debug APK signature verification returned $cert_rc"
+  [[ -n "$fingerprints" ]] || fail "verified debug APK has no SHA-256 certificate digest line"
   while IFS= read -r fingerprint; do
-    [[ "$fingerprint" =~ [[:space:]][[:xdigit:]]{64}$ ]]
+    [[ "$fingerprint" =~ [[:space:]][[:xdigit:]]{64}$ ]] || fail "malformed SHA-256 certificate digest line: $fingerprint"
   done <<< "$fingerprints"
   signing_result=verified_debug_certificate
 else
-  [[ "$cert_rc" -ne 0 && -z "$fingerprints" ]]
+  [[ "$cert_rc" -ne 0 ]] || fail "unsigned parity APK unexpectedly verified a signature"
+  [[ -z "$fingerprints" ]] || fail "unsigned parity APK unexpectedly reported a certificate digest"
   signing_result=not_verified_expected_unsigned_parity
   fingerprints='No verified signing certificate (unsigned parity output is not installable)'
 fi
