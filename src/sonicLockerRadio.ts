@@ -2,7 +2,7 @@
  * Sonic Locker — taste-scored smart radio queue from locker vault.
  */
 
-import { filterPlayableLockerEntries, getLockerEntriesSnapshot } from './lockerStorage';
+import { filterPlayableLockerEntries, getLockerEntriesSnapshot, type LockerEntry } from './lockerStorage';
 import { envelopeClaimsLocker } from './play/ensureLockerPlayable';
 import type { MediaEnvelope } from './sandboxLayer1';
 import { lockerEntryToEnvelope } from './smartPlaylistEngine';
@@ -45,16 +45,16 @@ export function getSonicLockerScoringKey(lockerTracks: MediaEnvelope[]): string 
   return `${lockerSig}::${profile.updatedAt}::${recipeSig}`;
 }
 
-function lockerPool(): MediaEnvelope[] {
+function lockerPool(): LockerEntry[] {
   const entries = getLockerEntriesSnapshot() ?? [];
-  return filterPlayableLockerEntries(entries).map(lockerEntryToEnvelope);
+  return filterPlayableLockerEntries(entries);
 }
 
-function matchesGenreFilter(env: MediaEnvelope, genreFilter?: string): boolean {
+function matchesGenreFilter(entry: LockerEntry, genreFilter?: string): boolean {
   if (!genreFilter?.trim()) return true;
   const norm = normalizeIdentityKey(genreFilter);
-  const hay = [env.title, env.artist, env.album, env.provider].join(' ').toLowerCase();
-  return hay.includes(norm) || hay.includes(genreFilter.toLowerCase());
+  // Genre chips select the stored genre tag, not incidental title/artist text.
+  return Boolean(norm) && ` ${normalizeIdentityKey(entry.genre ?? '')} `.includes(` ${norm} `);
 }
 
 /** Build a taste-scored queue for Sonic Locker station playback. */
@@ -63,8 +63,9 @@ export function buildSonicLockerQueue(
   seed?: MediaEnvelope,
   options?: SonicLockerQueueOptions,
 ): SonicLockerPick[] {
-  const playablePool = lockerPool();
-  const pool = playablePool.filter((env) => matchesGenreFilter(env, options?.genreFilter));
+  const playableEntries = lockerPool();
+  const playablePool = playableEntries.map(lockerEntryToEnvelope);
+  const pool = playablePool.filter((_, index) => matchesGenreFilter(playableEntries[index]!, options?.genreFilter));
   if (pool.length === 0) return [];
 
   const session = getSessionVector();
