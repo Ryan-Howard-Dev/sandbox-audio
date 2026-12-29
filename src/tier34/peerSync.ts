@@ -48,10 +48,23 @@ export class ConnectClient {
 
   connect(): void {
     if (!isNetworkSyncEnabled()) return;
-    if (this.ws?.readyState === WebSocket.OPEN) return;
+    if (this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING) return;
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
     try {
-      this.ws = new WebSocket(peerSyncWsUrl(this.room));
-      this.ws.onopen = () => {
+      const socket = new WebSocket(peerSyncWsUrl(this.room));
+      this.ws = socket;
+      socket.onopen = () => {
+        if (this.ws !== socket) return;
+        if (!isNetworkSyncEnabled()) {
+          // A connection opened after sync was disabled cannot send its hello.
+          // Release ownership before close so that callback cannot restart it.
+          this.ws = null;
+          socket.close();
+          return;
+        }
         this.sendWire({
           type: 'hello',
           deviceId: this.deviceId,
@@ -59,7 +72,8 @@ export class ConnectClient {
           role: this.role,
         });
       };
-      this.ws.onmessage = (ev) => {
+      socket.onmessage = (ev) => {
+        if (this.ws !== socket || !isNetworkSyncEnabled()) return;
         try {
           const msg = parseConnectMessage(JSON.parse(String(ev.data)));
           if (!msg) return;
@@ -72,9 +86,16 @@ export class ConnectClient {
           /* ignore */
         }
       };
-      this.ws.onclose = () => {
+      socket.onclose = () => {
+        if (this.ws !== socket) return;
         this.ws = null;
-        this.reconnectTimer = window.setTimeout(() => this.connect(), 3000);
+        if (!isNetworkSyncEnabled()) return;
+        const timer = window.setTimeout(() => {
+          if (this.reconnectTimer !== timer) return;
+          this.reconnectTimer = null;
+          this.connect();
+        }, 3000);
+        this.reconnectTimer = timer;
       };
     } catch {
       /* ignore */
@@ -87,8 +108,9 @@ export class ConnectClient {
       this.reconnectTimer = null;
     }
     this.stopHeartbeat();
-    this.ws?.close();
+    const socket = this.ws;
     this.ws = null;
+    socket?.close();
   }
 
   private sendWire(msg: ConnectWireMessage): void {
