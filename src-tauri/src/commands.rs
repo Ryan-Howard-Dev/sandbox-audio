@@ -118,9 +118,9 @@ pub fn audiophile_platform_support() -> serde_json::Value {
     let (supported, exclusive, message, backend) = match os {
         "windows" => (
             true,
-            true,
-            "WASAPI exclusive bit-perfect playback available.",
-            "wasapi",
+            false,
+            "Native PCM decoding via CPAL shared output on Windows. WASAPI exclusive mode is not bundled; bit-perfect output is not verified.",
+            "cpal",
         ),
         "macos" => (
             false,

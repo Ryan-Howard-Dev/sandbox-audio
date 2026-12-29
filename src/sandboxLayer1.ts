@@ -67,7 +67,7 @@ import {
 } from './lastPlayIntent';
 import { PlaybackCrossfadeRouter } from './playbackCrossfade';
 import { updatePlaybackDiagnostics } from './playbackDiagnostics';
-import { computePlaybackGainDb, resolveEnvelopeReplayGainDb } from './replayGainPlayback';
+import { computePlaybackGainDb, resolveEnvelopeReplayGainDb, resolveWebAudioPlaybackGainDb } from './replayGainPlayback';
 import {
   loadCrossfadeEnabled,
   loadGaplessEnabled,
@@ -1505,9 +1505,10 @@ export function useAudioFSM(): UseAudioFSMResult {
         }
 
         if (!useDirectOutput) {
-          void resolveEnvelopeReplayGainDb(next).then((replayGainDb) => {
+          void resolveWebAudioPlaybackGainDb(next).then((replayGainDb) => {
+            if (isStalePlayLoad(next, options)) return;
             sessionReplayGainDbRef.current = replayGainDb;
-            crossfadeRef.current.setReplayGainDb(replayGainDb);
+            crossfadeRef.current.setResolvedReplayGainDb(replayGainDb);
           });
         }
         return;
@@ -1563,9 +1564,10 @@ export function useAudioFSM(): UseAudioFSMResult {
       }
 
       if (!useDirectOutput) {
-        void resolveEnvelopeReplayGainDb(next).then((replayGainDb) => {
+        void resolveWebAudioPlaybackGainDb(next).then((replayGainDb) => {
+          if (isStalePlayLoad(next, options)) return;
           sessionReplayGainDbRef.current = replayGainDb;
-          crossfadeRef.current.setReplayGainDb(replayGainDb);
+          crossfadeRef.current.setResolvedReplayGainDb(replayGainDb);
         });
       }
     },

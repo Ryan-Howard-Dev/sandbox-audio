@@ -132,3 +132,18 @@ export async function resolveEnvelopeReplayGainDb(env: MediaEnvelope): Promise<n
   }
   return 0;
 }
+
+/**
+ * Resolve an effective Web Audio gain without conflating a stored unity gain with the
+ * legacy envelope zero placeholder. A locker row's trackGainDb is authoritative;
+ * its old replayGainDb column is deliberately never read.
+ */
+export async function resolveWebAudioPlaybackGainDb(env: MediaEnvelope): Promise<number> {
+  if (env.provider === 'local-vault' && env.sourceId) {
+    const stored = await lookupLockerReplayGainDb(env.sourceId);
+    if (stored != null) return stored;
+  }
+  // Existing envelope producers use zero as an unknown placeholder; retain that
+  // convention until every producer/consumer has migrated to explicit provenance.
+  return computePlaybackGainDb(normalizeReplayGainDb(env.replayGainDb));
+}

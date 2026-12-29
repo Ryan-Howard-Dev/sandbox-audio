@@ -2802,7 +2802,7 @@ export default function SettingsView({
                     {audiophilePlatform?.supported
                       ? audiophilePlatform.message
                       : audiophilePlatform?.message ??
-                        t('settings.playback.audiophileHintUnsupported')}
+                        t('settings.playback.audiophileDesktopOnly')}
                   </p>
                 </div>
                 {!isTauriDesktop() ? (
@@ -2895,14 +2895,14 @@ export default function SettingsView({
                             <ul className="font-mono text-[10px] uppercase space-y-1 text-[var(--text-mid)]">
                               <li>state: {nativePlaybackDiag.state}</li>
                               <li>
-                                sample rate:{' '}
+                                decoder sample rate (reported/default):{' '}
                                 {nativePlaybackDiag.sampleRateHz > 0
                                   ? `${nativePlaybackDiag.sampleRateHz} Hz`
                                   : '—'}
                               </li>
                               <li>codec: {nativePlaybackDiag.codec || '—'}</li>
                               <li>
-                                bit depth:{' '}
+                                coded bit depth (reported/default):{' '}
                                 {nativePlaybackDiag.bitsPerSample > 0
                                   ? `${nativePlaybackDiag.bitsPerSample}-bit`
                                   : '—'}
@@ -2912,7 +2912,7 @@ export default function SettingsView({
                                 exclusive: {nativePlaybackDiag.exclusiveMode ? 'yes' : 'no'}
                               </li>
                               <li>
-                                resampling: {nativePlaybackDiag.resampling ? 'yes' : 'no'}
+                                output resampling: {nativePlaybackDiag.resampling ? 'reported' : 'not verified'}
                               </li>
                             </ul>
                           ) : (

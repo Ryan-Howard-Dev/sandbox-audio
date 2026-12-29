@@ -65,5 +65,12 @@ remain unresolved; no QuickJS target shipment is asserted. Desktop and
 Android output attribution remains unverified. Retain applicable notices
 and verify target-specific assets before distribution.
 
+Symphonia 0.5.5 — native desktop audio decoder dependency family:
+  MPL-2.0 — symphonia-0.5.5-MPL-2.0.txt
+  PCM Sun Microsystems G.711 notice — symphonia-codec-pcm-0.5.5-SUN.txt
+  Exact versioned source availability — symphonia-0.5.5-SOURCE.txt
+  Historical CI #155 Linux executable contains versioned component markers.
+  These notices do not assert Web/Android shipment or final target clearance.
+
 Other dependencies, native libraries, software/creative assets and full
 release rights remain subject to separate verification.

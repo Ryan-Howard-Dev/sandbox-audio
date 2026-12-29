@@ -37,12 +37,15 @@ cert_output=$("$tools/apksigner" verify --print-certs "$apk" 2>&1)
 cert_rc=$?
 set -e
 printf 'apksigner exit code: %s\napksigner output:\n%s\n' "$cert_rc" "$cert_output"
-fingerprints=$(grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$cert_output" || true)
+# apksigner prints either legacy numbered signers or scheme-labelled signers.
+# Collect every digest line so unknown/malformed labels cannot be silently skipped.
+fingerprints=$(grep -F 'certificate SHA-256 digest:' <<< "$cert_output" || true)
+fingerprint_pattern='^(Signer #[1-9][0-9]* |V[123] Signer: )certificate SHA-256 digest: [[:xdigit:]]{64}$'
 if [[ "$mode" == debug ]]; then
   [[ "$cert_rc" -eq 0 ]] || fail "debug APK signature verification returned $cert_rc"
   [[ -n "$fingerprints" ]] || fail "verified debug APK has no SHA-256 certificate digest line"
   while IFS= read -r fingerprint; do
-    [[ "$fingerprint" =~ [[:space:]][[:xdigit:]]{64}$ ]] || fail "malformed SHA-256 certificate digest line: $fingerprint"
+    [[ "$fingerprint" =~ $fingerprint_pattern ]] || fail "malformed or unsupported SHA-256 certificate digest line: $fingerprint"
   done <<< "$fingerprints"
   signing_result=verified_debug_certificate
 else

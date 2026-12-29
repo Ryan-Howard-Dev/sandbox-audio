@@ -29,20 +29,18 @@ if (apks.length === 0) {
   process.exit(1);
 }
 
-const pkgVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-
-/*
- * GITHUB_REF_NAME is only a version on tag builds. On pull_request events it is
- * "<PR-number>/merge", and that slash turned the output filename into a nested path whose
- * parent does not exist — the job died with ENOENT copying to
- * "release-android/sandbox-music-1/merge-arm64-v8a.apk". Accept the ref only when it actually
- * looks like a version, and sanitise whatever we end up with so a filename can never contain
- * a path separator.
- */
-const refName = process.env.GITHUB_REF_NAME?.replace(/^v/i, '').trim();
-const refIsVersion = Boolean(refName && /^\d+(\.\d+)*([-+][\w.]+)?$/.test(refName));
-const rawVersion = process.env.RELEASE_VERSION?.trim() || (refIsVersion ? refName : pkgVersion);
-const tagVersion = rawVersion.replace(/[^\w.+-]/g, '-');
+// Android's version is independent of the desktop package.json and release tag.
+// A tag identifies the source release; the APK filename identifies the Android build.
+const gradle = readFileSync(join(root, 'android', 'app', 'build.gradle'), 'utf8');
+const versionLines = gradle.split(/\r?\n/).filter((line) => /^[ \t]*versionName\b/.test(line));
+const declaredVersion = versionLines.length === 1
+  ? versionLines[0].match(/^[ \t]*versionName[ \t]+(["'])([^"'\r\n]+)\1[ \t]*(?:\/\/.*)?$/)?.[2]
+  : undefined;
+if (!declaredVersion || !/^\d+(\.\d+)*(?:[-+][A-Za-z0-9][A-Za-z0-9.+_-]*)?$/.test(declaredVersion)) {
+  console.error('[android-package] Expected exactly one filename-safe literal Android versionName in android/app/build.gradle');
+  process.exit(1);
+}
+const androidVersion = declaredVersion;
 
 mkdirSync(outDir, { recursive: true });
 
@@ -50,7 +48,7 @@ const sums = [];
 for (const apk of apks.sort()) {
   const abiMatch = apk.match(/^app-(.+?)-release(?:-unsigned)?\.apk$/);
   const abi = abiMatch?.[1] ?? apk.replace(/\.apk$/, '');
-  const destName = `sandbox-music-${tagVersion}-${abi}.apk`;
+  const destName = `sandbox-music-${androidVersion}-${abi}.apk`;
   const srcPath = join(apkDir, apk);
   const destPath = join(outDir, destName);
   copyFileSync(srcPath, destPath);

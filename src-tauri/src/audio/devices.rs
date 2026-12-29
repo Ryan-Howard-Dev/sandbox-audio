@@ -46,12 +46,12 @@ pub fn list_output_devices() -> Result<ListDevicesResponse, String> {
             is_default,
             sample_rate_hz,
             channels,
-            exclusive_supported: cfg!(windows),
+            exclusive_supported: false,
         });
     }
 
     let platform = std::env::consts::OS.to_string();
-    let exclusive_available = cfg!(windows);
+    let exclusive_available = false;
 
     Ok(ListDevicesResponse {
         platform,

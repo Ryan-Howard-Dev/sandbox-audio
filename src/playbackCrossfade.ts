@@ -20,7 +20,7 @@ import {
 } from './speechClarity';
 import { detectSonicOutputRoute } from './sandboxSonic';
 import { updatePlaybackDiagnostics } from './playbackDiagnostics';
-import { computePlaybackGainDb, replayGainMultiplier } from './replayGainPlayback';
+import { computePlaybackGainDb, FALLBACK_LUFS_GAIN_DB, replayGainMultiplier } from './replayGainPlayback';
 import { SandboxSonicChain } from './sandboxSonic';
 import { resetEarSafetySession } from './earSafety';
 
@@ -40,7 +40,7 @@ export class PlaybackCrossfadeRouter {
   private directElement: HTMLAudioElement | null = null;
   private directMode = false;
   private userVolume = 0.8;
-  private replayGainDb = 0;
+  private replayGainDb = FALLBACK_LUFS_GAIN_DB;
   private sonicEnabled = loadSandboxSonicEnabled();
   private monitorAnalyser: AnalyserNode | null = null;
   private monitorAnalyserAttached = false;
@@ -59,7 +59,7 @@ export class PlaybackCrossfadeRouter {
       if (!this.ctx) this.ctx = new AudioContext();
       if (!this.replayGain) {
         this.replayGain = this.ctx.createGain();
-        this.replayGain.gain.value = replayGainMultiplier(computePlaybackGainDb(this.replayGainDb));
+        this.replayGain.gain.value = replayGainMultiplier(this.replayGainDb);
       }
       if (!this.masterGain) {
         this.masterGain = this.ctx.createGain();
@@ -201,7 +201,7 @@ export class PlaybackCrossfadeRouter {
   private applyReplayGainImmediate(): void {
     if (!this.replayGain || !this.ctx) return;
     const gainDb =
-      computePlaybackGainDb(this.replayGainDb) + (this.podcastPlayback ? this.episodeVolumeBoostDb : 0);
+      this.replayGainDb + (this.podcastPlayback ? this.episodeVolumeBoostDb : 0);
     const mult = replayGainMultiplier(gainDb);
     this.replayGain.gain.setValueAtTime(mult, this.ctx.currentTime);
     updatePlaybackDiagnostics({
@@ -228,7 +228,12 @@ export class PlaybackCrossfadeRouter {
 
   /** Set ReplayGain correction (dB) before playback starts on a new track. */
   setReplayGainDb(db: number): void {
-    this.replayGainDb = db;
+    this.setResolvedReplayGainDb(computePlaybackGainDb(db));
+  }
+
+  /** Effective gain already resolved from authoritative metadata or a fallback. */
+  setResolvedReplayGainDb(db: number): void {
+    this.replayGainDb = Number.isFinite(db) ? db : FALLBACK_LUFS_GAIN_DB;
     this.ensureGraph();
     this.applyReplayGainImmediate();
   }
@@ -241,8 +246,8 @@ export class PlaybackCrossfadeRouter {
     audio.volume = volume;
     audio.muted = false;
     updatePlaybackDiagnostics({
-      replayGainDb: computePlaybackGainDb(this.replayGainDb),
-      calculatedMultiplier: replayGainMultiplier(computePlaybackGainDb(this.replayGainDb)),
+      replayGainDb: this.replayGainDb,
+      calculatedMultiplier: replayGainMultiplier(this.replayGainDb),
       finalUserVolume: volume,
       sonicRoute: null,
       earSafetyGain: 1,
@@ -256,8 +261,8 @@ export class PlaybackCrossfadeRouter {
     if (!this.ensureGraph()) {
       audio.volume = volume;
       updatePlaybackDiagnostics({
-        replayGainDb: computePlaybackGainDb(this.replayGainDb),
-        calculatedMultiplier: replayGainMultiplier(computePlaybackGainDb(this.replayGainDb)),
+        replayGainDb: this.replayGainDb,
+        calculatedMultiplier: replayGainMultiplier(this.replayGainDb),
         finalUserVolume: volume,
       });
       return;
