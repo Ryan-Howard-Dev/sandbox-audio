@@ -784,10 +784,8 @@ public class NativeExoPlaybackPlugin extends Plugin {
         ret.put("queueLength", p.getMediaItemCount());
         ret.put("gaplessEnabled", gaplessEnabled);
         ret.put("crossfadeEnabled", crossfadeEnabled);
-        ret.put(
-            "bitPerfectActive",
-            ExoUsbBitPerfectHelper.shouldBypassAppVolume(getContext(), bitPerfectEnabled)
-        );
+        ret.put("bitPerfectActive", false);
+        ret.put("bitPerfectEligible", shouldBypassAppVolume());
         String url = currentMediaUri();
         if (url != null) ret.put("currentUrl", url);
         if (lastError != null) ret.put("error", lastError);
@@ -985,10 +983,8 @@ public class NativeExoPlaybackPlugin extends Plugin {
                 JSObject ret = new JSObject();
                 ret.put("ok", true);
                 ret.put("bitPerfectEnabled", bitPerfectEnabled);
-                ret.put(
-                    "bitPerfectActive",
-                    ExoUsbBitPerfectHelper.shouldBypassAppVolume(getContext(), bitPerfectEnabled)
-                );
+                ret.put("bitPerfectActive", false);
+                ret.put("bitPerfectEligible", shouldBypassAppVolume());
                 call.resolve(ret);
             });
     }
@@ -1030,10 +1026,8 @@ public class NativeExoPlaybackPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("available", probe.available);
         ret.put("usbDacConnected", probe.usbDacConnected);
-        ret.put(
-            "active",
-            ExoUsbBitPerfectHelper.shouldBypassAppVolume(getContext(), bitPerfectEnabled)
-        );
+        ret.put("active", false);
+        ret.put("eligible", shouldBypassAppVolume());
         ret.put("apiLevel", Build.VERSION.SDK_INT);
         call.resolve(ret);
     }

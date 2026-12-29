@@ -5,13 +5,20 @@
 
 let uiInteractive = false;
 let releaseScheduled = false;
+let releaseCleanup: (() => void) | undefined;
 const waiters = new Set<() => void>();
 
 function releaseBootGate(): void {
   if (uiInteractive) return;
   uiInteractive = true;
-  for (const resolve of waiters) resolve();
-  waiters.clear();
+  const cleanup = releaseCleanup;
+  releaseCleanup = undefined;
+  try {
+    cleanup?.();
+  } finally {
+    for (const resolve of waiters) resolve();
+    waiters.clear();
+  }
 }
 
 /** True after first user interaction or the 30s boot idle timeout. */
@@ -44,19 +51,31 @@ export function releaseBootGateForE2e(): void {
 
 /** Install listeners once at app start (main.tsx). */
 export function initBootInteractivityGate(): void {
-  if (typeof window === 'undefined' || releaseScheduled) return;
+  if (typeof window === 'undefined' || releaseScheduled || uiInteractive) return;
   releaseScheduled = true;
 
-  const onFirstInput = () => {
-    for (const event of ['pointerdown', 'touchstart', 'keydown'] as const) {
-      window.removeEventListener(event, onFirstInput, true);
-    }
-    releaseBootGate();
-  };
+  const target = window;
+  const inputEvents = ['pointerdown', 'touchstart', 'keydown'] as const;
 
-  for (const event of ['pointerdown', 'touchstart', 'keydown'] as const) {
-    window.addEventListener(event, onFirstInput, { capture: true, passive: true });
+  for (const event of inputEvents) {
+    target.addEventListener(event, releaseBootGate, { capture: true, passive: true });
   }
 
-  window.setTimeout(releaseBootGate, 30_000);
+  const timeout = target.setTimeout(releaseBootGate, 30_000);
+  releaseCleanup = () => {
+    // Cleanup is best-effort: one faulty host method must not prevent
+    // removal of other resources or completion of queued boot work.
+    for (const event of inputEvents) {
+      try {
+        target.removeEventListener(event, releaseBootGate, true);
+      } catch {
+        // A stale callback is harmless after the one-shot gate is released.
+      }
+    }
+    try {
+      target.clearTimeout(timeout);
+    } catch {
+      // The host may still fire the timeout; releaseBootGate is idempotent.
+    }
+  };
 }

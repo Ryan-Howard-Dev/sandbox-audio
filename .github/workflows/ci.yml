@@ -181,6 +181,14 @@ jobs:
               exit 1
             fi
           done
+      - name: Verify actual ARM64 debug APK metadata
+        run: bash scripts/android-verify-arm64-metadata.sh android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk debug android-arm64-debug-metadata.txt
+      - name: Upload ARM64 debug APK metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-arm64-debug-metadata
+          path: android-arm64-debug-metadata.txt
+          if-no-files-found: error
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -220,6 +228,19 @@ jobs:
           echo "PASS: fdroid:local (unsigned release APK — F-Droid parity)"
       - name: Package release APKs
         run: node scripts/android-package-release-apks.mjs
+      - name: Verify actual ARM64 unsigned release APK metadata
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(release-android/sandbox-music-*-arm64-v8a.apk)
+          [[ ${#apks[@]} -eq 1 ]]
+          bash scripts/android-verify-arm64-metadata.sh "${apks[0]}" unsigned-release android-arm64-release-metadata.txt
+      - name: Upload ARM64 unsigned release APK metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-arm64-release-metadata
+          path: android-arm64-release-metadata.txt
+          if-no-files-found: error
       - name: Upload unsigned release APKs
         uses: actions/upload-artifact@v4
         with:

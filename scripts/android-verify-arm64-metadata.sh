@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Verify the actual ARM64 APK, not its filename or the Gradle declaration alone.
+set -euo pipefail
+apk=${1:?APK path required}
+mode=${2:?debug or unsigned-release required}
+report=${3:?report path required}
+[[ "$mode" == debug || "$mode" == unsigned-release ]]
+[[ -s "$apk" ]]
+sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK path required}}
+mapfile -t tool_dirs < <(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V)
+tools=''
+for ((i=${#tool_dirs[@]}-1; i>=0; i--)); do
+  if [[ -x "${tool_dirs[i]}/aapt" && -x "${tool_dirs[i]}/apksigner" ]]; then
+    tools=${tool_dirs[i]}
+    break
+  fi
+done
+[[ -n "$tools" ]]
+badging=$("$tools/aapt" dump badging "$apk")
+package_line=$(grep '^package: ' <<< "$badging")
+# Use precise field names; versionName and package must not be inferred from filenames.
+package=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$package_line")
+code=$(sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" <<< "$package_line")
+name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$package_line")
+abi=$(grep '^native-code:' <<< "$badging" | sed -E 's/[[:space:]]+$//')
+declared_code=$(sed -nE 's/^[[:space:]]*versionCode ([0-9]+)[[:space:]]*$/\1/p' android/app/build.gradle)
+declared_name=$(sed -nE 's/^[[:space:]]*versionName "([^"]+)"[[:space:]]*$/\1/p' android/app/build.gradle)
+printf 'Actual APK metadata: package=%s versionCode=%s versionName=%s %s\n' "$package" "$code" "$name" "$abi"
+[[ "$package" == rd.sheepskin.sandboxmusic ]]
+[[ "$code" =~ ^[0-9]+$ && "$code" == "$declared_code" && "$code" -gt 533 ]]
+[[ -n "$name" && "$name" == "$declared_name" ]]
+[[ "$abi" == "native-code: 'arm64-v8a'" ]]
+# Debug APKs must verify; the unsigned F-Droid parity build is not an installable signed release.
+set +e
+cert_output=$("$tools/apksigner" verify --print-certs "$apk" 2>&1)
+cert_rc=$?
+set -e
+fingerprints=$(grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$cert_output" || true)
+if [[ "$mode" == debug ]]; then
+  [[ "$cert_rc" -eq 0 && -n "$fingerprints" ]]
+  while IFS= read -r fingerprint; do
+    [[ "$fingerprint" =~ [[:space:]][[:xdigit:]]{64}$ ]]
+  done <<< "$fingerprints"
+  signing_result=verified_debug_certificate
+else
+  [[ "$cert_rc" -ne 0 && -z "$fingerprints" ]]
+  signing_result=not_verified_expected_unsigned_parity
+  fingerprints='No verified signing certificate (unsigned parity output is not installable)'
+fi
+mkdir -p "$(dirname "$report")"
+{
+  printf 'APK=%s\npackage=%s\nversionCode=%s\nversionName=%s\nABI=arm64-v8a\n' "$apk" "$package" "$code" "$name"
+  printf 'SHA256=%s\nsigning=%s\napksigner_exit_code=%s\n%s\n' "$(sha256sum "$apk" | cut -d' ' -f1)" "$signing_result" "$cert_rc" "$fingerprints"
+  printf 'apksigner output:\n%s\n' "$cert_output"
+} | tee "$report"

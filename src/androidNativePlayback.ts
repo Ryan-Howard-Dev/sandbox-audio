@@ -48,7 +48,9 @@ export interface NativeExoPlaybackStatus {
   currentUrl?: string;
   gaplessEnabled?: boolean;
   crossfadeEnabled?: boolean;
+  /** Verified active output, not preference or mixer capability. */
   bitPerfectActive?: boolean;
+  bitPerfectEligible?: boolean;
   error?: string | null;
   /** Track metadata mirrored from last playUrl / MediaItem — survives WebView reload. */
   envelopeId?: string;
@@ -108,12 +110,13 @@ export interface NativeExoPlaybackPlugin {
     releaseMs?: number;
     makeupDb?: number;
   }): Promise<{ ok: boolean; active?: boolean; supported?: boolean }>;
-  setBitPerfectEnabled(options: { enabled: boolean }): Promise<{ ok: boolean; bitPerfectActive?: boolean }>;
+  setBitPerfectEnabled(options: { enabled: boolean }): Promise<{ ok: boolean; bitPerfectActive?: boolean; bitPerfectEligible?: boolean }>;
   setWiredDacStabilityEnabled(options: { enabled: boolean }): Promise<{ ok: boolean }>;
   getUsbBitPerfectSupport(): Promise<{
     available: boolean;
     usbDacConnected: boolean;
     active: boolean;
+    eligible?: boolean;
     apiLevel: number;
   }>;
   pause(): Promise<void>;
@@ -364,6 +367,7 @@ export async function getNativeExoUsbBitPerfectSupport(): Promise<{
   available: boolean;
   usbDacConnected: boolean;
   active: boolean;
+  eligible?: boolean;
   apiLevel: number;
 } | null> {
   if (!isAndroidNativePlaybackPlatform()) return null;

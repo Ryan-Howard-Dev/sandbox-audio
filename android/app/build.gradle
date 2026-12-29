@@ -16,8 +16,9 @@ android {
         applicationId "rd.sheepskin.sandboxmusic"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 53
-        versionName "0.53.0"
+        // Keep the shared APK version above the previously installed ARM64 code 533.
+        versionCode 534
+        versionName "0.54.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
