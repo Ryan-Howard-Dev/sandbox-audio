@@ -2,6 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { firstRunGetItem, firstRunSetItem } from './firstRunStorage';
 import { migratePrefsOnPersistenceChange } from './prefsStorage';
 
+function memory(values: Record<string, string>, blocked = false, readDenied = false): Storage {
+  const rows = new Map(Object.entries(values));
+  return {
+    get length() { return rows.size; },
+    key(index) { return [...rows.keys()][index] ?? null; },
+    getItem(name) { if (readDenied) throw new DOMException('Read denied', 'SecurityError'); return rows.get(name) ?? null; },
+    setItem(name, value) { if (!blocked) rows.set(name, value); },
+    removeItem(name) { rows.delete(name); },
+    clear() { rows.clear(); },
+  };
+}
+
 describe('firstRunStorage', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -66,11 +78,11 @@ describe('first-run durable readback', () => {
       removeItem(name) { values.delete(name); },
       clear() { values.clear(); },
     };
-    sessionStorage.clear();
-    sessionStorage.setItem(key, 'true');
+    const session = memory({ [key]: 'true' });
     vi.stubGlobal('localStorage', storage);
+    vi.stubGlobal('sessionStorage', session);
     try { run(storage, () => { blocked = false; }); }
-    finally { vi.unstubAllGlobals(); sessionStorage.clear(); }
+    finally { session.clear(); vi.unstubAllGlobals(); }
   }
   it('retains a session flag when a durable migration silently fails, then retries', () => {
     withSilentLocalWrite((storage, recover) => {
@@ -100,17 +112,6 @@ describe('first-run durable readback', () => {
 // The degraded session route may discard an older durable value only after
 // establishing that its replacement really exists in sessionStorage.
 describe('first-run session replacement readback', () => {
-  function memory(values: Record<string, string>, blocked = false, readDenied = false): Storage {
-    const rows = new Map(Object.entries(values));
-    return {
-      get length() { return rows.size; },
-      key(index) { return [...rows.keys()][index] ?? null; },
-      getItem(name) { if (readDenied) throw new DOMException('Read denied', 'SecurityError'); return rows.get(name) ?? null; },
-      setItem(name, value) { if (!blocked) rows.set(name, value); },
-      removeItem(name) { rows.delete(name); },
-      clear() { rows.clear(); },
-    };
-  }
   for (const key of ['sandbox_onboarding_complete', 'sandbox_server_setup_complete_v1']) {
     it(`preserves durable ${key} on silent dual-store write failure`, () => {
       const local = memory({ sandbox_data_persistence: 'false', [key]: 'true' }, true);
