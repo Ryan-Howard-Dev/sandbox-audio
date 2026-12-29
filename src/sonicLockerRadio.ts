@@ -2,7 +2,8 @@
  * Sonic Locker — taste-scored smart radio queue from locker vault.
  */
 
-import { getLockerEntriesSnapshot } from './lockerStorage';
+import { filterPlayableLockerEntries, getLockerEntriesSnapshot } from './lockerStorage';
+import { envelopeClaimsLocker } from './play/ensureLockerPlayable';
 import type { MediaEnvelope } from './sandboxLayer1';
 import { lockerEntryToEnvelope } from './smartPlaylistEngine';
 import { getSessionVector } from './sessionTaste';
@@ -46,7 +47,7 @@ export function getSonicLockerScoringKey(lockerTracks: MediaEnvelope[]): string 
 
 function lockerPool(): MediaEnvelope[] {
   const entries = getLockerEntriesSnapshot() ?? [];
-  return entries.filter((e) => e.url?.trim()).map(lockerEntryToEnvelope);
+  return filterPlayableLockerEntries(entries).map(lockerEntryToEnvelope);
 }
 
 function matchesGenreFilter(env: MediaEnvelope, genreFilter?: string): boolean {
@@ -62,14 +63,20 @@ export function buildSonicLockerQueue(
   seed?: MediaEnvelope,
   options?: SonicLockerQueueOptions,
 ): SonicLockerPick[] {
-  const pool = lockerPool().filter((env) => matchesGenreFilter(env, options?.genreFilter));
+  const playablePool = lockerPool();
+  const pool = playablePool.filter((env) => matchesGenreFilter(env, options?.genreFilter));
   if (pool.length === 0) return [];
 
   const session = getSessionVector();
   const profile = getTasteProfile();
   const activeRecipe = getActiveSonicRecipe();
-  const resolvedSeed =
-    seed ?? resolveSeedEnvelopeFromRecipe(activeRecipe, pool);
+  const requestedSeed = seed ?? resolveSeedEnvelopeFromRecipe(activeRecipe, pool);
+  const localSeed = requestedSeed && envelopeClaimsLocker(requestedSeed);
+  const resolvedSeed = localSeed && requestedSeed
+    ? playablePool.find((env) =>
+        env.envelopeId === requestedSeed.envelopeId && env.sourceId === requestedSeed.sourceId,
+      )
+    : requestedSeed;
 
   if (resolvedSeed) {
     ensureSonicAnalysisForEnvelope(resolvedSeed);
@@ -98,7 +105,7 @@ export function buildSonicLockerQueue(
   );
 
   const picks = scored.slice(0, count);
-  if (resolvedSeed?.url?.trim()) {
+  if (resolvedSeed && (localSeed || resolvedSeed.url?.trim())) {
     const seedId = resolvedSeed.envelopeId;
     const withoutSeed = picks.filter((p) => p.envelope.envelopeId !== seedId);
     const seedBreakdown = explainCandidateScore(resolvedSeed, session, profile, {

@@ -262,8 +262,7 @@ function normalizeLockerQuery(value: string): string {
   return value.trim().toLowerCase();
 }
 
-function lockerEntryMatchesLocalQuery(entry: LockerEntry, query: string): boolean {
-  const tokens = normalizeLockerQuery(query).split(/\s+/).filter(Boolean);
+function lockerEntryMatchesLocalQuery(entry: LockerEntry, tokens: string[]): boolean {
   if (!tokens.length) return false;
   const hay = normalizeLockerQuery(
     `${entry.artist} ${entry.albumArtist ?? ''} ${entry.title} ${entry.albumName ?? ''} ${entry.genre}`,
@@ -319,12 +318,13 @@ export async function searchLockerLocalFallback(
     return [];
   }
 
+  const tokens = normalizeLockerQuery(q).split(/\s+/).filter(Boolean);
   const limit = options?.limit ?? 60;
   const filters = options?.filters;
   const hits: Tier34SearchHit[] = [];
 
   for (const entry of entries) {
-    if (!lockerEntryMatchesLocalQuery(entry, q)) continue;
+    if (!lockerEntryMatchesLocalQuery(entry, tokens)) continue;
     if (!lockerEntryMatchesFilters(entry, filters)) continue;
     hits.push(lockerEntryToSearchHit(entry));
     if (hits.length >= limit) break;
