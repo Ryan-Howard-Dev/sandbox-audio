@@ -165,7 +165,7 @@ function trySetFirstRunStoreItem(store: Storage, key: string, value: string): bo
 /** Keep first-run flags durable even when a disposable cache fills localStorage. */
 export function trySetDurablePrefItem(key: string, value: string): boolean {
   try {
-    return trySetFirstRunStoreItem(localStorage, key, value);
+    return trySetFirstRunStoreItem(localStorage, key, value) && localStorage.getItem(key) === value;
   } catch {
     return false;
   }
@@ -175,7 +175,7 @@ export function trySetDurablePrefItem(key: string, value: string): boolean {
 export function trySetSessionFirstRunPrefItem(key: string, value: string): boolean {
   if (loadDataPersistence()) return false;
   try {
-    if (!trySetFirstRunStoreItem(sessionStorage, key, value)) return false;
+    if (!trySetFirstRunStoreItem(sessionStorage, key, value) || sessionStorage.getItem(key) !== value) return false;
     try { localStorage.removeItem(key); } catch { /* ignore */ }
     return true;
   } catch {

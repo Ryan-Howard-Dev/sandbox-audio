@@ -54,7 +54,10 @@ export default function LyricsDrawer({
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
   const lastScrolledIndexRef = useRef(-1);
 
-  const playbackMs = useLyricsPlaybackClock(currentTimeSeconds, isPlaying);
+  const canSync = lyrics.synced && lyrics.lines.length > 0;
+  const playbackMs = useLyricsPlaybackClock(
+    currentTimeSeconds, isPlaying, open && canSync && viewMode === 'scroll',
+  );
 
   const offsetClass =
     showPlayerBarOffset && !isMobile ? 'lyrics-drawer--above-player' : '';
@@ -63,7 +66,6 @@ export default function LyricsDrawer({
     : 'lyrics-drawer-panel--desktop';
 
   const hasLyrics = Boolean(lyrics.text?.trim());
-  const canSync = lyrics.synced && lyrics.lines.length > 0;
   const showRetry = !lyrics.loading && !hasLyrics && Boolean(onRetry);
 
   useEffect(() => {
@@ -73,9 +75,9 @@ export default function LyricsDrawer({
   }, [open, canSync, lyrics.text, lyrics.source]);
 
   const activeLineIndex = useMemo(() => {
-    if (!canSync || viewMode !== 'scroll') return -1;
+    if (!open || !canSync || viewMode !== 'scroll') return -1;
     return findActiveLineIndex(lyrics.lines, playbackMs);
-  }, [canSync, viewMode, lyrics.lines, playbackMs]);
+  }, [open, canSync, viewMode, lyrics.lines, playbackMs]);
 
   useEffect(() => {
     if (!open || viewMode !== 'scroll' || activeLineIndex < 0) return;
