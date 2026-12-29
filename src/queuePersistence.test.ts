@@ -345,12 +345,17 @@ describe('queue persistence transient write failure', () => {
   });
 
   it('refreshes failed lifecycle-only state from a newer getter, but explicit pending retains priority', () => {
+    // beforeEach explicitly clears the queue; begin with a fresh ordinary save.
+    saveQueueState(fixture('initial'), { immediate: true });
     let current = fixture('old');
     vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     releaseLifecycle = initQueuePersistenceLifecycle(() => current);
+    const attempts = vi.mocked(prefsSetItem).mock.calls.length;
     fail = 'false';
     flushQueueState();
+    expect(vi.mocked(prefsSetItem).mock.calls.length).toBe(attempts + 1);
+    expect(loadQueueState()?.currentTrackId).toBe('initial');
     current = fixture('new');
     fail = 'none';
     flushQueueState();
@@ -376,12 +381,17 @@ describe('queue persistence transient write failure', () => {
   });
 
   it('a failed lifecycle snapshot is discarded when a subsequent getter is available but empty', () => {
+    // beforeEach explicitly clears the queue; begin with a fresh ordinary save.
+    saveQueueState(fixture('initial'), { immediate: true });
     let current: ReturnType<typeof fixture> | null = fixture('old');
     vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     releaseLifecycle = initQueuePersistenceLifecycle(() => current);
+    const attempts = vi.mocked(prefsSetItem).mock.calls.length;
     fail = 'false';
     flushQueueState();
+    expect(vi.mocked(prefsSetItem).mock.calls.length).toBe(attempts + 1);
+    expect(loadQueueState()?.currentTrackId).toBe('initial');
     current = { ...fixture('empty'), playQueue: [] };
     fail = 'none';
     flushQueueState();
