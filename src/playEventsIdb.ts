@@ -532,50 +532,53 @@ export async function collectPlayEventsPaged(
     onPage?: (page: PlayEventRecord[]) => void;
   } = {},
 ): Promise<PlayEventRecord[]> {
-  const pageSize = options.pageSize ?? PLAY_EVENTS_PAGE_SIZE;
+  const pageSize = Math.max(1, Math.min(Math.floor(options.pageSize ?? PLAY_EVENTS_PAGE_SIZE), 2000));
   const maxRows = options.maxRows ?? Number.POSITIVE_INFINITY;
-  const out: PlayEventRecord[] = [];
-  let beforeTimestamp: number | undefined;
-  for (;;) {
-    if (out.length >= maxRows) break;
-    const page = await queryPlayEventsPage({
-      limit: Math.min(pageSize, maxRows - out.length),
-      beforeTimestamp,
-      sinceTimestamp: options.sinceTimestamp,
-      envelopeId: options.envelopeId,
-      kind: options.kind,
-    });
-    if (page.length === 0) break;
-    options.onPage?.(page);
-    out.push(...page);
-    const oldest = page[page.length - 1];
-    if (!oldest) break;
-    beforeTimestamp = oldest.timestamp;
-    if (page.length < pageSize) break;
-    // Identical timestamps: advance by continuing past the last id via exclusive upper bound
-    // on timestamp alone can loop — nudge by 0 and rely on limit; break if no progress.
-    if (
-      out.length >= pageSize &&
-      page.every((r) => r.timestamp === beforeTimestamp) &&
-      page.length === pageSize
-    ) {
-      // Dense same-timestamp page: step key down by epsilon via beforeTimestamp unchanged
-      // would infinite-loop. Fall through with id-aware skip.
-      const skipIds = new Set(page.map((r) => r.id));
-      const more = await queryPlayEventsPage({
-        limit: pageSize,
-        beforeTimestamp: beforeTimestamp + 1,
-        sinceTimestamp: options.sinceTimestamp,
-        envelopeId: options.envelopeId,
-        kind: options.kind,
-      });
-      const fresh = more.filter((r) => !skipIds.has(r.id) && r.timestamp <= beforeTimestamp!);
-      if (fresh.length === 0) break;
-      out.push(...fresh);
-      beforeTimestamp = fresh[fresh.length - 1]!.timestamp;
-    }
-  }
-  return out;
+  if (maxRows <= 0) return [];
+  const db = await openPlayEventsDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PLAY_EVENTS_STORE, 'readonly');
+    const index = tx.objectStore(PLAY_EVENTS_STORE).index('by_time');
+    const range = options.sinceTimestamp == null
+      ? null
+      : IDBKeyRange.lowerBound(options.sinceTimestamp);
+    const out: PlayEventRecord[] = [];
+    let page: PlayEventRecord[] = [];
+    // One descending cursor preserves the index's timestamp and primary-key order,
+    // even when a timestamp spans pages. No exclusive timestamp resume or getAll.
+    const flush = () => {
+      if (page.length === 0) return;
+      options.onPage?.(page);
+      out.push(...page);
+      page = [];
+    };
+    const req = index.openCursor(range, 'prev');
+    req.onerror = () => reject(req.error ?? new Error('play events collection failed'));
+    tx.onabort = () => reject(tx.error ?? new Error('play events collection aborted'));
+    req.onsuccess = () => {
+      try {
+        const cursor = req.result;
+        if (!cursor) {
+          flush();
+          resolve(out);
+          return;
+        }
+        const value = cursor.value as PlayEventRecord;
+        if ((!options.envelopeId || value.envelopeId === options.envelopeId) &&
+            (!options.kind || value.kind === options.kind)) {
+          page.push(value);
+          if (page.length >= pageSize || out.length + page.length >= maxRows) flush();
+          if (out.length >= maxRows) {
+            resolve(out);
+            return;
+          }
+        }
+        cursor.continue();
+      } catch (error) {
+        reject(error);
+      }
+    };
+  });
 }
 
 function parseLegacyEventsRaw(raw: string): LegacyPlayEventV2[] {
