@@ -8,6 +8,12 @@ React runtime (exact CI #127 web bundle; exact locked npm archives):
   Scheduler 0.27.0 — MIT
   Shared unmodified notice: react-19.2.7-react-dom-19.2.7-scheduler-0.27.0-MIT.txt
 
+Capacitor (exact CI #148 web artifact; exact locked npm packages):
+  @capacitor/core 8.4.0 - MIT - capacitor-core-8.4.0-MIT.txt
+  @capacitor/local-notifications 8.2.0 - MIT - capacitor-local-notifications-8.2.0-MIT.txt
+  The emitted web chunks have matching package source fingerprints;
+  Android and desktop target membership and notice inclusion remain unverified.
+
 Music metadata dependency cluster (preserved prior candidate notices):
   music-metadata 11.0.2 — music-metadata-11.0.2.txt
   @tokenizer/token 0.3.0 — tokenizer_token-0.3.0.txt
