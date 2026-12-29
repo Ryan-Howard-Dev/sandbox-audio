@@ -165,12 +165,37 @@ jobs:
           set -euo pipefail
           npm run build:android
           echo "PASS: build:android (client + cap sync)"
-      - name: Assemble debug APK
+      - name: Assemble debug APK and run JVM unit tests
         working-directory: android
         run: |
           set -euo pipefail
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug :app:testDebugUnitTest --no-daemon
           echo "PASS: assembleDebug (Android debug APK)"
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          report = Path("app/build/test-results/testDebugUnitTest/TEST-rd.sheepskin.sandboxmusic.NativeReplayGainContractTest.xml")
+          required = {
+              "authoritativeZeroDiffersFromLegacyPlaceholder",
+              "lateGainRequiresCurrentIdentityAndToken",
+              "pendingEnqueueSurvivesResetExactlyOnce",
+              "supersessionAndStopRejectPendingRequests",
+              "pendingBacklogHasHardCapacity",
+              "delayedResolverCannotOverwriteNewDirectPlay",
+              "delayedResolverCannotReviveStoppedPlayback",
+          }
+          if not report.is_file():
+              raise SystemExit(f"Missing native ReplayGain JUnit report: {report}")
+          suite = ET.parse(report).getroot()
+          cases = suite.findall("testcase")
+          reported = {case.get("name") for case in cases}
+          if not required.issubset(reported):
+              raise SystemExit(f"Missing native ReplayGain tests: {sorted(required - reported)}")
+          if any(case.find(tag) is not None for case in cases for tag in ("failure", "error", "skipped")):
+              raise SystemExit("Native ReplayGain JUnit report contains failed, errored or skipped cases")
+          print(f"PASS: NativeReplayGainContractTest ({len(cases)} JVM tests, all seven required cases executed)")
+          PY
       - name: Verify Android debug APK outputs
         run: |
           set -euo pipefail
