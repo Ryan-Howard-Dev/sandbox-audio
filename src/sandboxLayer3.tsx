@@ -96,7 +96,8 @@ import {
   shouldPersistAudiobookProgress,
 } from './audiobookProgress';
 import { installE2eLiveHandlers } from './e2eHandlerBootstrap';
-import { logE2e, markE2ePlaybackHandlersLive, registerE2eHandlers } from './e2eDevAction';
+import { isE2eBridgeEnabled, logE2e, markE2ePlaybackHandlersLive, registerE2eHandlers } from './e2eDevAction';
+import { formatE2eLockerPlayDecision, type LockerPlayDiagnosticPhase } from './e2eLockerPlayDiagnostic';
 import {
   ensureNavPinTabsLayout,
   loadNavPinTabs,
@@ -3520,6 +3521,29 @@ export default function SandboxShell() {
         queueSeed?.index ??
         Math.max(0, activePlayQueue.findIndex((e) => e.envelopeId === env.envelopeId));
       const isStale = () => !isPlayIntentCurrent(generation, env.envelopeId);
+      let lockerDiagnosticPhase: LockerPlayDiagnosticPhase = 'intent-start';
+      const reportLockerDecision = (result: boolean, error?: unknown) => {
+        try {
+          if (env.provider !== 'local-vault' || env.title !== 'Locker Tone' || env.artist !== 'Sandbox E2E') return result;
+          const detail = formatE2eLockerPlayDecision({
+            enabled: isE2eBridgeEnabled(),
+            env,
+            phase: lockerDiagnosticPhase,
+            result,
+            generation,
+            currentGeneration: currentPlayGeneration(),
+            sameActive: audioEnvelopeRef.current?.envelopeId === env.envelopeId,
+            uiPlaying: audioStateRef.current === 'Playing',
+            error,
+          });
+          if (detail) logE2e('locker-play-decision', result, detail);
+        } catch {
+          /* Diagnostic must never change playback decisions. */
+        }
+        return result;
+      };
+      reportLockerDecision(true);
+
       const envelopeLoadOpts = (extra?: { autoPlay?: boolean; seamless?: boolean; instant?: boolean }) => {
         // Every fast path funnels through here with instant:true, so this is the one place that has
         // to record it for the now-playing authority check.
@@ -3692,7 +3716,7 @@ export default function SandboxShell() {
       }
 
       const failResolve = (showToast = true): boolean => {
-        if (isStale()) return false;
+        if (isStale()) return reportLockerDecision(false);
         if (showToast) {
           const base = getTier34BaseUrl().trim();
           const mobileActive = hasActiveMobileResolvers();
@@ -3735,11 +3759,12 @@ export default function SandboxShell() {
         }
         setMobilePlayerPending(false);
         audio.stop();
-        return false;
+        return reportLockerDecision(false);
       };
 
       try {
         if (!shouldSkipLockerPlaybackGate(env.envelopeId)) {
+          lockerDiagnosticPhase = 'early-gate';
           const lockerEarly = await ensureLockerPlayable(seedEnvelope);
         if (lockerEarly.kind === 'missing-audio' && !isStale()) {
           if (
@@ -3756,7 +3781,7 @@ export default function SandboxShell() {
               5000,
             );
             setMobilePlayerPending(false);
-            return false;
+            return reportLockerDecision(false);
           }
           const offlineOnly =
             env.provider === 'local-vault' &&
@@ -3771,7 +3796,7 @@ export default function SandboxShell() {
               6000,
             );
             setMobilePlayerPending(false);
-            return false;
+            return reportLockerDecision(false);
           }
         } else if (lockerEarly.kind === 'playable' && !isStale()) {
           let playable = lockerEarly.envelope;
@@ -3787,10 +3812,12 @@ export default function SandboxShell() {
           );
           if (resolvedArtwork) playable = { ...playable, artworkUrl: resolvedArtwork };
           markActivePlaybackSession();
+          lockerDiagnosticPhase = 'early-bitrate';
           const syncedPlayable = await withMeasuredBitrate(
             preserveTappedEnvelopeIdentity(seedEnvelope, playable),
           );
           persistLockerPlayRepair(seedEnvelope, syncedPlayable);
+          lockerDiagnosticPhase = 'early-load';
           audio.loadEnvelope(syncedPlayable, envelopeLoadOpts({ seamless: true, instant: true }));
           void runDeferredPlaySideEffects({
             seedEnvelope,
@@ -3814,11 +3841,12 @@ export default function SandboxShell() {
             seamless: queueAdvanceSeamless,
             playQueueOverride: activePlayQueue,
           });
-          return true;
+          return reportLockerDecision(true);
         }
       }
 
       if (!shouldSkipLockerPlaybackGate(env.envelopeId)) {
+        lockerDiagnosticPhase = 'cached-gate';
         const syncCached = readSyncCachedFastPath(seedEnvelope);
         if (syncCached?.url?.trim() && !isStale()) {
           const lockerGate = await ensureLockerPlayable(syncCached);
@@ -3837,10 +3865,12 @@ export default function SandboxShell() {
           );
           if (resolvedArtwork) playable = { ...playable, artworkUrl: resolvedArtwork };
           markActivePlaybackSession();
+          lockerDiagnosticPhase = 'cached-bitrate';
           const syncedPlayable = await withMeasuredBitrate(
             preserveTappedEnvelopeIdentity(seedEnvelope, playable),
           );
           persistLockerPlayRepair(seedEnvelope, syncedPlayable);
+          lockerDiagnosticPhase = 'cached-load';
           audio.loadEnvelope(syncedPlayable, envelopeLoadOpts({ seamless: true, instant: true }));
           void runDeferredPlaySideEffects({
             seedEnvelope,
@@ -3864,7 +3894,7 @@ export default function SandboxShell() {
             seamless: queueAdvanceSeamless,
             playQueueOverride: activePlayQueue,
           });
-          return true;
+          return reportLockerDecision(true);
           }
         }
       }
@@ -3878,6 +3908,7 @@ export default function SandboxShell() {
       }
 
       if (queueAdvanceSeamless && !shouldSkipLockerPlaybackGate(env.envelopeId)) {
+        lockerDiagnosticPhase = 'seamless-gate';
         let seamlessInstant = await tryInstantPlayable(seedEnvelope, { forPrefetch: true });
         if (seedEnvelope.provider === 'local-vault' || seamlessInstant?.provider === 'local-vault') {
           seamlessInstant = await resolveLockerEnvelopeForPlayback(seamlessInstant ?? seedEnvelope);
@@ -3900,10 +3931,12 @@ export default function SandboxShell() {
           );
           if (resolvedArtwork) playable = { ...playable, artworkUrl: resolvedArtwork };
           markActivePlaybackSession();
+          lockerDiagnosticPhase = 'seamless-bitrate';
           const syncedPlayable = await withMeasuredBitrate(
             preserveTappedEnvelopeIdentity(seedEnvelope, playable),
           );
           persistLockerPlayRepair(seedEnvelope, syncedPlayable);
+          lockerDiagnosticPhase = 'seamless-load';
           audio.loadEnvelope(syncedPlayable, envelopeLoadOpts({ seamless: true, instant: true }));
           void runDeferredPlaySideEffects({
             seedEnvelope,
@@ -3927,10 +3960,11 @@ export default function SandboxShell() {
             seamless: queueAdvanceSeamless,
             playQueueOverride: activePlayQueue,
           });
-          return true;
+          return reportLockerDecision(true);
         }
       }
 
+      lockerDiagnosticPhase = 'begin-resolve';
       await audio.beginResolve(seedEnvelope, loadOptions);
       markActivePlaybackSession();
 
@@ -3942,10 +3976,11 @@ export default function SandboxShell() {
       ) {
         sendConnectCommand({ cmd: 'PLAY', envelopeId: env.envelopeId });
         showAppToast(`Connect remote: ${env.title || 'track'}`, 3200);
-        return true;
+        return reportLockerDecision(true);
       }
 
       if (!shouldSkipLockerPlaybackGate(env.envelopeId)) {
+        lockerDiagnosticPhase = 'instant-gate';
         let instant = await tryInstantPlayable(
           seedEnvelope,
           queueAdvanceSeamless ? { forPrefetch: true } : undefined,
@@ -3972,7 +4007,7 @@ export default function SandboxShell() {
               5000,
             );
             setMobilePlayerPending(false);
-            return false;
+            return reportLockerDecision(false);
           }
           showAppToast(
             t('player.lockerAudioMissing', {
@@ -3982,7 +4017,7 @@ export default function SandboxShell() {
             6000,
           );
           setMobilePlayerPending(false);
-          return false;
+          return reportLockerDecision(false);
         }
         if (
           instant?.url?.trim() &&
@@ -4003,10 +4038,12 @@ export default function SandboxShell() {
           );
           if (resolvedArtwork) playable = { ...playable, artworkUrl: resolvedArtwork };
           markActivePlaybackSession();
+          lockerDiagnosticPhase = 'instant-bitrate';
           const syncedPlayable = await withMeasuredBitrate(
             preserveTappedEnvelopeIdentity(seedEnvelope, playable),
           );
           persistLockerPlayRepair(seedEnvelope, syncedPlayable);
+          lockerDiagnosticPhase = 'instant-load';
           audio.loadEnvelope(syncedPlayable, envelopeLoadOpts({ seamless: true, instant: true }));
           void runDeferredPlaySideEffects({
             seedEnvelope,
@@ -4026,7 +4063,7 @@ export default function SandboxShell() {
           const idx = activePlayQueue.findIndex((e) => e.envelopeId === env.envelopeId);
           if (idx >= 0) setQueueIndex(idx);
           setMobilePlayerPending(false);
-          return true;
+          return reportLockerDecision(true);
         }
       }
 
@@ -4037,6 +4074,7 @@ export default function SandboxShell() {
           if (albumTitle?.trim()) playable = { ...playable, album: albumTitle.trim() };
         }
 
+        lockerDiagnosticPhase = 'pipeline-locker';
         const lockerResolved = await resolveLockerEnvelopeForPlayback(playable);
         if (lockerResolved) {
           playable = lockerResolved;
@@ -4198,7 +4236,7 @@ export default function SandboxShell() {
               },
             });
             await refreshTier34Reachability();
-            if (isStale()) return false;
+            if (isStale()) return reportLockerDecision(false);
           } else if (getTier34BaseUrl().trim() && !isTier34ReachableCached()) {
             showAppToast(t('artist.playbackSandboxUnreachable'), 5200);
           }
@@ -4210,6 +4248,7 @@ export default function SandboxShell() {
             : playable;
         // Reaching here at all means the instant path missed and this tap will pay for a full
         // resolve. The gap between this line and 'resolved' is the wait the listener feels.
+        lockerDiagnosticPhase = 'pipeline-execute';
         logPlayTiming('execute-start', { provider: playable.provider });
         const needsMobileExecuteTimeout =
           isAndroid() &&
@@ -4242,7 +4281,7 @@ export default function SandboxShell() {
         } else {
           playable = await executeTrack(executePayload, candidates);
         }
-        if (isStale()) return false;
+        if (isStale()) return reportLockerDecision(false);
         logPlayTiming('resolved', {
           hasUrl: Boolean(playable.url?.trim()),
           source: playable.resolutionSource,
@@ -4258,8 +4297,9 @@ export default function SandboxShell() {
             })}`,
           );
         }
+        lockerDiagnosticPhase = 'pipeline-identity';
         playable = await ensureCatalogPlaybackIdentity(seedEnvelope, playable, candidates);
-        if (isStale()) return false;
+        if (isStale()) return reportLockerDecision(false);
 
         if (
           !playable.artworkUrl &&
@@ -4284,6 +4324,7 @@ export default function SandboxShell() {
           playable = { ...playable, artworkUrl: resolvedArtwork };
         }
 
+        lockerDiagnosticPhase = 'pipeline-validate';
         const activeEnvelope = audioEnvelopeRef.current;
         if (isPlaybackDowngrade(activeEnvelope, playable)) {
           return failResolve(false);
@@ -4309,6 +4350,7 @@ export default function SandboxShell() {
         });
         const syncedPlayable = preserveTappedEnvelopeIdentity(seedEnvelope, playable);
         persistLockerPlayRepair(seedEnvelope, syncedPlayable);
+        lockerDiagnosticPhase = 'pipeline-load';
         audio.loadEnvelope(syncedPlayable, envelopeLoadOpts({ seamless: true, instant: true }));
         logPlayTiming('loadEnvelope-called', { autoPlay: loadOptions.autoPlay });
         void runDeferredPlaySideEffects({
@@ -4343,8 +4385,9 @@ export default function SandboxShell() {
           seamless: queueAdvanceSeamless,
           playQueueOverride: activePlayQueue,
         });
-        return true;
+        return reportLockerDecision(true);
       } catch (err) {
+        reportLockerDecision(false, err);
         if (isStale()) return false;
         console.warn('[handlePlayEnvelope] playback failed:', err);
         return failResolve(true);
@@ -5279,6 +5322,19 @@ export default function SandboxShell() {
           url: entry?.url ?? '',
         };
         const locker = await ensureLockerPlayable(seed);
+        try {
+          const playableGate = locker.kind === 'playable' && Boolean(locker.envelope.url?.trim());
+          const detail = formatE2eLockerPlayDecision({
+            enabled: isE2eBridgeEnabled(), env: seed, phase: 'handler-gate',
+            result: playableGate, currentGeneration: currentPlayGeneration(),
+            sameActive: audioEnvelopeRef.current?.envelopeId === seed.envelopeId,
+            uiPlaying: audioStateRef.current === 'Playing',
+          });
+          if (detail) logE2e('locker-play-decision', playableGate, detail);
+        } catch {
+          /* Diagnostic must never change playback decisions. */
+        }
+
         if (locker.kind !== 'playable' || !locker.envelope.url?.trim()) {
           await attemptDeadLockerReacquire(trackTitle, artistName, albumTitle);
           return false;

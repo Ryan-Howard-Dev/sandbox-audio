@@ -35,6 +35,8 @@ diagnose_failure() {
   echo "app process: $(adb -s "$EMU_SERIAL" shell pidof "$PACKAGE" 2>/dev/null || echo 'NOT RUNNING')"
   echo "last SandboxE2E lines:"
   adb -s "$EMU_SERIAL" logcat -d 2>/dev/null | grep 'SandboxE2E' | tail -15 || true
+  # Keep the bounded synthetic fixture decision trace, even if the general tail truncates it.
+  adb -s "$EMU_SERIAL" logcat -d 2>/dev/null | grep -F 'AREA=locker-play-decision ' | tail -16 || true
   echo "recent app errors:"
   adb -s "$EMU_SERIAL" logcat -d 2>/dev/null | grep -E 'AndroidRuntime|Capacitor/Console.*(Error|error)' | tail -15 || true
   echo "--- end diagnostics ---"
