@@ -10,6 +10,7 @@ import {
   type CastBlockReason,
 } from './castPlatform';
 import { isCastAccessibleUrl } from './castStreamResolver';
+import { isFdroidDistribution } from './distributionCapabilities';
 import type { CinemaCastPayload } from './cinemaCast';
 import {
   endNativeCastSession,
@@ -26,7 +27,7 @@ import {
 export const DEFAULT_MEDIA_RECEIVER_APP_ID = 'CC1AD845';
 export const CAST_VISUALIZER_NAMESPACE = 'urn:x-cast:com.sovereign.cinemacast';
 
-const CAST_SDK_URL =
+const CAST_SDK_URL = isFdroidDistribution ? '' :
   'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
 /** Optional custom receiver App ID from Cast Developer Console (enables TV visualizer). */
@@ -144,6 +145,7 @@ function parseSessionError(err: unknown): CastResult {
 }
 
 function loadCastSdkScript(): Promise<void> {
+  if (isFdroidDistribution) return Promise.reject(new Error('Google Cast is not included in this F-Droid build.'));
   return new Promise((resolve, reject) => {
     if (window.cast?.framework) {
       resolve();

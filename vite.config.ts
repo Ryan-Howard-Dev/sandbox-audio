@@ -1,12 +1,15 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+import { transformFdroidIndex } from './scripts/fdroid-index-boundary';
 
 export default defineConfig(() => {
   // E2E bridge is opt-in only (SANDBOX_ANDROID_E2E=true). Never on release/user APKs.
   const androidDebugE2e = process.env.SANDBOX_ANDROID_E2E === 'true';
+  const fdroidDistribution = process.env.VITE_SANDBOX_FDROID === 'true';
+  const distributionIndexPlugin: Plugin = { name: 'sandbox-distribution-index-boundary', transformIndexHtml: { order: 'pre', handler: (html) => transformFdroidIndex(html, fdroidDistribution) } };
   // App-level Last.fm API key baked in at build time so every user gets similar-artist radio
   // with zero setup. Read-only endpoints (getSimilar) need only a key — no user OAuth. Set
   // SANDBOX_LASTFM_API_KEY=<key> when building; leave empty to require a per-user key instead.
@@ -16,8 +19,10 @@ export default defineConfig(() => {
       __SANDBOX_ANDROID_E2E__: androidDebugE2e,
       'import.meta.env.VITE_E2E_BRIDGE': JSON.stringify(androidDebugE2e ? 'true' : ''),
       __LASTFM_APP_API_KEY__: JSON.stringify(lastfmAppApiKey),
+      'import.meta.env.VITE_SANDBOX_FDROID': JSON.stringify(fdroidDistribution ? 'true' : ''),
     },
     plugins: [
+      distributionIndexPlugin,
       react(),
       tailwindcss(),
       VitePWA({

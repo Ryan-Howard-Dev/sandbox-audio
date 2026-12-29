@@ -7,6 +7,7 @@
 import { Capacitor } from '@capacitor/core';
 import { prefsGetItem, prefsSetItem } from './prefsStorage';
 import { isNativeCastSupported } from './nativeCast';
+import { isFdroidDistribution } from './distributionCapabilities';
 
 export type CastBrowserChoice = 'default' | 'chrome' | 'edge' | 'firefox';
 
@@ -35,6 +36,7 @@ export type CastRuntime =
   | 'other-browser';
 
 export type CastBlockReason =
+  | 'fdroid-distribution'
   | 'firefox'
   | 'capacitor-android'
   | 'capacitor-ios'
@@ -48,6 +50,7 @@ export type CastBlockReason =
 export const CAST_BROWSER_PORT_HINT = 13789;
 
 const BLOCK_MESSAGES: Record<CastBlockReason, string> = {
+  'fdroid-distribution': 'Google Cast is not included in this F-Droid build. Independent Sonos / UPnP speakers remain available when Sandbox Server is running.',
   firefox:
     'Chromecast (Google Cast) requires a Chromium browser — Chrome or Edge. Firefox does not support the Cast Web Sender SDK. Sonos / UPnP casting still works in this app when Sandbox Server is running.',
   'capacitor-android':
@@ -127,6 +130,7 @@ export function isNativeAndroidCastRuntime(): boolean {
 }
 
 export function getCastBlockReason(): CastBlockReason | null {
+  if (isFdroidDistribution) return 'fdroid-distribution';
   if (typeof window === 'undefined') return 'unknown';
 
   if (isNativeAndroidCastRuntime()) return null;
@@ -164,11 +168,12 @@ export function isCastAvailable(): boolean {
 }
 
 export function canOpenInChromeWorkaround(): boolean {
-  return getCastRuntime() === 'capacitor-android' && !isNativeAndroidCastRuntime();
+  return !isFdroidDistribution && getCastRuntime() === 'capacitor-android' && !isNativeAndroidCastRuntime();
 }
 
 /** True when cast is blocked but opening the app in a system browser may work. */
 export function canOpenCastInBrowser(): boolean {
+  if (isFdroidDistribution) return false;
   const runtime = getCastRuntime();
   return canOpenInChromeWorkaround() || runtime === 'tauri' || runtime === 'embedded-webview';
 }

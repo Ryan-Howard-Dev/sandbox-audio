@@ -5,6 +5,7 @@
 
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { CinemaCastPayload } from './cinemaCast';
+import { isFdroidDistribution } from './distributionCapabilities';
 
 export type NativeCastSessionState = {
   connected: boolean;
@@ -72,7 +73,7 @@ function notifySession(): void {
 }
 
 export function isNativeCastPlatform(): boolean {
-  return Capacitor.getPlatform() === 'android';
+  return !isFdroidDistribution && Capacitor.getPlatform() === 'android';
 }
 
 export function isNativeCastSupported(): boolean {
@@ -91,7 +92,7 @@ export async function probeNativeCastAvailable(): Promise<boolean> {
 
 export async function initNativeCast(receiverApplicationId?: string): Promise<NativeCastResult> {
   if (!isNativeCastPlatform()) {
-    return { ok: false, error: 'Native Cast is Android-only', code: 'unsupported' };
+    return { ok: false, error: isFdroidDistribution ? 'Google Cast is not included in this F-Droid build.' : 'Native Cast is Android-only', code: 'unsupported' };
   }
   if (initialized) return { ok: true };
   if (initPromise) return initPromise;

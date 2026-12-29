@@ -242,7 +242,12 @@ function writeProfiles(profiles: SandboxProfile[]): void {
 }
 
 function readActiveProfileId(): string | null {
-  return localStorage.getItem(ACTIVE_PROFILE_ID_KEY);
+  try {
+    return localStorage.getItem(ACTIVE_PROFILE_ID_KEY);
+  } catch {
+    // Storage can be unavailable during shell startup. Fail closed to login.
+    return null;
+  }
 }
 
 function writeActiveProfileId(id: string | null): void {

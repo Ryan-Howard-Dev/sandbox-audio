@@ -1,21 +1,22 @@
-# Template for fdroiddata: metadata/rd.sheepskin.sandboxmusic.yml
-# Copy into your fdroiddata MR. F-Droid builds from source tags and signs with the F-Droid key.
-# Maintainer release keystore (android/keystore.properties) is NOT required for standard submission.
-ApplicationId: rd.sheepskin.sandboxmusic
+# Private-review distribution template: metadata/rd.sheepskin.sandboxmusic.yml
+# Application ID is derived from the metadata filename: rd.sheepskin.sandboxmusic.
+# HOLD: this is an unsigned parity-build record, not a release or fdroiddata MR.
+# No approved F-Droid release, F-Droid-signed artifact or clean fdroidserver build is established.
+Disabled: Distribution eligibility and release approval are outstanding
 
 Categories:
   - Multimedia
-License: MIT
-SourceCode: https://github.com/SheepSkinRD/sandbox-music
-IssueTracker: https://github.com/SheepSkinRD/sandbox-music/issues
-Changelog: https://github.com/SheepSkinRD/sandbox-music/releases
-WebSite: https://ssrd.app
+# Declared source licence; binary dependency/distribution rights remain under review.
+License: GPL-3.0-only
+SourceCode: https://github.com/Ryan-Howard-Dev/sandbox-audio
+Changelog: https://github.com/Ryan-Howard-Dev/sandbox-audio/blob/910e235b06befe1ac79187b3d7f81373065dbd59/CHANGELOG.md
+# IssueTracker and WebSite are held until the current canonical destinations are verified.
 
-AutoName: Sandbox Music
-Name: Sandbox Music
+AutoName: Sandbox Audio
+Name: Sandbox Audio
 Summary: Self-hosted music locker and discovery console
 Description: |-
-  Sandbox Music is an offline-first music locker, catalog explorer,
+  Sandbox Audio is an offline-first music locker, catalog explorer,
   and DJ console shell. Import local audio, browse charts, manage playlists,
   and optionally connect a Tier 3/4 backend for extended search and playback.
 
@@ -34,19 +35,20 @@ Description: |-
   Application ID: rd.sheepskin.sandboxmusic
 
 AntiFeatures:
-  - Network
   - NonFreeNet
   - NonFreeDep
   - TetheredNet
 
 RepoType: git
-Repo: https://github.com/SheepSkinRD/sandbox-music.git
+Repo: https://github.com/Ryan-Howard-Dev/sandbox-audio.git
 
 Builds:
-  - versionName: '1.0.0'
-    versionCode: 1
-    commit: v1.0.0
-    # Bump versionCode/versionName with android/app/build.gradle before each F-Droid release.
+  # Historical template v1.0.0/code 1 had no verified source ref in the current repository.
+  # Exact source revision of the CI #163 unsigned Android parity build; not a release tag.
+  - versionName: '0.54.0'
+    versionCode: 534
+    commit: 910e235b06befe1ac79187b3d7f81373065dbd59
+    disable: Development parity only; F-Droid dependency eligibility, ABI recipe and release approval unresolved
     subdir: android
     gradle:
       - yes
@@ -65,7 +67,7 @@ Builds:
 # Reproducible build: see docs/fdroid.md and metadata/fdroid/README.md
 # Local verify: npm run fdroid:local
 
-AutoUpdateMode: Version
-UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: '1.0.0'
-CurrentVersionCode: 1
+# No recommended release established. CurrentVersion and CurrentVersionCode intentionally
+# withheld; app and build remain disabled and update checks are not active.
+# Re-enable only after an approved release and independent F-Droid verification.
+UpdateCheckMode: Static

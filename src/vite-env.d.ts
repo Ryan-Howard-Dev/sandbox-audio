@@ -12,6 +12,7 @@ interface ImportMetaEnv {
   /** Google Cast Developer Console App ID for custom visualizer receiver. */
   readonly VITE_CAST_RECEIVER_APP_ID?: string;
   readonly VITE_E2E_BRIDGE?: string;
+  readonly VITE_SANDBOX_FDROID?: string;
 }
 
 interface ImportMeta {

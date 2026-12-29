@@ -7,3 +7,15 @@ Source: https://bellard.org/quickjs/quickjs-2025-04-26.tar.xz
 Version verified in historical four-ABI debug APKs only.
 Current release inclusion and full native notice coverage remain unverified.
 The existing application licence is unchanged.
+
+AndroidX Media3 1.5.1 - Apache-2.0
+Licence: androidx-media3-1.5.1-APACHE-2.0.txt
+Source: https://github.com/androidx/media/tree/1.5.1
+Current Android Gradle declarations: media3-common and media3-exoplayer 1.5.1.
+Historical CI #155 ARM64 APK contains version marker AndroidXMedia3/1.5.1
+and definitions in common, container, database, datasource, decoder,
+exoplayer and extractor. Upstream version-tagged module build files
+attribute these modules to The Android Open Source Project (2016–2023).
+This entry preserves the upstream root licence; exact resolved AAR
+attribution, additional third-party notices and current final APK
+membership remain subject to verification before distribution.

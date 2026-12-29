@@ -1,13 +1,14 @@
-// Reference snippet for fdroiddata build metadata.
-// F-Droid runs Gradle from the android/ subdir after prebuild syncs the web client.
+// Reference only: unsigned CI #163 Android parity build, not an F-Droid release.
+// Exact source revision: 910e235b06befe1ac79187b3d7f81373065dbd59.
+// F-Droid build admission, dependency eligibility and ABI selection remain unresolved.
 
 android {
     defaultConfig {
         applicationId "rd.sheepskin.sandboxmusic"
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 534
+        versionName "0.54.0"
     }
 }
 
-// Ensure no proprietary Google Services plugin is applied unless google-services.json exists.
-// The stock Capacitor template only applies it when that file is present.
+// The current app still includes Google Play Services Cast; this reference does not
+// make the build F-Droid eligible. A compliant flavour and review are required.

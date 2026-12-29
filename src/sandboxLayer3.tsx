@@ -8829,8 +8829,7 @@ export default function SandboxShell() {
     );
   }
 
-  const resumeQueueCandidate =
-    playQueue.length > 0 ? playQueue : loadLastQueue();
+  const resumeQueueCandidate = homeLastQueue;
   const showResumeQueuePrompt =
     resumeQueueCandidate.length > 0 && audio.state === 'Idle';
 

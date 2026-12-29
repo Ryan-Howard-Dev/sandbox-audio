@@ -246,13 +246,34 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
+      - name: F-Droid source boundary contracts
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test scripts/fdroid-cast-boundary.test.mjs
+          python3 scripts/verify-fdroid-cast-free.test.py
       - name: F-Droid prebuild + unsigned release APK
         run: |
           set -euo pipefail
           npm run fdroid:local
           echo "PASS: fdroid:local (unsigned release APK — F-Droid parity)"
+      - name: Verify F-Droid release runtime dependency graph
+        working-directory: android
+        run: |
+          set -euo pipefail
+          ./gradlew -PsandboxFdroid=true :app:dependencies --configuration releaseRuntimeClasspath --console=plain > ../fdroid-release-runtime-dependencies.txt
+          if grep -E 'com\.google\.(android\.gms|firebase):|FAILED' ../fdroid-release-runtime-dependencies.txt; then
+            echo "F-Droid runtime dependency graph contains a blocked or unresolved dependency"
+            exit 1
+          fi
       - name: Package release APKs
         run: node scripts/android-package-release-apks.mjs
+      - name: Verify Cast-free F-Droid APKs
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(release-android/*.apk)
+          [[ ${#apks[@]} -eq 4 ]]
+          python3 scripts/verify-fdroid-cast-free.py "${apks[@]}"
       - name: Verify actual ARM64 unsigned release APK metadata
         run: |
           set -euo pipefail

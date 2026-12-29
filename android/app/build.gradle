@@ -1,8 +1,15 @@
 apply plugin: 'com.android.application'
 
+// Explicit build configuration; ordinary Android builds remain the default.
+def distributionProperty = providers.gradleProperty('sandboxFdroid').orElse('false').get()
+if (!(distributionProperty in ['true', 'false'])) {
+    throw new GradleException('sandboxFdroid must be true or false')
+}
+def fdroidDistribution = distributionProperty == 'true'
+
 def keystorePropertiesFile = rootProject.file('keystore.properties')
 def keystoreProperties = new Properties()
-if (keystorePropertiesFile.exists()) {
+if (!fdroidDistribution && keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
@@ -28,7 +35,7 @@ android {
     }
     signingConfigs {
         release {
-            if (keystorePropertiesFile.exists()) {
+            if (!fdroidDistribution && keystorePropertiesFile.exists()) {
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']
                 storeFile file(keystoreProperties['storeFile'])
@@ -40,9 +47,18 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (keystorePropertiesFile.exists()) {
+            if (!fdroidDistribution && keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }
+        }
+    }
+    sourceSets {
+        main {
+            java.srcDir(fdroidDistribution ? 'src/fdroid/java' : 'src/cast/java')
+        }
+        if (fdroidDistribution) {
+            getByName('debug').manifest.srcFile 'src/fdroid/AndroidManifest.xml'
+            getByName('release').manifest.srcFile 'src/fdroid/AndroidManifest.xml'
         }
     }
     // Per-ABI APKs — youtubedl-android bundles Python + ffmpeg natives per arch (~50MB each).
@@ -72,7 +88,9 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer:1.5.1"
     implementation "androidx.media3:media3-common:1.5.1"
     implementation "androidx.mediarouter:mediarouter:1.7.0"
-    implementation "com.google.android.gms:play-services-cast-framework:21.5.0"
+    if (!fdroidDistribution) {
+        implementation "com.google.android.gms:play-services-cast-framework:21.5.0"
+    }
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
@@ -86,9 +104,27 @@ apply from: 'capacitor.build.gradle'
 
 try {
     def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
+    if (!fdroidDistribution && servicesJSON.text) {
         apply plugin: 'com.google.gms.google-services'
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+// Fail closed if the Capacitor assets were built for the wrong distribution.
+def verifyDistributionAssets = tasks.register('verifySandboxDistributionAssets') {
+    doLast {
+        def assetIndex = file('src/main/assets/public/index.html')
+        def html = assetIndex.isFile() ? assetIndex.getText('UTF-8') : ''
+        def fdroidMarker = html.contains('<meta name="sandbox-distribution" content="fdroid">')
+        if (fdroidDistribution && (!fdroidMarker || html.contains('cast_sender.js'))) {
+            throw new GradleException('F-Droid requires fdroid:prebuild assets without the Google Cast sender')
+        }
+        if (!fdroidDistribution && fdroidMarker) {
+            throw new GradleException('Standard Android build requires standard Android client assets')
+        }
+    }
+}
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn verifyDistributionAssets
 }
