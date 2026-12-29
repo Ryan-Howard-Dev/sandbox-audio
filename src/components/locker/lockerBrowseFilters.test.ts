@@ -76,3 +76,72 @@ describe('lockerBrowseFilters', () => {
     expect(tracks).toHaveLength(2);
   });
 });
+
+describe('synced Locker track filtering', () => {
+  const a = entry('a', '', true);
+  const b = entry('b', 'blob:b', false);
+  const repeat = { ...a, title: 'Repeated a' };
+  const c = entry('c', 'content://synthetic/locker/c');
+  const d = entry('d', 'blob:d');
+  const missing = entry('missing', '');
+  const primary = collection('album', ['a', 'b'], ['', '']).editions[0];
+  const secondary = collection('secondary', ['a', 'c'], ['', '']).editions[0];
+  const album = { ...collection('album', ['a', 'b'], ['', '']), editions: [primary, secondary], editionCount: 2 };
+  const other = collection('other', ['d'], ['']);
+  const cols = [album, other];
+  const tracks = [a, b, repeat, c, d, missing];
+
+  type Case = [string, LockerEntry[], Parameters<typeof filterTracksByBrowseFilter>[1],
+    AlbumCollection[], Record<string, boolean>, LockerEntry[]];
+  const cases: Case[] = [
+    ['secondary edition flag includes both repeated input occurrences', tracks, 'synced', cols,
+      { [secondary.key]: true }, [a, repeat, c]],
+    ['collection flag includes all of its editions', tracks, 'synced', cols,
+      { [album.key]: true }, [a, b, repeat, c]],
+    ['false collection flag does not override true edition flag', tracks, 'synced', cols,
+      { [album.key]: false, [secondary.key]: true }, [a, repeat, c]],
+    ['true collection flag does not require true edition flag', tracks, 'synced', cols,
+      { [album.key]: true, [secondary.key]: false }, [a, b, repeat, c]],
+    ['a later synced collection matches an ID also found in an unsynced collection', tracks, 'synced',
+      [...cols, collection('late', ['a', 'd'], ['', ''])], { late: true }, [a, repeat, d]],
+    ['tracks retain input ordering rather than edition ordering', [c, repeat, b, a], 'synced',
+      cols, { [album.key]: true }, [c, repeat, b, a]],
+    ['all flags absent or false selects nothing', tracks, 'synced', cols,
+      { [album.key]: false, [primary.key]: false }, []],
+    ['empty collections cannot match tracks', tracks, 'synced', [], { [album.key]: true }, []],
+    ['empty tracks produces no rows', [], 'synced', cols, { [album.key]: true }, []],
+    ['downloaded mode ignores sync flags and keeps actual-ready/content rows', tracks, 'downloaded',
+      cols, { [other.key]: true }, [a, repeat, c]],
+    ['all mode returns all input identities', tracks, 'all', cols, {}, tracks],
+    ['artists mode returns all input identities', tracks, 'artists', cols, {}, tracks],
+  ];
+
+  it.each(cases)('%s', (_name, input, filter, collections, flags, expected) => {
+    const result = filterTracksByBrowseFilter(input, filter, collections, flags);
+    expect(result).toEqual(expected);
+    result.forEach((track, index) => expect(track).toBe(expected[index]));
+    if (filter === 'synced') {
+      expect(result).toEqual(input.filter((track) => isLockerTrackSynced(track, collections, flags)));
+    }
+    if (filter === 'all' || filter === 'artists') expect(result).toBe(input);
+  });
+
+  it('reads track identities once per input row and synced edition row', () => {
+    const count = 400;
+    let reads = 0;
+    const input = Array.from({ length: count }, (_, i) => {
+      const track = entry(String(i), '');
+      Object.defineProperty(track, 'id', { get() { reads++; return String(i); } });
+      return track;
+    });
+    const cols = Array.from({ length: count / 20 }, (_, i) => {
+      const col = collection('batch-' + i, [], []);
+      col.editions[0].tracks = input.slice(i * 20, (i + 1) * 20);
+      return col;
+    });
+    const flags = Object.fromEntries(cols.filter((_, i) => i % 2 === 0).map((col) => [col.key, true]));
+    const result = filterTracksByBrowseFilter(input, 'synced', cols, flags);
+    expect(result).toHaveLength(count / 2);
+    expect(reads).toBeLessThanOrEqual(count + count / 2);
+  });
+});

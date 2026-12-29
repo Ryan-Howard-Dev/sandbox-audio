@@ -94,7 +94,15 @@ export function filterTracksByBrowseFilter(
 ): LockerEntry[] {
   if (filter === 'all' || filter === 'artists') return tracks;
   if (filter === 'synced') {
-    return tracks.filter((entry) => isLockerTrackSynced(entry, collections, syncFlags));
+    if (tracks.length === 0) return [];
+    const syncedTrackIds = new Set<string>();
+    for (const collection of collections) {
+      for (const edition of collection.editions) {
+        if (!isLockerAlbumSynced(edition.key, collection.key, syncFlags)) continue;
+        for (const entry of edition.tracks) syncedTrackIds.add(entry.id);
+      }
+    }
+    return tracks.filter((entry) => syncedTrackIds.has(entry.id));
   }
   if (filter === 'downloaded') {
     return tracks.filter(isLockerEntryDownloaded);

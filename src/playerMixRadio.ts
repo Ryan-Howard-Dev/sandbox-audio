@@ -120,7 +120,7 @@ function artistMatchesEntry(artist: string, entry: LockerEntry): boolean {
   const q = normalizeIdentityKey(artist);
   if (!q) return false;
   const candidates = [entry.artist, entry.albumArtist ?? ''].map(normalizeIdentityKey);
-  return candidates.some((a) => a === q || a.includes(q) || q.includes(a));
+  return candidates.some((a) => Boolean(a) && (a === q || a.includes(q) || q.includes(a)));
 }
 
 function lockerArtistTracks(artist: string, entries: LockerEntry[]): MediaEnvelope[] {
