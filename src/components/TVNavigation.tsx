@@ -11,6 +11,13 @@ export function shouldOpenNavOnArrowLeft(el: HTMLElement | null): boolean {
   const dialog = el.closest('[role="dialog"]');
   if (dialog && !dialog.closest('#tv-drawer-panel')) return false;
 
+  // A D-pad Left on the seek slider or another value editor belongs to that
+  // control, not the station drawer (the TV seek range sits outside the
+  // playback button strip). Keep the native caret/value action uncancelled.
+  if (el.isContentEditable || el.closest(
+    'input, textarea, select, [role="slider"], [role="spinbutton"], [role="textbox"], [role="combobox"]',
+  )) return false;
+
   const card = el.closest<HTMLElement>('[data-tv-card]');
   if (card) {
     const cards = card.parentElement?.querySelectorAll('[data-tv-card]');

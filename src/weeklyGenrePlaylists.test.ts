@@ -64,6 +64,17 @@ describe('buildWeeklyGenrePlaylists', () => {
     expect(again[0].tracks.map((t) => t.id)).toEqual(w30[0].tracks.map((t) => t.id));
   });
 
+  it('keeps the same mix when a shelf rebuild changes the same members\' ordering', () => {
+    const shelves = popShelves(30);
+    const original = shelves[0];
+    const reordered = { ...original, collections: [...original.collections].reverse() };
+    const options = { weekStamp: '2026-W30', maxTracks: 25 };
+    const buildIds = (shelf: typeof original) =>
+      buildWeeklyGenrePlaylists([shelf], options)[0].tracks.map((track) => track.id);
+    expect(buildIds(reordered)).toEqual(buildIds(original));
+    expect(reordered.collections).toEqual([...original.collections].reverse());
+  });
+
   it('rotates the order when the week changes', () => {
     const shelves = popShelves(30);
     const w30 = buildWeeklyGenrePlaylists(shelves, { weekStamp: '2026-W30' });

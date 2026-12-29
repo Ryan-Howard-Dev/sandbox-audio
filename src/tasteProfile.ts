@@ -10,7 +10,7 @@ import {
   PLAY_HISTORY_CHANGE_EVENT,
   type PlayEvent,
 } from './playHistory';
-import { prefsGetItem, prefsSetItem } from './prefsStorage';
+import { prefsGetItem, prefsReadItemChecked, prefsSetItem } from './prefsStorage';
 import type { MediaEnvelope } from './sandboxLayer1';
 
 const TASTE_PROFILE_KEY = 'sandbox_taste_profile_v1';
@@ -20,6 +20,8 @@ export const TASTE_PROFILE_SCHEMA_VERSION = 1;
 
 export type TasteFeedbackKind = 'like' | 'dislike';
 
+type OnboardingSeedApplication = { profileId: string; genreKeys: string[]; artistKeys: string[] };
+
 export type TasteProfileV1 = {
   schemaVersion: 1;
   trackAffinity: Record<string, number>;
@@ -27,6 +29,8 @@ export type TasteProfileV1 = {
   albumAffinity: Record<string, number>;
   genreAffinity: Record<string, number>;
   explicitFeedback: Record<string, TasteFeedbackKind>;
+  /** Retry ledger: contributions to the existing global aggregate, not profile isolation. */
+  onboardingSeedApplications?: OnboardingSeedApplication[];
   updatedAt: number;
 };
 
@@ -79,12 +83,26 @@ export function albumAffinityKey(artist: string, album?: string): string {
   return `${ar}::${alb}`;
 }
 
-function readProfile(): TasteProfileV1 {
-  const raw = prefsGetItem(TASTE_PROFILE_KEY);
+function readOnboardingSeedApplications(value: unknown): OnboardingSeedApplication[] {
+  if (!Array.isArray(value)) return [];
+  const applications: OnboardingSeedApplication[] = [];
+  for (const item of value) {
+    if (!item || typeof item.profileId !== 'string' || !item.profileId ||
+        !Array.isArray(item.genreKeys) || !Array.isArray(item.artistKeys) ||
+        !item.genreKeys.every((key: unknown) => typeof key === 'string' && key.length > 0) ||
+        !item.artistKeys.every((key: unknown) => typeof key === 'string' && key.length > 0) ||
+        applications.some((previous) => previous.profileId === item.profileId)) continue;
+    applications.push({ profileId: item.profileId, genreKeys: [...new Set<string>(item.genreKeys)].sort(), artistKeys: [...new Set<string>(item.artistKeys)].sort() });
+  }
+  return applications;
+}
+
+function readProfile(raw: string | null = prefsGetItem(TASTE_PROFILE_KEY)): TasteProfileV1 {
   if (!raw) return emptyProfile();
   try {
     const parsed = JSON.parse(raw) as Partial<TasteProfileV1>;
     if (!parsed || parsed.schemaVersion !== 1) return emptyProfile();
+    const onboardingSeedApplications = readOnboardingSeedApplications(parsed.onboardingSeedApplications);
     return {
       schemaVersion: 1,
       trackAffinity: parsed.trackAffinity ?? {},
@@ -92,11 +110,30 @@ function readProfile(): TasteProfileV1 {
       albumAffinity: parsed.albumAffinity ?? {},
       genreAffinity: parsed.genreAffinity ?? {},
       explicitFeedback: parsed.explicitFeedback ?? {},
+      ...(onboardingSeedApplications.length ? { onboardingSeedApplications } : {}),
       updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
     };
   } catch {
     return emptyProfile();
   }
+}
+
+function readProfileForMutation(): TasteProfileV1 | null {
+  const checked = prefsReadItemChecked(TASTE_PROFILE_KEY);
+  if (!checked.ok) return null;
+  if (checked.value !== null) {
+    try {
+      const stored = JSON.parse(checked.value);
+      if (!stored || stored.schemaVersion !== 1) return null;
+      // Corrupt retry evidence must not cause the same boost to be applied again.
+      if (Object.hasOwn(stored, 'onboardingSeedApplications') &&
+          (!Array.isArray(stored.onboardingSeedApplications) ||
+           readOnboardingSeedApplications(stored.onboardingSeedApplications).length !== stored.onboardingSeedApplications.length)) return null;
+    } catch {
+      return null;
+    }
+  }
+  return readProfile(checked.value);
 }
 
 function writeProfile(profile: TasteProfileV1): void {
@@ -213,7 +250,8 @@ export function rebuildTasteProfile(): TasteProfileV1 {
   const albumAffinity: Record<string, number> = {};
   const genreAffinity: Record<string, number> = {};
 
-  const current = readProfile();
+  const current = readProfileForMutation();
+  if (!current) return cachedProfile ?? emptyProfile();
   const explicitFeedback = { ...current.explicitFeedback };
   const events = getAllPlayEvents();
 
@@ -265,6 +303,11 @@ export function rebuildTasteProfile(): TasteProfileV1 {
     events,
   );
 
+  // Rebuild from listening evidence, then add each recorded onboarding contribution exactly once.
+  const onboardingSeedApplications = current.onboardingSeedApplications ?? [];
+  for (const application of onboardingSeedApplications) {
+    applySeedContribution(genreAffinity, artistAffinity, application, 1);
+  }
   const profile: TasteProfileV1 = {
     schemaVersion: 1,
     trackAffinity,
@@ -272,6 +315,7 @@ export function rebuildTasteProfile(): TasteProfileV1 {
     albumAffinity,
     genreAffinity,
     explicitFeedback,
+    ...(onboardingSeedApplications.length ? { onboardingSeedApplications } : {}),
     updatedAt: Date.now(),
   };
   writeProfile(profile);
@@ -318,26 +362,40 @@ export function initTasteProfile(): void {
 const ONBOARDING_GENRE_BOOST = 4;
 const ONBOARDING_ARTIST_BOOST = 3;
 
-/** Seed genre/artist affinity from first-run onboarding taste picks. */
+function applySeedContribution(genreAffinity: Record<string, number>, artistAffinity: Record<string, number>, application: OnboardingSeedApplication, direction: 1 | -1): void {
+  for (const key of application.genreKeys) addToMap(genreAffinity, key, direction * ONBOARDING_GENRE_BOOST);
+  for (const key of application.artistKeys) addToMap(artistAffinity, key, direction * ONBOARDING_ARTIST_BOOST);
+}
+
+/** Seed the global affinity aggregate once per profile, atomically with its retry ledger. */
 export function applyOnboardingTasteSeeds(seeds: {
   genres: string[];
   artistsFreeText?: string;
-}): void {
-  const profile = readProfile();
-  for (const genre of seeds.genres) {
-    const key = normalizeIdentityKey(genre.trim());
-    if (key) addToMap(profile.genreAffinity, key, ONBOARDING_GENRE_BOOST);
+}, profileId = 'legacy-onboarding'): boolean {
+  if (!profileId) return false;
+  const profile = readProfileForMutation();
+  if (!profile) return false;
+  const applications = profile.onboardingSeedApplications ?? [];
+  const previous = applications.find((application) => application.profileId === profileId);
+  const application: OnboardingSeedApplication = {
+    profileId,
+    genreKeys: [...new Set(seeds.genres.map((genre) => normalizeIdentityKey(genre.trim())).filter(Boolean))].sort(),
+    artistKeys: [...new Set((seeds.artistsFreeText ?? '').split(/[,;]+/).map((artist) => artist.trim()).filter(Boolean).map(artistAffinityKey))].sort(),
+  };
+  if (previous && JSON.stringify(previous) === JSON.stringify(application)) {
+    cachedProfile = profile;
+    return true;
   }
-  const artistsRaw = seeds.artistsFreeText?.trim();
-  if (artistsRaw) {
-    for (const artist of artistsRaw.split(/[,;]+/)) {
-      const trimmed = artist.trim();
-      if (!trimmed) continue;
-      addToMap(profile.artistAffinity, artistAffinityKey(trimmed), ONBOARDING_ARTIST_BOOST);
-    }
-  }
+  if (!previous && application.genreKeys.length === 0 && application.artistKeys.length === 0) return true;
+  if (previous) applySeedContribution(profile.genreAffinity, profile.artistAffinity, previous, -1);
+  applySeedContribution(profile.genreAffinity, profile.artistAffinity, application, 1);
+  profile.onboardingSeedApplications = [...applications.filter((item) => item.profileId !== profileId), application];
   profile.updatedAt = Date.now();
-  writeProfile(profile);
+  const value = JSON.stringify(profile);
+  // Never publish a cache-only boost; the marker and aggregate share this one write.
+  if (!prefsSetItem(TASTE_PROFILE_KEY, value) || prefsGetItem(TASTE_PROFILE_KEY) !== value) return false;
+  cachedProfile = profile;
+  return true;
 }
 
 function ensureLoaded(): TasteProfileV1 {
@@ -371,7 +429,8 @@ export function getExplicitFeedback(envelopeId: string): TasteFeedbackKind | nul
 export function setExplicitFeedbackMap(
   explicitFeedback: Record<string, TasteFeedbackKind>,
 ): TasteProfileV1 {
-  const profile = readProfile();
+  const profile = readProfileForMutation();
+  if (!profile) return cachedProfile ?? emptyProfile();
   const next: TasteProfileV1 = {
     ...profile,
     explicitFeedback: { ...explicitFeedback },
@@ -402,7 +461,8 @@ export function mergeTasteRecipeWeights(
   weights: TasteRecipeWeightInput,
   strength = 0.5,
 ): TasteProfileV1 {
-  const profile = readProfile();
+  const profile = readProfileForMutation();
+  if (!profile) return cachedProfile ?? emptyProfile();
   const scale = Math.max(0, Math.min(1, strength));
 
   for (const [genre, weight] of Object.entries(weights.genreAffinity ?? {})) {

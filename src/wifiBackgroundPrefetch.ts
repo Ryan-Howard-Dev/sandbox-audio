@@ -71,7 +71,7 @@ export function cacheUpcomingOnWifi(
     }
 
     wifiPrefetchInFlight.add(track.envelopeId);
-    void silentPrefetchTrackIntoStreamCache(track, findCandidates(track))
+    void silentPrefetchTrackIntoStreamCache(track, findCandidates(track), { requireUnmetered: true })
       .catch(() => undefined)
       .finally(() => {
         wifiPrefetchInFlight.delete(track.envelopeId);

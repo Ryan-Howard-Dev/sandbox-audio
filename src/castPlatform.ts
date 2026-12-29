@@ -21,8 +21,8 @@ export function loadCastBrowserChoice(): CastBrowserChoice {
   return 'default';
 }
 
-export function saveCastBrowserChoice(choice: CastBrowserChoice): void {
-  prefsSetItem(CAST_BROWSER_CHOICE_KEY, choice);
+export function saveCastBrowserChoice(choice: CastBrowserChoice): boolean {
+  return prefsSetItem(CAST_BROWSER_CHOICE_KEY, choice) && prefsGetItem(CAST_BROWSER_CHOICE_KEY) === choice;
 }
 
 export type CastRuntime =

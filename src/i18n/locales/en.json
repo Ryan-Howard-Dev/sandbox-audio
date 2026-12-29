@@ -251,7 +251,8 @@
       "headline": "You're all set",
       "body": "Your Sandbox music is ready. Explore your locker, Discover new music, and tune Settings anytime.",
       "bodyMobile": "Your device locker is ready. Use the bottom tabs (Home, Library, Search, Pods, Menu) to get around. For full catalog and downloads, keep Sandbox Server running on your home PC — this app connects to it over Wi‑Fi.",
-      "enterHome": "Enter Sandbox"
+      "enterHome": "Enter Sandbox",
+      "saveFailed": "Couldn't save your profile or setup. Check available storage and try again."
     }
   },
   "nowPlaying": {

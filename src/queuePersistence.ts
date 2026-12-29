@@ -177,14 +177,23 @@ export function shouldRestoreLastPlayIntentOnLoad(): boolean {
 
 /** Drop saved current-track pointer so reload/cold start cannot resurrect a ghost player. */
 export function clearPersistedCurrentTrack(): void {
+  // Clear is an explicit intent, not a one-off write. Stale lifecycle getters
+  // cannot reattach the player until a fresh explicit queue save.
+  currentTrackCleared = true;
+  if (lifecycleSnapshotSuppressed || pendingQueueRemovals.has(QUEUE_STATE_KEY)) return;
+  if (pendingSave) {
+    pendingSave = { ...pendingSave, state: withoutCurrentTrack(pendingSave.state) };
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
+    attemptPendingSave();
+    return;
+  }
   const raw = readPersistedRaw();
-  if (!raw?.currentTrackId?.trim()) return;
-  writeRawState({
-    ...raw,
-    currentTrackId: null,
-    currentTimeSeconds: 0,
-    wasPlaying: false,
-  });
+  if (!raw || (!raw.currentTrackId && !raw.currentTimeSeconds && !raw.wasPlaying)) return;
+  pendingSave = { state: withoutCurrentTrack(raw), origin: 'lifecycle', preserveSavedAt: true };
+  attemptPendingSave();
 }
 
 /** Remove queue + legacy playback persistence (Android clear app data wipes localStorage too). */
@@ -268,7 +277,15 @@ export type QueueRestoreResult = {
 
 const SAVE_DEBOUNCE_MS = 400;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-let pendingSave: QueueSaveInput | null = null;
+type PendingQueueSave = { state: PersistedQueueState; origin: 'explicit' | 'lifecycle'; preserveSavedAt?: true };
+let pendingSave: PendingQueueSave | null = null;
+// Explicit clear-current survives any number of stale lifecycle flushes.
+let currentTrackCleared = false;
+// An explicit empty queue wins over stale lifecycle snapshots until a new save.
+let lifecycleSnapshotSuppressed = false;
+// Removal is also a persistence operation: retain denied keys for an existing
+// flush, but cancel the current-key deletion when a fresh explicit save wins.
+const pendingQueueRemovals = new Set<string>();
 let lifecycleInstalled = false;
 let lifecycleGetState: (() => QueueSaveInput | null) | null = null;
 
@@ -317,14 +334,16 @@ function clampQueueIndex(index: number, length: number): number {
   return Math.max(0, Math.min(index, length - 1));
 }
 
-function writeRawState(state: PersistedQueueState): void {
+function writeRawState(state: PersistedQueueState): boolean {
   try {
     const ok = prefsSetItem(QUEUE_STATE_KEY, JSON.stringify(state));
     if (!ok) {
       console.warn('[Sandbox] queue state not saved (storage quota or private mode)');
     }
+    return ok;
   } catch (err) {
     console.warn('[Sandbox] queue state write failed:', err);
+    return false;
   }
 }
 
@@ -565,29 +584,43 @@ export function rehydrateQueueState(
   };
 }
 
+/** Keep a failed snapshot pending for the next existing save/flush, never a retry loop. */
+function attemptPendingSave(): void {
+  const input = pendingSave;
+  if (!input) return;
+  const state = input.preserveSavedAt ? input.state : { ...input.state, savedAt: Date.now() };
+  if (writeRawState(state) && pendingSave === input) {
+    pendingSave = null;
+  }
+}
+
+function withoutCurrentTrack(state: PersistedQueueState): PersistedQueueState {
+  return { ...state, currentTrackId: null, currentTimeSeconds: 0, wasPlaying: false };
+}
+
 export function saveQueueState(input: QueueSaveInput, options?: { immediate?: boolean }): void {
   if (input.playQueue.length === 0) {
     clearPersistedQueue();
     return;
   }
 
-  pendingSave = input;
+  lifecycleSnapshotSuppressed = false;
+  currentTrackCleared = false;
+  pendingQueueRemovals.delete(QUEUE_STATE_KEY);
+  pendingSave = { state: buildPersistedState(input), origin: 'explicit' };
   if (options?.immediate) {
     if (debounceTimer) {
       clearTimeout(debounceTimer);
       debounceTimer = null;
     }
-    writeRawState(buildPersistedState(input));
-    pendingSave = null;
+    attemptPendingSave();
     return;
   }
 
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
     debounceTimer = null;
-    if (!pendingSave) return;
-    writeRawState(buildPersistedState(pendingSave));
-    pendingSave = null;
+    attemptPendingSave();
   }, SAVE_DEBOUNCE_MS);
 }
 
@@ -596,17 +629,38 @@ export function flushQueueState(): void {
     clearTimeout(debounceTimer);
     debounceTimer = null;
   }
-  if (pendingSave) {
-    writeRawState(buildPersistedState(pendingSave));
-    pendingSave = null;
+  // Explicit pending state is higher authority than a potentially stale getter.
+  if (pendingSave?.origin === 'explicit') {
+    attemptPendingQueueRemovals();
+    attemptPendingSave();
     return;
   }
-  if (lifecycleGetState) {
+  if (!lifecycleSnapshotSuppressed && lifecycleGetState) {
     const snapshot = lifecycleGetState();
-    if (snapshot && snapshot.playQueue.length > 0) {
-      writeRawState(buildPersistedState(snapshot));
+    if (snapshot) {
+      if (snapshot.playQueue.length === 0) {
+        // An available, explicitly empty snapshot supersedes old lifecycle-only
+        // pending state. A null getter instead means unavailable; retain it.
+        // Preserve the original boot-time empty/no-pending behaviour: only a
+        // known failed lifecycle snapshot establishes a supersession here.
+        if (pendingSave?.origin === 'lifecycle') {
+          // The authoritative empty snapshot is a queue clear. Retain its
+          // tombstone against subsequent stale getters, even if removal fails.
+          clearPersistedQueue();
+          return;
+        }
+        attemptPendingQueueRemovals();
+        return;
+      }
+      pendingQueueRemovals.delete(QUEUE_STATE_KEY);
+      const state = buildPersistedState(snapshot);
+      pendingSave = { state: currentTrackCleared ? withoutCurrentTrack(state) : state, origin: 'lifecycle' };
     }
   }
+  // Refresh a lifecycle-origin failure from the latest available getter; if
+  // absent, retry the retained state. Never schedule a retry loop.
+  attemptPendingQueueRemovals();
+  attemptPendingSave();
 }
 
 export function clearPersistedQueue(): void {
@@ -615,8 +669,22 @@ export function clearPersistedQueue(): void {
     debounceTimer = null;
   }
   pendingSave = null;
-  prefsRemoveItem(QUEUE_STATE_KEY);
-  prefsRemoveItem(LEGACY_LAST_QUEUE_KEY);
+  lifecycleSnapshotSuppressed = true;
+  currentTrackCleared = true;
+  pendingQueueRemovals.add(QUEUE_STATE_KEY);
+  pendingQueueRemovals.add(LEGACY_LAST_QUEUE_KEY);
+  attemptPendingQueueRemovals();
+}
+
+function attemptPendingQueueRemovals(): void {
+  for (const key of [...pendingQueueRemovals]) {
+    try {
+      prefsRemoveItem(key);
+      pendingQueueRemovals.delete(key);
+    } catch (err) {
+      console.warn('[Sandbox] queue state removal failed:', err);
+    }
+  }
 }
 
 function onLifecycleFlush(): void {

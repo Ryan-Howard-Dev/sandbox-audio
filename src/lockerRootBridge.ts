@@ -60,8 +60,8 @@ export async function pickLockerRootFolder(defaultPath?: string): Promise<string
   }
 }
 
-export function persistLockerRootPath(path: string): void {
-  saveLockerRootPath(path);
+export function persistLockerRootPath(path: string): boolean {
+  return saveLockerRootPath(path);
 }
 
 export function currentLockerRootPath(): string {

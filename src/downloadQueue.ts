@@ -785,17 +785,14 @@ export async function revalidateDownloadQueueAgainstLocker(): Promise<number> {
     findPlayableLockerEntryForTrack,
     lockerEntryHasRecoverableAudio,
   } = await import('./lockerStorage');
-  let fixed = 0;
-  const next: DownloadJob[] = [];
+  const updates = new Map<DownloadJob, { replacement: DownloadJob | null; fixed: number }>();
 
   for (const job of jobs) {
     // Never interrupt a live download — hollow checks run after the job finishes or pauses.
-    if (isDownloadJobActivelyRunning(job)) {
-      next.push(job);
-      continue;
-    }
+    if (isDownloadJobActivelyRunning(job)) continue;
 
     let hollowReset = false;
+    let jobFixed = 0;
     const tracks: Record<string, TrackDownloadState> = {};
     for (const [trackId, state] of Object.entries(job.tracks)) {
       if (state.status !== 'done' && state.status !== 'skipped') {
@@ -817,7 +814,7 @@ export async function revalidateDownloadQueueAgainstLocker(): Promise<number> {
         (hollow ? await lockerEntryHasRecoverableAudio(hollow.id) : false);
       if (!recoverable) {
         hollowReset = true;
-        fixed += 1;
+        jobFixed += 1;
         tracks[trackId] = {
           ...state,
           status: 'pending',
@@ -834,7 +831,7 @@ export async function revalidateDownloadQueueAgainstLocker(): Promise<number> {
         (s) => s.status === 'done' || s.status === 'skipped',
       );
       if (!anyDone) {
-        fixed += 1;
+        updates.set(job, { replacement: null, fixed: 1 });
         continue;
       }
     }
@@ -842,19 +839,26 @@ export async function revalidateDownloadQueueAgainstLocker(): Promise<number> {
     if (hollowReset) {
       const draft = { ...job, tracks, error: undefined };
       const stats = computeAlbumDownloadProgress(draft);
-      next.push({
+      updates.set(job, { replacement: {
         ...draft,
         status: 'error',
         error: PAUSED_DOWNLOAD_MESSAGE,
         progress: stats.percent,
         completedTracks: stats.completed,
         currentTrack: undefined,
-      });
-    } else {
-      next.push({ ...job, tracks });
+      }, fixed: jobFixed });
     }
   }
 
+  // Locker checks await I/O. Only merge repairs against the exact unchanged job
+  // snapshot; never replace newly queued, removed, retried or progressing jobs.
+  let fixed = 0;
+  const next = jobs.flatMap((job) => {
+    const update = updates.get(job);
+    if (!update) return [job];
+    fixed += update.fixed;
+    return update.replacement ? [update.replacement] : [];
+  });
   if (fixed > 0) {
     jobs = next;
     notify({ immediate: true });

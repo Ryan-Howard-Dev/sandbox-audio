@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { GripVertical, ListMusic, ListPlus, Play, Trash2, X } from 'lucide-react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, GripVertical, ListMusic, ListPlus, Play, Trash2, X } from 'lucide-react';
 import type { MediaEnvelope } from '../sandboxLayer1';
 import type { StoredPlayHit } from '../playHistory';
 import { proxiedArtworkUrl } from '../displaySanitize';
@@ -133,6 +133,106 @@ function TrackBadge({
   );
 }
 
+/** Only expose relative moves when the presented rows are the exact queue suffix. */
+export function canReorderDrawerUpNext(playQueue: MediaEnvelope[], queueIndex: number, rows: MediaEnvelope[]): boolean {
+  if (!Number.isInteger(queueIndex) || queueIndex < -1 || queueIndex >= playQueue.length) return false;
+  const start = queueIndex + 1;
+  return rows.length === playQueue.length - start && rows.every((row, index) => row === playQueue[start + index]);
+}
+
+export function moveDrawerUpNext(index: number, count: number, direction: -1 | 1, onReorder: (from: number, to: number) => void): void {
+  if (!Number.isInteger(index) || !Number.isInteger(count) || (direction !== -1 && direction !== 1)) return;
+  const target = index + direction;
+  if (index < 0 || index >= count || target < 0 || target >= count) return;
+  onReorder(index, target);
+}
+
+type DrawerOccurrence = { envelope: MediaEnvelope; key: number };
+type DrawerMoveIntent = {
+  before: MediaEnvelope[];
+  from: number;
+  to: number;
+  source: HTMLButtonElement | null;
+};
+
+/** Reconcile queue occurrences by reference, applying the requested move to occurrence tokens
+ * only when the authoritative next order exactly matches AND differs observably from before.
+ * Identical-reference swaps with no visible order change cannot prove acknowledgement:
+ * preserve their original tokens and do not transfer focus. */
+export function reconcileDrawerOccurrences(previous: DrawerOccurrence[], rows: MediaEnvelope[], nextKey: number, intent: DrawerMoveIntent | null) {
+  let ordered = previous;
+  let matched = false;
+  if (intent && Number.isInteger(intent.from) && Number.isInteger(intent.to) &&
+      intent.from >= 0 && intent.from < previous.length && intent.to >= 0 && intent.to < previous.length &&
+      intent.from !== intent.to && intent.before.length === previous.length &&
+      previous.every((entry, index) => entry.envelope === intent.before[index])) {
+    const moved = [...previous];
+    moved.splice(intent.to, 0, ...moved.splice(intent.from, 1));
+    const observableChange = rows.length !== intent.before.length ||
+      rows.some((row, index) => row !== intent.before[index]);
+    if (observableChange && moved.length === rows.length && moved.every((entry, index) => entry.envelope === rows[index])) {
+      ordered = moved;
+      matched = true;
+    }
+  }
+  const buckets = new Map<MediaEnvelope, { entries: DrawerOccurrence[]; offset: number }>();
+  for (const entry of ordered) {
+    const bucket = buckets.get(entry.envelope);
+    if (bucket) bucket.entries.push(entry);
+    else buckets.set(entry.envelope, { entries: [entry], offset: 0 });
+  }
+  const entries = rows.map((envelope) => {
+    const bucket = buckets.get(envelope);
+    return bucket && bucket.offset < bucket.entries.length
+      ? bucket.entries[bucket.offset++]
+      : { envelope, key: nextKey++ };
+  });
+  return { entries, nextKey, matched };
+}
+
+export function drawerMoveLabel(title: string, artist: string | undefined, index: number, count: number, direction: -1 | 1): string {
+  return `Move ${title}${artist ? ` by ${artist}` : ''}, Up Next item ${index + 1} of ${count}, ${direction < 0 ? 'earlier' : 'later'}`;
+}
+
+export function drawerMoveFocusDirection(from: number, to: number, count: number): -1 | 1 {
+  const direction = to < from ? -1 : 1;
+  return to === 0 ? 1 : to === count - 1 ? -1 : direction;
+}
+
+/** The unchanged projection returns references in source order; map occurrence, not ID. */
+export function drawerAbsoluteIndices(playQueue: MediaEnvelope[], rows: MediaEnvelope[], queueIndex: number, nowPlaying: MediaEnvelope | null): (number | undefined)[] {
+  const nowId = nowPlaying?.envelopeId?.trim() ?? '';
+  // Match resolveQueueUpNext's suffix/filter decision, including its no-current fallback.
+  let cursor = playQueue[queueIndex] && playQueue[queueIndex].envelopeId === nowId
+    ? queueIndex + 1 : !nowId ? Math.max(0, queueIndex) + 1 : 0;
+  return rows.map((row) => {
+    while (cursor < playQueue.length && playQueue[cursor] !== row) cursor++;
+    return cursor < playQueue.length ? cursor++ : undefined;
+  });
+}
+
+function followDrawerMoveFocus(intent: DrawerMoveIntent, list: HTMLUListElement | null, count: number): void {
+  const source = intent.source;
+  if (!source || !list) return;
+  const active = document.activeElement;
+  // DOM moves may blur even a still-connected button. The active-only interaction
+  // guard below cancels the intent on an intervening user focus/pointer/Tab action.
+  if (active !== source && active !== document.body) return;
+  const direction = drawerMoveFocusDirection(intent.from, intent.to, count);
+  const target = list.querySelector<HTMLButtonElement>(`button[data-queue-move-index="${intent.to}"][data-queue-move-direction="${direction}"]`);
+  if (target && !target.disabled && target !== active) target.focus();
+}
+
+function cancelDrawerFocusIntent(intent: DrawerMoveIntent | null, event: Event): void {
+  if (!intent?.source) return;
+  const target = event.target;
+  if ((event.type === 'keydown' && (event as KeyboardEvent).key === 'Tab') ||
+      ((event.type === 'pointerdown' || event.type === 'focusin') &&
+       !(target instanceof Node && intent.source.contains(target)))) {
+    intent.source = null;
+  }
+}
+
 function QueueRow({
   env,
   index,
@@ -140,8 +240,10 @@ function QueueRow({
   muted,
   draggable,
   dragRelativeIndex,
+  upNextCount,
   onRemove,
   onReorderUpNext,
+  onMoveButton,
   onGoToArtist,
   onGoToAlbum,
 }: {
@@ -151,8 +253,10 @@ function QueueRow({
   muted?: boolean;
   draggable?: boolean;
   dragRelativeIndex?: number;
+  upNextCount?: number;
   onRemove?: (index: number) => void;
   onReorderUpNext?: (from: number, to: number) => void;
+  onMoveButton?: (from: number, to: number, source: HTMLButtonElement) => void;
   onGoToArtist?: (artist: string) => void;
   onGoToAlbum?: (artist: string, album: string) => void;
 }) {
@@ -215,12 +319,38 @@ function QueueRow({
           <p className="queue-drawer-row-artist truncate">{artist || '—'}</p>
         )}
       </div>
+      {draggable && dragRelativeIndex !== undefined && upNextCount !== undefined && onMoveButton ? (
+        <div className="flex shrink-0 gap-0.5">
+          <button
+            type="button"
+            className="queue-drawer-suggested-btn touch-manipulation focus-accent min-w-[44px] min-h-[44px] disabled:opacity-[0.35]"
+            aria-label={drawerMoveLabel(title, artist, dragRelativeIndex, upNextCount, -1)}
+            data-queue-move-index={dragRelativeIndex}
+            data-queue-move-direction={-1}
+            disabled={dragRelativeIndex === 0}
+            onClick={(event) => moveDrawerUpNext(dragRelativeIndex, upNextCount, -1, (from, to) => onMoveButton?.(from, to, event.currentTarget))}
+          >
+            <ChevronUp className="w-4 h-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="queue-drawer-suggested-btn touch-manipulation focus-accent min-w-[44px] min-h-[44px] disabled:opacity-[0.35]"
+            aria-label={drawerMoveLabel(title, artist, dragRelativeIndex, upNextCount, 1)}
+            data-queue-move-index={dragRelativeIndex}
+            data-queue-move-direction={1}
+            disabled={dragRelativeIndex === upNextCount - 1}
+            onClick={(event) => moveDrawerUpNext(dragRelativeIndex, upNextCount, 1, (from, to) => onMoveButton?.(from, to, event.currentTarget))}
+          >
+            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
       {onRemove !== undefined && index !== undefined ? (
         <button
           type="button"
           onClick={() => onRemove(index)}
           className="queue-drawer-remove touch-manipulation"
-          aria-label={`Remove ${title} from queue`}
+          aria-label={`Remove ${title}${dragRelativeIndex !== undefined && upNextCount !== undefined ? `, Up Next item ${dragRelativeIndex + 1} of ${upNextCount}` : ''} from queue`}
         >
           <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
         </button>
@@ -269,6 +399,49 @@ export default function QueueDrawer({
     () => resolveQueueUpNext(playQueue, queueIndex, nowPlaying),
     [playQueue, queueIndex, nowPlaying],
   );
+  const committedOccurrences = useRef<{ entries: DrawerOccurrence[]; nextKey: number }>({ entries: [], nextKey: 0 });
+  const pendingMove = useRef<DrawerMoveIntent | null>(null);
+  const upNextListRef = useRef<HTMLUListElement>(null);
+  const allowReorder = canReorderDrawerUpNext(playQueue, queueIndex, upNext);
+  const absoluteIndices = useMemo(
+    () => drawerAbsoluteIndices(playQueue, upNext, queueIndex, nowPlaying),
+    [playQueue, upNext, queueIndex, nowPlaying],
+  );
+  const occurrenceState = useMemo(
+    () => reconcileDrawerOccurrences(committedOccurrences.current.entries, upNext, committedOccurrences.current.nextKey,
+      pendingMove.current?.before === upNext ? null : pendingMove.current),
+    [upNext],
+  );
+  useLayoutEffect(() => {
+    committedOccurrences.current = occurrenceState;
+    const intent = pendingMove.current;
+    if (!open || activeTab !== 'queue') {
+      pendingMove.current = null;
+    } else if (intent && intent.before !== upNext) {
+      pendingMove.current = null;
+      if (allowReorder && occurrenceState.matched) followDrawerMoveFocus(intent, upNextListRef.current, upNext.length);
+    }
+  }, [occurrenceState, upNext, open, activeTab, allowReorder]);
+
+  useLayoutEffect(() => {
+    if (!open || activeTab !== 'queue') return;
+    const cancel = (event: Event) => cancelDrawerFocusIntent(pendingMove.current, event);
+    document.addEventListener('pointerdown', cancel, true);
+    document.addEventListener('focusin', cancel, true);
+    document.addEventListener('keydown', cancel, true);
+    return () => {
+      document.removeEventListener('pointerdown', cancel, true);
+      document.removeEventListener('focusin', cancel, true);
+      document.removeEventListener('keydown', cancel, true);
+    };
+  }, [open, activeTab]);
+
+  const requestMove = (from: number, to: number, source: HTMLButtonElement | null = null) => {
+    if (!allowReorder || !Number.isInteger(from) || !Number.isInteger(to) ||
+        from < 0 || to < 0 || from >= upNext.length || to >= upNext.length || from === to) return;
+    pendingMove.current = { before: upNext, from, to, source: source === document.activeElement ? source : null };
+    onReorderUpNext(from, to);
+  };
   const currentId = nowPlaying?.envelopeId;
   const previouslyPlayed = useMemo(
     () =>
@@ -411,20 +584,20 @@ export default function QueueDrawer({
               {upNext.length > 0 ? (
                 <section className="queue-drawer-section">
                   <h3 className="queue-drawer-section-title">Up Next</h3>
-                  <ul className="queue-drawer-list">
+                  <ul ref={upNextListRef} className="queue-drawer-list">
                     {upNext.map((env, relIdx) => {
-                      const absIdx = playQueue.findIndex(
-                        (e) => e.envelopeId === env.envelopeId,
-                      );
+                      const absIdx = absoluteIndices[relIdx];
                       return (
-                        <li key={`${env.envelopeId}-${absIdx >= 0 ? absIdx : relIdx}`}>
+                        <li key={occurrenceState.entries[relIdx].key}>
                           <QueueRow
                             env={env}
                             index={absIdx}
-                            draggable
+                            draggable={allowReorder && upNext.length > 1}
                             dragRelativeIndex={relIdx}
+                            upNextCount={upNext.length}
                             onRemove={onRemove}
-                            onReorderUpNext={onReorderUpNext}
+                            onReorderUpNext={requestMove}
+                            onMoveButton={requestMove}
                           />
                         </li>
                       );

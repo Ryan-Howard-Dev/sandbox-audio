@@ -20,27 +20,33 @@ function readConnection(): NetworkConnection | undefined {
   return nav.connection ?? nav.mozConnection ?? nav.webkitConnection;
 }
 
-export function isCellularNetwork(): boolean {
+export type NetworkPlayPolicy = 'offline' | 'unmetered' | 'metered' | 'unknown';
+
+/** Connection hints must not turn an unavailable or unclassified link into Wi-Fi. */
+export function getNetworkPlayPolicy(): NetworkPlayPolicy {
+  if (typeof navigator === 'undefined') return 'unknown';
+  if (navigator.onLine === false) return 'offline';
   const conn = readConnection();
-  if (!conn) return false;
-  if (conn.saveData) return true;
-  const type = (conn.type ?? '').toLowerCase();
-  return type === 'cellular' || type === 'wimax';
+  if (!conn) return 'unknown';
+  const type = (conn.type ?? '').trim().toLowerCase();
+  if (type === 'none') return 'offline';
+  if (conn.saveData || type === 'cellular' || type === 'wimax') return 'metered';
+  if (type === 'wifi' || type === 'ethernet') return 'unmetered';
+  // effectiveType describes speed, not the physical transport or metering.
+  return 'unknown';
+}
+
+export function isCellularNetwork(): boolean {
+  return getNetworkPlayPolicy() === 'metered';
 }
 
 export function isWifiNetwork(): boolean {
-  const conn = readConnection();
-  if (!conn) return true;
-  if (conn.saveData) return false;
-  const type = (conn.type ?? '').toLowerCase();
-  if (type === 'wifi' || type === 'ethernet' || type === 'none') return true;
-  if (type === 'cellular' || type === 'wimax') return false;
-  return true;
+  return getNetworkPlayPolicy() === 'unmetered';
 }
 
-/** Aggressive full-track cache runs after play — skip on cellular to protect first audible frame. */
+/** Automatic aggressive full-track cache requires a positively identified unmetered link. */
 export function shouldRunAggressiveCacheOnNetwork(): boolean {
-  return !isCellularNetwork();
+  return isWifiNetwork();
 }
 
 /** ~128 kbps AAC estimate when Content-Length is unknown. */

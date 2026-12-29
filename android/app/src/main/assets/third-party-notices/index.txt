@@ -19,3 +19,17 @@ attribute these modules to The Android Open Source Project (2016–2023).
 This entry preserves the upstream root licence; exact resolved AAR
 attribution, additional third-party notices and current final APK
 membership remain subject to verification before distribution.
+
+youtubedl-android 0.18.1 - GPL-3.0 license (publisher designation)
+Licence: youtubedl-android-0.18.1-GPL-3.0.txt
+Source identity and unresolved corresponding-source status: youtubedl-android-0.18.1-SOURCE-STATUS.txt
+Android Gradle coordinates:
+  io.github.junkfood02.youtubedl-android:library:0.18.1
+  io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1
+Publisher tag: 0.18.1, commit d725d5c9a18c3a99a13ee0308bf78275dc310760.
+The version-tagged root GPL version 3 text is retained unmodified.
+Upstream README credits sapher's youtubedl-java; the publisher identifies
+yausername as developer. The 0.18.1 wrapper source identity does not establish
+complete corresponding source for its prebuilt native payloads.
+Exact resolved AAR contents and final APK notice membership remain unverified.
+No new licence assignment or commercial-content rights are asserted.

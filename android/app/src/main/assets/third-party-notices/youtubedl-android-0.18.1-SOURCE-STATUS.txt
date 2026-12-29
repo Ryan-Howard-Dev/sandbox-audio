@@ -1,0 +1,45 @@
+Sandbox Audio - youtubedl-android 0.18.1 source and distribution evidence (PARTIAL; HOLD)
+
+Publisher coordinates:
+  io.github.junkfood02.youtubedl-android:library:0.18.1
+  io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1
+
+Publisher POM records:
+  https://central.sonatype.com/artifact/io.github.junkfood02.youtubedl-android/library/0.18.1
+  https://central.sonatype.com/artifact/io.github.junkfood02.youtubedl-android/ffmpeg/0.18.1
+Both records identify GPL-3.0 license, packaging AAR and developer yausername.
+No only/or-later suffix is inferred for the wrapper. The application's existing
+GPL-3.0-only licence remains unchanged.
+
+Publisher repository and exact version identity:
+  https://github.com/yausername/youtubedl-android
+  https://github.com/yausername/youtubedl-android/releases/tag/0.18.1
+  https://github.com/yausername/youtubedl-android/tree/d725d5c9a18c3a99a13ee0308bf78275dc310760
+  https://github.com/yausername/youtubedl-android/blob/d725d5c9a18c3a99a13ee0308bf78275dc310760/LICENSE
+The signed annotated tag 0.18.1 points to the exact commit above. The copy
+youtubedl-android-0.18.1-GPL-3.0.txt is the unmodified publisher LICENSE (Git
+blob f288702d2fa16d3cdf0035b15a9fcbc552cd88e7). Publisher README
+credits sapher's youtubedl-java (https://github.com/sapher/youtubedl-java).
+The POM lists common 0.18.1 as a runtime dependency; this record does not
+assert independently verified common AAR bytes or a complete transitive inventory.
+
+Scope and limitations:
+  This entry identifies the wrapper source and its supplied GPL version 3
+  text, not the complete corresponding source for the binary distribution.
+  CI167 F-Droid packaging logs identify libffmpeg.so, libffprobe.so,
+  libffmpeg.zip.so, libpython.so, libpython.zip.so, and libqjs.so.
+  The wrapper release tag alone does not establish producing source, patches,
+  native configure options, assembly recipe, dependency versions or licence
+  notices for those payloads. Their precise provenance remains unresolved.
+  Upstream issue https://github.com/yausername/youtubedl-android/issues/363
+  records an independent request for missing producing-build evidence; it
+  is not a maintainer attestation or evidence of this APK's byte equality.
+  Final AAR/APK membership and notice preservation remain unverified.
+
+Distribution hold:
+  Before binary distribution, verify source-to-binary inventory, corresponding
+  source availability (including applicable native source, build and assembly
+  inputs), all component-specific attribution/licence notices, and exact emitted
+  notice membership. The source link above identifies only known wrapper source;
+  it is not a completed GPL corresponding-source provision. No change to any
+  licence, catalogue rights, network-service permissions, or release status.

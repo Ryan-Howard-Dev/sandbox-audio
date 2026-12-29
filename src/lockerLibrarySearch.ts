@@ -1,5 +1,4 @@
 import type { AlbumCollection, AlbumEdition } from './collectionIntelligence';
-import { editionToAlbumGroup } from './collectionIntelligence';
 import type { LockerEntry } from './lockerStorage';
 
 function normalizeQuery(query: string): string {
@@ -40,8 +39,9 @@ export function filterCollectionsByLibraryQuery(
     if (collection.displayName.toLowerCase().includes(q)) return true;
     if (collection.artist.toLowerCase().includes(q)) return true;
     const edition = preferredEdition(collection);
-    const group = editionToAlbumGroup(collection, edition);
-    return group.tracks.some((track) => entryMatchesQuery(track, q));
+    // editionToAlbumGroup returns this exact tracks array, but also computes
+    // a display-artist consensus across every track. Search does not use it.
+    return edition.tracks.some((track) => entryMatchesQuery(track, q));
   });
 }
 

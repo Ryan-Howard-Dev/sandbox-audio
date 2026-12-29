@@ -476,9 +476,11 @@ export function loadSandboxServerAutoStart(): boolean {
   return loadSandboxServerMode() === 'anchor';
 }
 
-export function saveSandboxServerAutoStart(enabled: boolean): void {
-  prefsSetItem(SERVER_AUTO_START_KEY, String(enabled));
+export function saveSandboxServerAutoStart(enabled: boolean): boolean {
+  const value = String(enabled);
+  if (!prefsSetItem(SERVER_AUTO_START_KEY, value) || prefsGetItem(SERVER_AUTO_START_KEY) !== value) return false;
   window.dispatchEvent(new Event('sandbox-settings-change'));
+  return true;
 }
 
 function loadFirstRunBool(key: string, fallback: boolean): boolean {
@@ -517,11 +519,16 @@ export function loadLockerRootPath(): string {
   return prefsGetItem(LOCKER_ROOT_KEY)?.trim() || '';
 }
 
-export function saveLockerRootPath(path: string): void {
+export function saveLockerRootPath(path: string): boolean {
   const trimmed = path.trim();
-  if (trimmed) prefsSetItem(LOCKER_ROOT_KEY, trimmed);
-  else prefsRemoveItem(LOCKER_ROOT_KEY);
+  if (trimmed) {
+    if (!prefsSetItem(LOCKER_ROOT_KEY, trimmed) || prefsGetItem(LOCKER_ROOT_KEY) !== trimmed) return false;
+  } else {
+    prefsRemoveItem(LOCKER_ROOT_KEY);
+    if (prefsGetItem(LOCKER_ROOT_KEY) !== null) return false;
+  }
   window.dispatchEvent(new Event('sandbox-settings-change'));
+  return true;
 }
 
 /** First-run onboarding wizard — complete flag and taste seeds for Discover/Feed. */
@@ -565,9 +572,11 @@ export function loadOnboardingTasteSeeds(): OnboardingTasteSeeds | null {
   }
 }
 
-export function saveOnboardingTasteSeeds(seeds: OnboardingTasteSeeds): void {
-  prefsSetItem(ONBOARDING_TASTE_SEEDS_KEY, JSON.stringify(seeds));
+export function saveOnboardingTasteSeeds(seeds: OnboardingTasteSeeds): boolean {
+  const value = JSON.stringify(seeds);
+  if (!prefsSetItem(ONBOARDING_TASTE_SEEDS_KEY, value) || prefsGetItem(ONBOARDING_TASTE_SEEDS_KEY) !== value) return false;
   window.dispatchEvent(new Event('sandbox-settings-change'));
+  return true;
 }
 
 const TAURI_CAST_GUIDANCE_DISMISSED_KEY = 'sandbox_tauri_cast_guidance_dismissed';

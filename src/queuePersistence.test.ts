@@ -1,9 +1,13 @@
 /**
  * @vitest-environment node
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MediaEnvelope } from './sandboxLayer1';
 import {
+  clearPersistedCurrentTrack,
+  clearPersistedQueue,
+  flushQueueState,
+  initQueuePersistenceLifecycle,
   loadQueueState,
   rehydrateQueueState,
   saveQueueState,
@@ -179,5 +183,254 @@ describe('queue restoration lookup scaling', () => {
     expect(result?.currentTimeSeconds).toBe(137);
     expect(result?.wasPlaying).toBe(false);
     expect(reads).toBeLessThan(2500);
+  });
+});
+
+describe('queue persistence transient write failure', () => {
+  const fixture = (id: string) => ({
+    playQueue: [track(id, id)], queueIndex: 0, currentTrackId: id,
+    shuffleOn: false, repeatMode: 'none' as const, currentTimeSeconds: 137, wasPlaying: true,
+  });
+  let fail: 'none' | 'false' | 'throw';
+  let releaseLifecycle: (() => void) | undefined;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    memory.clear();
+    fail = 'none';
+    vi.mocked(prefsGetItem).mockImplementation((key) => memory.get(key) ?? null);
+    vi.mocked(prefsSetItem).mockClear().mockImplementation((key, value) => {
+      if (fail === 'throw') throw new Error('Fictional storage denial');
+      if (fail === 'false') return false;
+      memory.set(key, value);
+      return true;
+    });
+    vi.mocked(prefsRemoveItem).mockImplementation((key) => {
+      memory.delete(key);
+    });
+    clearPersistedQueue();
+  });
+  afterEach(() => {
+    releaseLifecycle?.();
+    releaseLifecycle = undefined;
+    clearPersistedQueue();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  it.each(['false', 'throw'] as const)('retains an immediate %s failure until an existing flush', (mode) => {
+    saveQueueState(fixture('old'), { immediate: true });
+    fail = mode;
+    saveQueueState(fixture('latest'), { immediate: true });
+    expect(loadQueueState()?.currentTrackId).toBe('old');
+    expect(vi.getTimerCount()).toBe(0);
+    const attempts = vi.mocked(prefsSetItem).mock.calls.length;
+    flushQueueState();
+    expect(vi.mocked(prefsSetItem).mock.calls.length).toBe(attempts + 1);
+    expect(vi.getTimerCount()).toBe(0);
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('latest');
+    const finished = vi.mocked(prefsSetItem).mock.calls.length;
+    flushQueueState();
+    expect(vi.mocked(prefsSetItem).mock.calls.length).toBe(finished);
+  });
+
+  it('retains a debounced denial, without creating another timer', () => {
+    fail = 'false';
+    saveQueueState(fixture('latest'));
+    vi.runAllTimers();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(loadQueueState()).toBeNull();
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('latest');
+  });
+
+  it('a newer successful save supersedes a failed older snapshot', () => {
+    fail = 'false';
+    saveQueueState(fixture('old'), { immediate: true });
+    fail = 'none';
+    saveQueueState(fixture('latest'), { immediate: true });
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('latest');
+    expect(vi.mocked(prefsSetItem).mock.calls.length).toBe(2);
+  });
+
+  it('explicitly clearing the saved player cannot resurrect a pending current track', () => {
+    fail = 'false';
+    saveQueueState(fixture('pending'), { immediate: true });
+    clearPersistedCurrentTrack();
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()?.playQueue).toHaveLength(1);
+    expect(loadQueueState()?.currentTrackId).toBeNull();
+    expect(loadQueueState()?.currentTimeSeconds).toBe(0);
+    expect(loadQueueState()?.wasPlaying).toBe(false);
+  });
+
+  it('explicit queue clear wins over pending data and stale lifecycle, then admits a new save', () => {
+    const stale = fixture('stale');
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => stale);
+    fail = 'false';
+    saveQueueState(stale, { immediate: true });
+    clearPersistedQueue();
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()).toBeNull();
+    saveQueueState(fixture('new'), { immediate: true });
+    expect(loadQueueState()?.currentTrackId).toBe('new');
+  });
+
+  it('retains a failed lifecycle snapshot for the next explicit flush', () => {
+    saveQueueState(fixture('old'), { immediate: true });
+    let current: ReturnType<typeof fixture> | null = fixture('latest');
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => current);
+    fail = 'false';
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('old');
+    current = null;
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('latest');
+  });
+
+  it('clear-current remains authoritative over repeated stale lifecycle snapshots until a fresh explicit save', () => {
+    const stale = fixture('old');
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => stale);
+    saveQueueState(stale, { immediate: true });
+    clearPersistedCurrentTrack();
+    flushQueueState();
+    flushQueueState();
+    expect(loadQueueState()?.playQueue).toHaveLength(1);
+    expect(loadQueueState()?.currentTrackId).toBeNull();
+    expect(loadQueueState()?.currentTimeSeconds).toBe(0);
+    expect(loadQueueState()?.wasPlaying).toBe(false);
+    saveQueueState(fixture('fresh'), { immediate: true });
+    expect(loadQueueState()?.currentTrackId).toBe('fresh');
+  });
+
+  it.each(['false', 'throw'] as const)('retains a %s clear-current write even without a prior pending save', (mode) => {
+    saveQueueState(fixture('old'), { immediate: true });
+    fail = mode;
+    clearPersistedCurrentTrack();
+    expect(loadQueueState()?.currentTrackId).toBe('old');
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()?.playQueue).toHaveLength(1);
+    expect(loadQueueState()?.currentTrackId).toBeNull();
+    expect(loadQueueState()?.currentTimeSeconds).toBe(0);
+    expect(loadQueueState()?.wasPlaying).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a pending explicitly cleared player stays cleared across later stale getter calls', () => {
+    const stale = fixture('pending');
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => stale);
+    fail = 'false';
+    saveQueueState(stale, { immediate: true });
+    clearPersistedCurrentTrack();
+    fail = 'none';
+    flushQueueState();
+    flushQueueState();
+    expect(loadQueueState()?.playQueue).toHaveLength(1);
+    expect(loadQueueState()?.currentTrackId).toBeNull();
+  });
+
+  it('refreshes failed lifecycle-only state from a newer getter, but explicit pending retains priority', () => {
+    let current = fixture('old');
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => current);
+    fail = 'false';
+    flushQueueState();
+    current = fixture('new');
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('new');
+    fail = 'false';
+    saveQueueState(fixture('explicit'), { immediate: true });
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('explicit');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('retries both denied queue removals on the next existing flush, without a timer', () => {
+    saveQueueState(fixture('old'), { immediate: true });
+    vi.mocked(prefsRemoveItem).mockImplementation(() => { throw new Error('Fictional removal denial'); });
+    expect(() => clearPersistedQueue()).not.toThrow();
+    expect(loadQueueState()?.currentTrackId).toBe('old');
+    expect(vi.getTimerCount()).toBe(0);
+    vi.mocked(prefsRemoveItem).mockImplementation((key) => { memory.delete(key); });
+    flushQueueState();
+    expect(loadQueueState()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a failed lifecycle snapshot is discarded when a subsequent getter is available but empty', () => {
+    let current: ReturnType<typeof fixture> | null = fixture('old');
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => current);
+    fail = 'false';
+    flushQueueState();
+    current = { ...fixture('empty'), playQueue: [] };
+    fail = 'none';
+    flushQueueState();
+    expect(loadQueueState()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a failed full clear cannot delete a later explicit successful queue save', () => {
+    saveQueueState(fixture('old'), { immediate: true });
+    vi.mocked(prefsRemoveItem).mockImplementation(() => { throw new Error('Fictional removal denial'); });
+    clearPersistedQueue();
+    saveQueueState(fixture('fresh'), { immediate: true });
+    vi.mocked(prefsRemoveItem).mockImplementation((key) => { memory.delete(key); });
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('fresh');
+  });
+
+  it('retains an ordinary saved queue on a boot-time empty getter with no failed lifecycle state', () => {
+    saveQueueState(fixture('old'), { immediate: true });
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => ({ ...fixture('empty'), playQueue: [] }));
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('old');
+  });
+
+  it.each(['none', 'throw'] as const)('authoritative empty tombstone defeats repeated stale getters after %s removal', (removalMode) => {
+    saveQueueState(fixture('stored'), { immediate: true });
+    let current = fixture('stale');
+    vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    releaseLifecycle = initQueuePersistenceLifecycle(() => current);
+    fail = 'false';
+    flushQueueState();
+    current = { ...fixture('empty'), playQueue: [] };
+    fail = 'none';
+    if (removalMode === 'throw') {
+      vi.mocked(prefsRemoveItem).mockImplementation(() => { throw new Error('Fictional removal denial'); });
+    }
+    flushQueueState();
+    current = fixture('stale');
+    vi.mocked(prefsRemoveItem).mockImplementation((key) => { memory.delete(key); });
+    flushQueueState();
+    flushQueueState();
+    expect(loadQueueState()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+    current = fixture('fresh');
+    saveQueueState(current, { immediate: true });
+    flushQueueState();
+    expect(loadQueueState()?.currentTrackId).toBe('fresh');
   });
 });

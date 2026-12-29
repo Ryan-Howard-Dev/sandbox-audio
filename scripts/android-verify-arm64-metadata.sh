@@ -54,9 +54,13 @@ else
   signing_result=not_verified_expected_unsigned_parity
   fingerprints='No verified signing certificate (unsigned parity output is not installable)'
 fi
+# Measure the actual staged APK in bytes, not the compressed Actions archive size.
+apk_bytes=$(wc -c < "$apk" | tr -d '[:space:]')
+[[ "$apk_bytes" =~ ^[1-9][0-9]*$ ]] || fail "invalid APK byte count: $apk_bytes"
 mkdir -p "$(dirname "$report")"
 {
   printf 'APK=%s\npackage=%s\nversionCode=%s\nversionName=%s\nABI=arm64-v8a\n' "$apk" "$package" "$code" "$name"
+  printf 'APK_BYTES=%s\n' "$apk_bytes"
   printf 'SHA256=%s\nsigning=%s\napksigner_exit_code=%s\n%s\n' "$(sha256sum "$apk" | cut -d' ' -f1)" "$signing_result" "$cert_rc" "$fingerprints"
   printf 'apksigner output:\n%s\n' "$cert_output"
 } | tee "$report"

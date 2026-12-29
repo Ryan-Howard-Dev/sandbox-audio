@@ -6,6 +6,7 @@
 import type { MediaEnvelope } from './sandboxLayer1';
 import { fetchWithTimeout } from './fetchWithTimeout';
 import { isCatalogPreviewUrl } from './displaySanitize';
+import { getNetworkPlayPolicy } from './networkPlayPolicy';
 import {
   loadAggressiveCacheMaxMb,
   loadAggressiveOfflineCacheEnabled,
@@ -534,9 +535,10 @@ async function fetchAudioBlobWithProgress(
  * Verification is an upgrade on the normal path, so it must never stop a download that would
  * otherwise have worked.
  */
-async function fetchVerifiedArchiveBlob(url: string): Promise<Blob | null> {
+async function fetchVerifiedArchiveBlob(url: string, allowsRemote: () => boolean): Promise<Blob | null> {
   try {
     const { fetchVerifiedArchiveAudio } = await import('./torrentDownload');
+    if (!allowsRemote()) return null;
     const verified = await fetchVerifiedArchiveAudio(url);
     if (!verified) return null;
     return new Blob([verified.bytes as unknown as BlobPart]);
@@ -545,9 +547,11 @@ async function fetchVerifiedArchiveBlob(url: string): Promise<Blob | null> {
   }
 }
 
-async function fetchAudioBlob(url: string): Promise<Blob> {
-  const verified = await fetchVerifiedArchiveBlob(url);
+async function fetchAudioBlob(url: string, allowsRemote: () => boolean): Promise<Blob> {
+  if (!allowsRemote()) throw new Error('Remote cache admission expired');
+  const verified = await fetchVerifiedArchiveBlob(url, allowsRemote);
   if (verified) return verified;
+  if (!allowsRemote()) throw new Error('Remote cache admission expired');
   return fetchAudioBlobWithProgress(url);
 }
 
@@ -591,6 +595,7 @@ async function prefetchTrackIntoStreamCacheCore(
     onProgress?: PrefetchProgressCallback;
     candidates?: import('./sandboxLayer1').CandidateSource[];
     requireAggressiveFlag?: boolean;
+    requireUnmetered?: boolean;
   },
 ): Promise<AggressivePrefetchResult> {
   if (options?.requireAggressiveFlag && !loadAggressiveOfflineCacheEnabled()) {
@@ -608,11 +613,21 @@ async function prefetchTrackIntoStreamCacheCore(
   if (cached?.url?.trim()) {
     return { ok: true, envelope: cached, fromCache: true };
   }
+  // Re-evaluate admission after each async boundary, not just when queued.
+  const allowsRemote = (): boolean => {
+    const network = getNetworkPlayPolicy();
+    if (!loadStreamCacheEnabled() || network === 'offline') return false;
+    if (options?.requireAggressiveFlag) return loadAggressiveOfflineCacheEnabled();
+    if (options?.requireUnmetered) return network === 'unmetered';
+    return network === 'unmetered' || network === 'metered';
+  };
+  if (!allowsRemote()) return { ok: false, reason: 'disabled' };
 
   let resolved = env;
   const rawUrl = env.url?.trim() ?? '';
   if (!rawUrl || isCatalogPreviewUrl(rawUrl)) {
     const { executeTrack } = await import('./playbackPipeline');
+    if (!allowsRemote()) return { ok: false, reason: 'disabled' };
     resolved = await executeTrack(env, options?.candidates);
   }
 
@@ -627,7 +642,9 @@ async function prefetchTrackIntoStreamCacheCore(
   const maxBytes = aggressiveCacheMaxBytes();
 
   options?.onProgress?.(0, 'probe');
+  if (!allowsRemote()) return { ok: false, reason: 'disabled' };
   const contentLength = await probeRemoteContentLength(fullUrl);
+  if (!allowsRemote()) return { ok: false, reason: 'disabled' };
   if (contentLength != null && contentLength > maxBytes) {
     return { ok: false, reason: 'too_large' };
   }
@@ -682,8 +699,9 @@ export async function prefetchFullTrack(
 export async function silentPrefetchTrackIntoStreamCache(
   env: MediaEnvelope,
   candidates?: import('./sandboxLayer1').CandidateSource[],
+  options?: { requireUnmetered?: boolean },
 ): Promise<AggressivePrefetchResult> {
-  return prefetchTrackIntoStreamCacheCore(env, { candidates, requireAggressiveFlag: false });
+  return prefetchTrackIntoStreamCacheCore(env, { candidates, requireAggressiveFlag: false, requireUnmetered: options?.requireUnmetered });
 }
 
 /** Prefetch + progress toast; falls back to progressive URL on failure. */
@@ -743,6 +761,9 @@ export async function applyAggressivePrefetchIfEnabled(
 /** Background auto-cache after successful full-stream playback. */
 export function storeStreamCacheAfterPlay(env: MediaEnvelope): void {
   if (loadAggressiveOfflineCacheEnabled()) return;
+  // A conservative automatic aggressive setting must not fall through to an unknown-link re-fetch.
+  const network = getNetworkPlayPolicy();
+  if (network === 'offline' || network === 'unknown') return;
   if (!shouldCacheEnvelope(env)) return;
   const key = streamCacheKey(env);
   if (indexKeys.has(key)) return;
@@ -750,7 +771,14 @@ export function storeStreamCacheAfterPlay(env: MediaEnvelope): void {
   void (async () => {
     try {
       if (await readRow(key)) return;
-      const blob = await fetchAudioBlob(env.url);
+      const currentNetwork = getNetworkPlayPolicy();
+      if (currentNetwork === 'offline' || currentNetwork === 'unknown') return;
+      const allowsRemote = () => {
+        const state = getNetworkPlayPolicy();
+        return loadStreamCacheEnabled() && !loadAggressiveOfflineCacheEnabled() && (state === 'metered' || state === 'unmetered');
+      };
+      if (!allowsRemote()) return;
+      const blob = await fetchAudioBlob(env.url, allowsRemote);
       await putStreamCacheEntry({
         id: key,
         title: env.title,
@@ -780,13 +808,17 @@ export async function cacheEnvelopeForOffline(
   const key = streamCacheKey(env);
   if (indexKeys.has(key) || (await readRow(key))) return;
 
+  const allowsRemote = () => loadStreamCacheEnabled() && getNetworkPlayPolicy() !== 'offline';
+  if (!allowsRemote()) throw new Error('Stream cache unavailable while offline or disabled');
   const { executeTrack } = await import('./playbackPipeline');
+  if (!allowsRemote()) throw new Error('Stream cache unavailable while offline or disabled');
   const resolved = await executeTrack(env, candidates);
   if (!shouldCacheEnvelope(resolved)) {
     throw new Error('No full-length stream available to cache');
   }
 
-  const blob = await fetchAudioBlob(resolved.url);
+  if (!allowsRemote()) throw new Error('Stream cache unavailable while offline or disabled');
+  const blob = await fetchAudioBlob(resolved.url, allowsRemote);
   await putStreamCacheEntry({
     id: key,
     title: resolved.title,

@@ -4,7 +4,7 @@
 
 import type { CandidateSource, MediaEnvelope } from './sandboxLayer1';
 import { executeTrack, isFullStreamEnvelope } from './playbackPipeline';
-import { isCellularNetwork } from './networkPlayPolicy';
+import { getNetworkPlayPolicy } from './networkPlayPolicy';
 import { loadStreamCacheEnabled } from './sandboxSettings';
 import {
   findLockerEntryForTrack,
@@ -374,13 +374,14 @@ function collectUpcomingQueueIndices(
 
 /**
  * Silently prefetch upcoming queue tracks into IndexedDB stream cache while playback runs.
- * Cellular: next track only. Wi‑Fi: next two tracks.
+ * Metered: next track only. Confirmed unmetered: next two. Unknown/offline: no background download.
  */
 export function prefetchUpcomingIntoStreamCache(input: QueuePrefetchInput): void {
   if (!loadStreamCacheEnabled()) return;
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  const network = getNetworkPlayPolicy();
+  if (network === 'offline' || network === 'unknown') return;
 
-  const maxAhead = isCellularNetwork()
+  const maxAhead = network === 'metered'
     ? STREAM_CACHE_PREFETCH_AHEAD_CELLULAR
     : STREAM_CACHE_PREFETCH_AHEAD_WIFI;
   const { findCandidates } = input;

@@ -111,7 +111,10 @@ export function buildWeeklyGenrePlaylists(
     if (pool.length < minTracks) continue;
 
     const seed = hashString(`${weekStamp}:${shelf.key}`);
-    const shuffled = seededShuffle(pool, seed);
+    // Locker shelf order may change when metadata is edited or after a rebuild.
+    // Canonicalise the same member IDs before shuffling; do not mutate the shelf.
+    const canonical = pool.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const shuffled = seededShuffle(canonical, seed);
     const tracks = shuffled.slice(0, Math.min(maxTracks, shuffled.length));
     const artworkUrls: string[] = [];
     const covers: WeeklyGenreCover[] = [];

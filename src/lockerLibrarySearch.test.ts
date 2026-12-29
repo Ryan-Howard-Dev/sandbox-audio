@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AlbumCollection, AlbumEdition } from './collectionIntelligence';
 import type { LockerEntry } from './lockerStorage';
-import { sortCollectionsForLocker } from './lockerLibrarySearch';
+import { filterCollectionsByLibraryQuery, sortCollectionsForLocker } from './lockerLibrarySearch';
 
 function edition(key: string, dates: number[]): AlbumEdition {
   return {
@@ -66,5 +66,39 @@ describe('locker library added-date sorting', () => {
     expect(sortCollectionsForLocker([b], 'added', select)).toEqual([b]);
     expect(sortCollectionsForLocker([b, a], 'title', select)).toEqual([a, b]);
     expect(sortCollectionsForLocker([b, a], 'artist', select)).toEqual([a, b]);
+  });
+});
+
+describe('locker library collection filtering', () => {
+  it('checks only preferred edition and preserves matching rows and short query identity', () => {
+    const a = collection('Alpha', [1, 2]);
+    const b = collection('Beta', [1], [1]);
+    const c = collection('Gamma', [1]);
+    Object.assign(a.editions[0].tracks[0], { title: 'Needle', artist: 'Fixture Artist', albumArtist: 'Fixture Artist' });
+    Object.assign(b.editions[1].tracks[0], { title: 'Needle', artist: 'Fixture Artist', albumArtist: 'Fixture Artist' });
+    Object.assign(c.editions[0].tracks[0], { albumArtist: 'Needle' });
+    const input = [a, b, c];
+    const select = (x: AlbumCollection) => x.editions[0];
+    expect(filterCollectionsByLibraryQuery(input, ' NEEDLE ', select)).toEqual([a, c]);
+    expect(filterCollectionsByLibraryQuery(input, 'needle', x => x.editions[1])).toEqual([b]);
+    expect(filterCollectionsByLibraryQuery(input.slice(0, 1), 'alpha', () => { throw new Error('early match'); })[0]).toBe(a);
+    expect(filterCollectionsByLibraryQuery(input, ' n ', () => { throw new Error('short query'); })).toBe(input);
+    expect(input).toEqual([a, b, c]);
+  });
+  it('reads each queried album-artist tag at most once and stops on first match', () => {
+    const n = 300, size = 20;
+    let reads = 0, selects = 0;
+    const input = Array.from({ length: n }, (_, i) => {
+      const c = collection('group-' + i, Array.from({ length: size }, () => 1));
+      c.editions[0].tracks.forEach((track, j) => {
+        Object.assign(track, { title: j === 0 ? 'Needle' : 'Other', artist: 'Fixture Artist' });
+        Object.defineProperty(track, 'albumArtist', { get() { reads++; return 'Fixture Band'; } });
+      });
+      return c;
+    });
+    const result = filterCollectionsByLibraryQuery(input, 'needle', c => { selects++; return c.editions[0]; });
+    expect(result).toEqual(input);
+    expect(selects).toBe(n);
+    expect(reads).toBe(n);
   });
 });

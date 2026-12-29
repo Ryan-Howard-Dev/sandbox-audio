@@ -237,8 +237,23 @@ function readProfiles(): SandboxProfile[] {
   }
 }
 
+// A cold-start fallback is safe for display, but never an authority to overwrite stored rows.
+function readProfilesForMutation(): SandboxProfile[] {
+  const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
+  // Verify the existing active identity is readable before any profile mutation.
+  localStorage.getItem(ACTIVE_PROFILE_ID_KEY);
+  if (raw === null) return [];
+  const parsed = JSON.parse(raw) as SandboxProfile[];
+  if (!Array.isArray(parsed) || parsed.some((profile) =>
+    profile == null || typeof profile.id !== 'string' || typeof profile.displayName !== 'string'
+  )) throw new Error('Profile storage is unreadable; existing records were not changed');
+  return parsed;
+}
+
 function writeProfiles(profiles: SandboxProfile[]): void {
-  localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+  const value = JSON.stringify(profiles);
+  localStorage.setItem(PROFILES_STORAGE_KEY, value);
+  if (localStorage.getItem(PROFILES_STORAGE_KEY) !== value) throw new Error('Profile records were not saved');
 }
 
 function readActiveProfileId(): string | null {
@@ -256,6 +271,7 @@ function writeActiveProfileId(id: string | null): void {
   } else {
     localStorage.setItem(ACTIVE_PROFILE_ID_KEY, id);
   }
+  if (localStorage.getItem(ACTIVE_PROFILE_ID_KEY) !== id) throw new Error('Active profile was not saved');
 }
 
 function slugId(displayName: string): string {
@@ -289,25 +305,25 @@ export function useProfile(): UseProfileResult {
   });
 
   const persistProfiles = useCallback((next: SandboxProfile[]) => {
-    setProfiles(next);
     writeProfiles(next);
+    setProfiles(next);
   }, []);
 
   const activate = useCallback(
     (profile: SandboxProfile) => {
+      const current = readProfilesForMutation();
+      const persisted = current.find((p) => p.id === profile.id);
+      if (!persisted) throw new Error('Profile is no longer saved');
       const touched: SandboxProfile = {
-        ...profile,
+        ...persisted,
         lastActiveAt: Date.now(),
       };
-      const next = profiles.map((p) => (p.id === touched.id ? touched : p));
-      if (!next.some((p) => p.id === touched.id)) {
-        next.push(touched);
-      }
+      const next = current.map((p) => (p.id === touched.id ? touched : p));
       persistProfiles(next);
-      setActiveProfile(touched);
       writeActiveProfileId(touched.id);
+      setActiveProfile(touched);
     },
-    [profiles, persistProfiles],
+    [persistProfiles],
   );
 
   const enterAs = useCallback(
@@ -316,7 +332,8 @@ export function useProfile(): UseProfileResult {
       if (!name) {
         throw new Error('Profile name cannot be empty');
       }
-      const existing = profiles.find(
+      const current = readProfilesForMutation();
+      const existing = current.find(
         (p) => p.displayName.toLowerCase() === name.toLowerCase(),
       );
       if (existing) {
@@ -329,24 +346,24 @@ export function useProfile(): UseProfileResult {
         createdAt: Date.now(),
         lastActiveAt: Date.now(),
       };
-      const next = [...profiles, created];
+      const next = [...current, created];
       persistProfiles(next);
-      setActiveProfile(created);
       writeActiveProfileId(created.id);
+      setActiveProfile(created);
       return created;
     },
-    [profiles, persistProfiles, activate],
+    [persistProfiles, activate],
   );
 
   const selectProfile = useCallback(
     (profileId: string) => {
-      const found = profiles.find((p) => p.id === profileId);
+      const found = readProfilesForMutation().find((p) => p.id === profileId);
       if (!found) {
         throw new Error(`Profile not found: ${profileId}`);
       }
       activate(found);
     },
-    [profiles, activate],
+    [activate],
   );
 
   const signOut = useCallback(() => {
@@ -357,20 +374,20 @@ export function useProfile(): UseProfileResult {
 
   const removeProfile = useCallback(
     (profileId: string) => {
-      const next = profiles.filter((p) => p.id !== profileId);
+      const next = readProfilesForMutation().filter((p) => p.id !== profileId);
       persistProfiles(next);
       if (activeProfile?.id === profileId) {
         signOut();
       }
     },
-    [profiles, activeProfile, persistProfiles, signOut],
+    [activeProfile, persistProfiles, signOut],
   );
 
   const renameProfile = useCallback(
     (profileId: string, displayName: string) => {
       const name = displayName.trim();
       if (!name) return;
-      const next = profiles.map((p) =>
+      const next = readProfilesForMutation().map((p) =>
         p.id === profileId ? { ...p, displayName: name } : p,
       );
       persistProfiles(next);
@@ -378,7 +395,7 @@ export function useProfile(): UseProfileResult {
         setActiveProfile((prev) => (prev ? { ...prev, displayName: name } : null));
       }
     },
-    [profiles, activeProfile, persistProfiles],
+    [activeProfile, persistProfiles],
   );
 
   return {

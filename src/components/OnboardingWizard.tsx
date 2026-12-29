@@ -30,9 +30,11 @@ import {
   type CastBrowserChoice,
 } from '../castPlatform';
 import { applyOnboardingTasteSeeds } from '../tasteProfile';
+import type { SandboxProfile } from '../sandboxLayer1';
 import { getOnboardingStepIds, type OnboardingStepId } from '../onboardingSteps';
 import {
   loadSandboxServerMode,
+  loadOnboardingComplete,
   saveOnboardingComplete,
   saveOnboardingTasteSeeds,
   saveSandboxServerAutoStart,
@@ -59,7 +61,7 @@ function useTabletOnboardingLayout(): boolean {
 
 export interface OnboardingWizardProps {
   onComplete: () => void;
-  enterAs: (displayName: string) => void;
+  enterAs: (displayName: string) => SandboxProfile;
 }
 
 function defaultDisplayName(): string {
@@ -90,6 +92,7 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
   );
 
   const [stepIndex, setStepIndex] = useState(0);
+  const [finishError, setFinishError] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [artistsText, setArtistsText] = useState('');
@@ -99,6 +102,7 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
   const [lockerRootPath, setLockerRootPath] = useState(() => currentLockerRootPath());
   const [lockerBrowseBusy, setLockerBrowseBusy] = useState(false);
   const [castBrowser, setCastBrowser] = useState<CastBrowserChoice>(() => loadCastBrowserChoice());
+  const [castChoiceEdited, setCastChoiceEdited] = useState(false);
   const [playbackTestBusy, setPlaybackTestBusy] = useState(false);
   const [playbackTestMessage, setPlaybackTestMessage] = useState<string | null>(null);
   const [playbackTestOk, setPlaybackTestOk] = useState<boolean | null>(null);
@@ -149,31 +153,39 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
 
   const persistChoices = useCallback(
     (profileName?: string) => {
-      const tasteSeeds = buildTasteSeeds();
-      if (tasteSeeds.genres.length > 0 || tasteSeeds.artistsFreeText) {
-        saveOnboardingTasteSeeds(tasteSeeds);
-        applyOnboardingTasteSeeds(tasteSeeds);
-      }
-
-      const mode = loadSandboxServerMode();
-
-      if (mode === 'anchor') {
-        saveSandboxServerAutoStart(true);
-      }
-
-      if (lockerRootPath.trim()) persistLockerRootPath(lockerRootPath.trim());
-
-      const name = profileName?.trim() || displayName.trim() || defaultDisplayName();
+      setFinishError(false);
       try {
-        enterAs(name);
-      } catch {
-        /* profile may already exist */
-      }
+        const name = profileName?.trim() || displayName.trim() || defaultDisplayName();
+        const profile = enterAs(name);
 
-      saveOnboardingComplete(true);
+        const tasteSeeds = buildTasteSeeds();
+        if (tasteSeeds.genres.length > 0 || tasteSeeds.artistsFreeText || stepIds.includes('taste')) {
+          if (!saveOnboardingTasteSeeds(tasteSeeds) || !applyOnboardingTasteSeeds(tasteSeeds, profile.id)) {
+            throw new Error('Taste choices were not saved');
+          }
+        }
+
+        if (loadSandboxServerMode() === 'anchor' && !saveSandboxServerAutoStart(true)) {
+          throw new Error('Server autostart was not saved');
+        }
+
+        if (lockerRootPath.trim() && !persistLockerRootPath(lockerRootPath.trim())) {
+          throw new Error('Locker root was not saved');
+        }
+        if (castChoiceEdited && !saveCastBrowserChoice(castBrowser)) {
+          throw new Error('Cast browser was not saved');
+        }
+
+        saveOnboardingComplete(true);
+        // A failed preference write must not silently complete onboarding.
+        if (!loadOnboardingComplete()) throw new Error('Onboarding completion was not saved');
+      } catch {
+        setFinishError(true);
+        return;
+      }
       onComplete();
     },
-    [buildTasteSeeds, displayName, enterAs, lockerRootPath, onComplete],
+    [buildTasteSeeds, displayName, enterAs, lockerRootPath, onComplete, stepIds, castChoiceEdited, castBrowser],
   );
 
   const browseLockerFolder = async () => {
@@ -441,6 +453,7 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
                     onChange={(e) => {
                       const next = e.target.value as CastBrowserChoice;
                       setCastBrowser(next);
+                      setCastChoiceEdited(true);
                       saveCastBrowserChoice(next);
                     }}
                     className="mt-1 w-full onboarding-input normal-case tracking-normal text-[11px]"
@@ -504,6 +517,7 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
           )}
         </div>
 
+        {finishError && <p role="alert" className="onboarding-hint">{t('onboarding.finish.saveFailed')}</p>}
         <footer className="onboarding-footer">
           <div className="onboarding-footer-start">
             {!isFirst ? (

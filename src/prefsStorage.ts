@@ -106,6 +106,17 @@ export function prefsGetItem(key: string): string | null {
   }
 }
 
+/** Distinguish a genuinely absent preference from denied access before a read-modify-write. */
+export function prefsReadItemChecked(key: string): { ok: true; value: string | null } | { ok: false; value: null } {
+  try {
+    const primary = prefStore();
+    const value = primary.getItem(key);
+    return { ok: true, value: value ?? otherStore(primary).getItem(key) };
+  } catch {
+    return { ok: false, value: null };
+  }
+}
+
 /** Prefixes of non-essential cached data that can be evicted to recover from a full store. */
 const FIRST_RUN_EVICTABLE_CACHE_PREFIXES = [
   'sandbox_discovery_cache:',
