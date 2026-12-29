@@ -56,6 +56,10 @@ public class NativeExoPlaybackPlugin extends Plugin {
     private int lastPreferredWiredDeviceId = -1;
     private boolean wiredDacStabilityEnabled = false;
     private final Map<Integer, Float> queueIndexToGainLinear = new HashMap<>();
+    private final Map<Integer, String> queueIndexToGainToken = new HashMap<>();
+    private final ExoQueueEpochAdmission queueAdmission = new ExoQueueEpochAdmission();
+    private final ExoPlayRequestGeneration playRequests = new ExoPlayRequestGeneration();
+    @Nullable private String activePlayGainToken;
     private final ExoVolumeFader volumeFader;
     private final ExoPlaybackLoudness loudnessHelper = new ExoPlaybackLoudness();
     private final ExoSpeechClarity speechClarity = new ExoSpeechClarity();
@@ -786,6 +790,10 @@ public class NativeExoPlaybackPlugin extends Plugin {
         ret.put("crossfadeEnabled", crossfadeEnabled);
         ret.put("bitPerfectActive", false);
         ret.put("bitPerfectEligible", shouldBypassAppVolume());
+        String currentGainToken = queueIndexToGainToken.get(p.getCurrentMediaItemIndex());
+        if (currentGainToken != null) ret.put("replayGainToken", currentGainToken);
+        String committedQueueEpoch = queueAdmission.activeEpoch();
+        if (committedQueueEpoch != null) ret.put("queueEpoch", committedQueueEpoch);
         String url = currentMediaUri();
         if (url != null) ret.put("currentUrl", url);
         if (lastError != null) ret.put("error", lastError);
@@ -957,10 +965,28 @@ public class NativeExoPlaybackPlugin extends Plugin {
     @PluginMethod
     public void setReplayGainDb(PluginCall call) {
         Double replayGainDb = call.getDouble("replayGainDb");
+        Double resolvedReplayGainDb = call.getDouble("resolvedReplayGainDb");
+        String expectedEnvelopeId = call.getString("expectedEnvelopeId");
+        String expectedReplayGainToken = call.getString("expectedReplayGainToken");
         runOnMain(
             call,
             () -> {
-                replayGainLinear = effectiveLinearGain(replayGainDb);
+                if (resolvedReplayGainDb != null) {
+                    MediaItem current = player == null ? null : player.getCurrentMediaItem();
+                    int index = player == null ? -1 : player.getCurrentMediaItemIndex();
+                    if (!Double.isFinite(resolvedReplayGainDb) || index < 0 || current == null ||
+                        !ExoReplayGainUtil.isCurrentResolvedGainUpdate(current.mediaId, queueIndexToGainToken.get(index), expectedEnvelopeId, expectedReplayGainToken)) {
+                        JSObject ignored = new JSObject();
+                        ignored.put("ok", false);
+                        ignored.put("stale", true);
+                        call.resolve(ignored);
+                        return;
+                    }
+                    storeGainForIndex(index, replayGainDb, resolvedReplayGainDb, expectedReplayGainToken);
+                    replayGainLinear = gainForQueueIndex(index);
+                } else {
+                    replayGainLinear = effectiveLinearGain(replayGainDb);
+                }
                 applyCombinedVolume(player);
                 JSObject ret = new JSObject();
                 ret.put("ok", true);
@@ -1070,8 +1096,15 @@ public class NativeExoPlaybackPlugin extends Plugin {
         return ExoReplayGainUtil.linearGainFromNullableDb(replayGainDb);
     }
 
-    private void storeGainForIndex(int index, @Nullable Double replayGainDb) {
-        queueIndexToGainLinear.put(index, effectiveLinearGain(replayGainDb));
+    private float effectiveLinearGain(@Nullable Double replayGainDb, @Nullable Double resolvedReplayGainDb) {
+        if (shouldBypassAppVolume()) return 1f;
+        return ExoReplayGainUtil.linearGainFromNullableDb(replayGainDb, resolvedReplayGainDb);
+    }
+
+    private void storeGainForIndex(int index, @Nullable Double replayGainDb, @Nullable Double resolvedReplayGainDb, @Nullable String replayGainToken) {
+        queueIndexToGainLinear.put(index, effectiveLinearGain(replayGainDb, resolvedReplayGainDb));
+        if (replayGainToken == null || replayGainToken.isEmpty()) queueIndexToGainToken.remove(index);
+        else queueIndexToGainToken.put(index, replayGainToken);
     }
 
     private float gainForQueueIndex(int index) {
@@ -1212,16 +1245,16 @@ public class NativeExoPlaybackPlugin extends Plugin {
             return;
         }
 
+        final long requestGeneration = playRequests.reserve();
         Double replayGainDb = call.getDouble("replayGainDb");
-        replayGainLinear = effectiveLinearGain(replayGainDb);
+        Double resolvedReplayGainDb = call.getDouble("resolvedReplayGainDb");
+        String replayGainToken = call.getString("replayGainToken");
+        String queueEpoch = call.getString("queueEpoch");
 
         boolean autoPlay = call.getBoolean("autoPlay", true);
         boolean resetQueue = call.getBoolean("resetQueue", true);
         boolean crossfade = Boolean.TRUE.equals(call.getBoolean("crossfade", false));
         Boolean gapless = call.getBoolean("gaplessEnabled");
-        if (gapless != null) {
-            gaplessEnabled = gapless;
-        }
 
         final String trimmed = url.trim();
         final boolean useCrossfade = crossfade;
@@ -1229,35 +1262,39 @@ public class NativeExoPlaybackPlugin extends Plugin {
             playbackExecutor.execute(
                 () -> {
                     if (destroyed) return;
+                    if (!playRequests.isCurrent(requestGeneration)) { resolveSupersededPlay(call); return; }
                     YoutubeDlStreamResolver.FastWatchResolve fast =
                         YoutubeDlStreamResolver.resolveWatchUrlFast(getContext(), trimmed);
                     if (destroyed) return;
+                    if (!playRequests.isCurrent(requestGeneration)) { resolveSupersededPlay(call); return; }
                     if (fast != null) {
                         String playUri = fast.uri;
                         if (!playUri.startsWith("file:") && LocalStreamProxy.needsLocalProxy(playUri)) {
                             playUri = LocalStreamProxy.getInstance().proxyUrlFor(playUri);
                         }
                         if (!"cache".equals(fast.kind)) {
-                            cacheWatchInBackground(trimmed);
+                            cacheWatchInBackground(trimmed, requestGeneration);
                         }
                         android.util.Log.i(TAG, "watch fast start kind=" + fast.kind);
-                        runPlayUrlOnMain(call, playUri, autoPlay, resetQueue, useCrossfade, replayGainDb);
+                        runPlayUrlOnMain(call, playUri, autoPlay, resetQueue, useCrossfade, replayGainDb, resolvedReplayGainDb, replayGainToken, queueEpoch, requestGeneration, gapless);
                         return;
                     }
                     String local =
                         YoutubeDlStreamResolver.downloadAudioToCache(getContext(), trimmed);
                     if (destroyed) return;
+                    if (!playRequests.isCurrent(requestGeneration)) { resolveSupersededPlay(call); return; }
                     if (local != null) {
                         String fileUri = Uri.fromFile(new File(local)).toString();
                         android.util.Log.i(TAG, "watch url resolved to file cache");
-                        runPlayUrlOnMain(call, fileUri, autoPlay, resetQueue, useCrossfade, replayGainDb);
+                        runPlayUrlOnMain(call, fileUri, autoPlay, resetQueue, useCrossfade, replayGainDb, resolvedReplayGainDb, replayGainToken, queueEpoch, requestGeneration, gapless);
                         return;
                     }
                     runOnMain(
                         call,
-                        () ->
-                            call.reject(
-                                "YouTube offline playback requires yt-dlp download — no stream available"));
+                        () -> {
+                            if (!playRequests.isCurrent(requestGeneration)) resolveSupersededPlay(call);
+                            else call.reject("YouTube offline playback requires yt-dlp download — no stream available");
+                        });
                 });
             return;
         }
@@ -1266,14 +1303,25 @@ public class NativeExoPlaybackPlugin extends Plugin {
         if (LocalStreamProxy.needsLocalProxy(trimmed)) {
             playUri = LocalStreamProxy.getInstance().proxyUrlFor(trimmed);
         }
-        runPlayUrlOnMain(call, playUri, autoPlay, resetQueue, useCrossfade, replayGainDb);
+        runPlayUrlOnMain(call, playUri, autoPlay, resetQueue, useCrossfade, replayGainDb, resolvedReplayGainDb, replayGainToken, queueEpoch, requestGeneration, gapless);
+    }
+
+    /** Settle an overtaken callback without reporting a successful new native play. */
+    private void resolveSupersededPlay(PluginCall call) {
+        runOnMain(call, () -> {
+            JSObject ignored = new JSObject();
+            ignored.put("ok", false);
+            ignored.put("stale", true);
+            call.resolve(ignored);
+        });
     }
 
     /** Cache full audio in background while streaming — instant replay on skip-back. */
-    private void cacheWatchInBackground(String watchUrl) {
+    private void cacheWatchInBackground(String watchUrl, long requestGeneration) {
         playbackExecutor.execute(
             () -> {
                 try {
+                    if (!playRequests.isCurrent(requestGeneration) || destroyed) return;
                     YoutubeDlStreamResolver.downloadAudioToCache(getContext(), watchUrl);
                 } catch (Exception e) {
                     android.util.Log.w(TAG, "background cache failed: " + e.getMessage());
@@ -1287,7 +1335,12 @@ public class NativeExoPlaybackPlugin extends Plugin {
         boolean autoPlay,
         boolean resetQueue,
         boolean crossfade,
-        @Nullable Double replayGainDb
+        @Nullable Double replayGainDb,
+        @Nullable Double resolvedReplayGainDb,
+        @Nullable String replayGainToken,
+        @Nullable String queueEpoch,
+        long requestGeneration,
+        @Nullable Boolean gapless
     ) {
         if (getActivity() == null) {
             call.reject("activity unavailable");
@@ -1296,7 +1349,18 @@ public class NativeExoPlaybackPlugin extends Plugin {
         runOnMain(
             call,
             () -> {
+                boolean applied = playRequests.runIfCurrent(requestGeneration, () -> {
                 ExoPlayer p = ensurePlayer();
+                volumeFader.cancel();
+                if (gapless != null) gaplessEnabled = gapless;
+                final long queueTicket = queueAdmission.begin(queueEpoch, resetQueue);
+                mainHandler.postDelayed(
+                    () -> {
+                        if (queueAdmission.canCommit(queueTicket)) queueAdmission.abort(queueTicket);
+                    },
+                    Math.max(5000L, Math.min(30000L, crossfadeDurationMs / 2 + 2000L))
+                );
+                activePlayGainToken = replayGainToken;
                 lastError = null;
                 applyTrackMetadata(call);
 
@@ -1305,13 +1369,14 @@ public class NativeExoPlaybackPlugin extends Plugin {
                 // FGS sync only after prepare/play via syncForegroundMetadata — early
                 // requestRefresh raced with WebView stop/start and killed the process on OnePlus.
 
-                final float targetGain = effectiveLinearGain(replayGainDb);
+                final float targetGain = effectiveLinearGain(replayGainDb, resolvedReplayGainDb);
                 replayGainLinear = targetGain;
 
                 Runnable finishSwitch =
-                    () -> {
+                    () -> playRequests.runIfCurrent(requestGeneration, () -> {
+                        if (!queueAdmission.canCommit(queueTicket) || !ExoReplayGainUtil.isCurrentPlayRequest(activePlayGainToken, replayGainToken)) return;
                         if (!resetQueue && gaplessEnabled && p.getMediaItemCount() > 0) {
-                            int idx = indexOfUrl(p, trimmed);
+                            int idx = indexOfQueueItem(p, trimmed, lastEnvelopeId);
                             if (idx >= 0) {
                                 int currentIdx = p.getCurrentMediaItemIndex();
                                 if (idx != currentIdx) {
@@ -1322,7 +1387,7 @@ public class NativeExoPlaybackPlugin extends Plugin {
                                 if (p.getPlaybackState() == Player.STATE_IDLE) {
                                     p.prepare();
                                 }
-                                storeGainForIndex(idx, replayGainDb);
+                                storeGainForIndex(idx, replayGainDb, resolvedReplayGainDb, replayGainToken);
                                 lastMediaItemIndex = idx;
                                 applyCombinedVolume(p);
                                 pendingAutoPlay = autoPlay;
@@ -1343,6 +1408,7 @@ public class NativeExoPlaybackPlugin extends Plugin {
                                     lastArtworkUrl
                                 );
                                 syncForegroundMetadata(p, autoPlay);
+                                queueAdmission.commit(queueTicket);
                                 return;
                             }
                         }
@@ -1350,6 +1416,7 @@ public class NativeExoPlaybackPlugin extends Plugin {
                         if (resetQueue) {
                             p.clearMediaItems();
                             queueIndexToGainLinear.clear();
+                            queueIndexToGainToken.clear();
                             trackMetaByKey.clear();
                             urlToMetaKey.clear();
                             lastMediaItemIndex = -1;
@@ -1366,7 +1433,7 @@ public class NativeExoPlaybackPlugin extends Plugin {
                             newIndex = p.getMediaItemCount() - 1;
                             p.seekTo(newIndex, 0);
                         }
-                        storeGainForIndex(newIndex, replayGainDb);
+                        storeGainForIndex(newIndex, replayGainDb, resolvedReplayGainDb, replayGainToken);
                         lastMediaItemIndex = newIndex;
                         storeTrackMetaForUrl(
                             trimmed,
@@ -1387,7 +1454,8 @@ public class NativeExoPlaybackPlugin extends Plugin {
                             scheduleAutoPlayNudge(500);
                         }
                         syncForegroundMetadata(p, autoPlay);
-                    };
+                        queueAdmission.commit(queueTicket);
+                    });
 
                 boolean shouldCrossfade =
                     crossfade &&
@@ -1399,15 +1467,18 @@ public class NativeExoPlaybackPlugin extends Plugin {
                 if (shouldCrossfade && !shouldBypassAppVolume()) {
                     float currentVol = p.getVolume();
                     long half = Math.max(100L, crossfadeDurationMs / 2);
-                    volumeFader.fade(
+                    volumeFader.fadeGuarded(
                         p,
                         currentVol,
                         0f,
                         half,
-                        () -> {
+                        () -> playRequests.runIfCurrent(requestGeneration, () -> {
+                            if (!queueAdmission.canCommit(queueTicket) || !ExoReplayGainUtil.isCurrentPlayRequest(activePlayGainToken, replayGainToken)) return;
                             finishSwitch.run();
-                            volumeFader.fade(p, 0f, targetGain, half, null);
-                        }
+                            volumeFader.fadeGuarded(p, 0f, targetGain, half, null, playRequests, requestGeneration);
+                        }),
+                        playRequests,
+                        requestGeneration
                     );
                 } else {
                     finishSwitch.run();
@@ -1417,6 +1488,8 @@ public class NativeExoPlaybackPlugin extends Plugin {
                 ret.put("ok", true);
                 ret.put("crossfaded", shouldCrossfade);
                 call.resolve(ret);
+                });
+                if (!applied) resolveSupersededPlay(call);
             });
     }
 
@@ -1432,6 +1505,8 @@ public class NativeExoPlaybackPlugin extends Plugin {
         runOnMain(
             call,
             () -> {
+                String expectedQueueEpoch = call.getString("queueEpoch");
+                queueAdmission.submit(expectedQueueEpoch, () -> runOnMain(call, () -> {
                 String trimmed = trimmedRaw;
                 ExoPlayer p = ensurePlayer();
 
@@ -1439,7 +1514,8 @@ public class NativeExoPlaybackPlugin extends Plugin {
                     trimmed = LocalStreamProxy.getInstance().proxyUrlFor(trimmed);
                 }
 
-                if (indexOfUrl(p, trimmed) >= 0) {
+                String envelopeId = call.getString("envelopeId");
+                if (indexOfQueueItem(p, trimmed, envelopeId) >= 0) {
                     JSObject ret = new JSObject();
                     ret.put("ok", true);
                     ret.put("alreadyQueued", true);
@@ -1448,14 +1524,14 @@ public class NativeExoPlaybackPlugin extends Plugin {
                 }
 
                 Double replayGainDb = call.getDouble("replayGainDb");
+                Double resolvedReplayGainDb = call.getDouble("resolvedReplayGainDb");
                 String title = call.getString("title");
                 String artist = call.getString("artist");
                 String album = call.getString("album");
                 String artworkUrl = call.getString("artworkUrl");
-                String envelopeId = call.getString("envelopeId");
                 int newIndex = p.getMediaItemCount();
                 p.addMediaItem(mediaItemFor(trimmed, envelopeId));
-                storeGainForIndex(newIndex, replayGainDb);
+                storeGainForIndex(newIndex, replayGainDb, resolvedReplayGainDb, call.getString("replayGainToken"));
                 storeTrackMetaForUrl(trimmed, envelopeId, title, artist, album, artworkUrl);
                 if (p.getPlaybackState() == Player.STATE_IDLE) {
                     p.prepare();
@@ -1466,6 +1542,13 @@ public class NativeExoPlaybackPlugin extends Plugin {
                 ret.put("queueLength", p.getMediaItemCount());
                 ret.put("index", newIndex);
                 call.resolve(ret);
+                }), () -> {
+                    if (call.isReleased()) return;
+                    JSObject ignored = new JSObject();
+                    ignored.put("ok", false);
+                    ignored.put("stale", true);
+                    call.resolve(ignored);
+                });
             });
     }
 
@@ -1483,6 +1566,17 @@ public class NativeExoPlaybackPlugin extends Plugin {
             builder.setMediaId("env:" + envelopeId.trim());
         }
         return builder.build();
+    }
+
+    private int indexOfQueueItem(ExoPlayer p, String url, @Nullable String envelopeId) {
+        if (envelopeId == null || envelopeId.trim().isEmpty()) return indexOfUrl(p, url);
+        String expected = "env:" + envelopeId.trim();
+        for (int i = 0; i < p.getMediaItemCount(); i++) {
+            MediaItem item = p.getMediaItemAt(i);
+            if (item.localConfiguration != null && expected.equals(item.mediaId)
+                && url.equals(item.localConfiguration.uri.toString())) return i;
+        }
+        return -1;
     }
 
     private int indexOfUrl(ExoPlayer p, String url) {
@@ -1864,9 +1958,13 @@ public class NativeExoPlaybackPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
+        final long requestGeneration = playRequests.reserve();
         runOnMain(
             call,
             () -> {
+                boolean applied = playRequests.runIfCurrent(requestGeneration, () -> {
+                queueAdmission.invalidate();
+                activePlayGainToken = null;
                 if (player != null) {
                     volumeFader.cancel();
                     userPausedByUi = false;
@@ -1875,10 +1973,13 @@ public class NativeExoPlaybackPlugin extends Plugin {
                     player.stop();
                     player.clearMediaItems();
                     queueIndexToGainLinear.clear();
+                    queueIndexToGainToken.clear();
                     lastMediaItemIndex = -1;
                     nativePlaybackActiveCached = false;
                 }
                 call.resolve();
+                });
+                if (!applied) resolveSupersededPlay(call);
             });
     }
 
@@ -1903,11 +2004,13 @@ public class NativeExoPlaybackPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         instance = null;
+        playRequests.reserve();
         destroyed = true;
         stopScreenLockKeepalive();
         playbackExecutor.shutdownNow();
         mainHandler.post(
             () -> {
+                queueAdmission.invalidate();
                 volumeFader.cancel();
                 loudnessHelper.release();
                 speechClarity.release();

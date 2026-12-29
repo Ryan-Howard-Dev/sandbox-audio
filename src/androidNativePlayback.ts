@@ -4,6 +4,7 @@
 
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { NativeExoPlayback } from './nativePluginHandles';
+import { NativeQueueAdmission } from './nativeQueueAdmission';
 import {
   loadAndroidNativePlaybackEnabled,
   loadAndroidUsbBitPerfectEnabled,
@@ -51,6 +52,8 @@ export interface NativeExoPlaybackStatus {
   /** Verified active output, not preference or mixer capability. */
   bitPerfectActive?: boolean;
   bitPerfectEligible?: boolean;
+  replayGainToken?: string;
+  queueEpoch?: string;
   error?: string | null;
   /** Track metadata mirrored from last playUrl / MediaItem — survives WebView reload. */
   envelopeId?: string;
@@ -69,6 +72,10 @@ export interface NativeExoPlaybackPlugin {
     url: string;
     autoPlay?: boolean;
     replayGainDb?: number;
+    /** Effective gain already resolved (including genuine unity); takes precedence over legacy raw gain. */
+    resolvedReplayGainDb?: number;
+    replayGainToken?: string;
+    queueEpoch?: string;
     resetQueue?: boolean;
     gaplessEnabled?: boolean;
     crossfade?: boolean;
@@ -82,6 +89,10 @@ export interface NativeExoPlaybackPlugin {
   enqueueNext(options: {
     url: string;
     replayGainDb?: number;
+    /** Effective gain already resolved (including genuine unity); takes precedence over legacy raw gain. */
+    resolvedReplayGainDb?: number;
+    replayGainToken?: string;
+    queueEpoch?: string;
     /** Stable track id — native keys queue metadata off this, not the URL. */
     envelopeId?: string;
     title?: string;
@@ -95,7 +106,7 @@ export interface NativeExoPlaybackPlugin {
     durationMs?: number;
     gaplessDurationMs?: number;
   }): Promise<{ ok: boolean; crossfadeEnabled: boolean }>;
-  setReplayGainDb(options: { replayGainDb: number }): Promise<{ ok: boolean }>;
+  setReplayGainDb(options: { replayGainDb?: number; resolvedReplayGainDb?: number; expectedEnvelopeId?: string; expectedReplayGainToken?: string }): Promise<{ ok: boolean }>;
   setUserVolume(options: { volume: number }): Promise<{ ok: boolean }>;
   setPlaybackSpeed(options: { speed: number }): Promise<{ ok: boolean; speed?: number }>;
   setSpeechClarity(options: {
@@ -267,6 +278,14 @@ export async function nativeExoSetCrossfadeEnabled(enabled: boolean): Promise<vo
   }
 }
 
+export async function nativeExoSetResolvedReplayGainDb(resolvedReplayGainDb: number, expectedEnvelopeId: string, expectedReplayGainToken: string): Promise<boolean> {
+  if (!isAndroidNativePlaybackPlatform() || !Number.isFinite(resolvedReplayGainDb) || !expectedEnvelopeId.trim() || !expectedReplayGainToken.trim()) return false;
+  try {
+    const result = await NativeExoPlayback.setReplayGainDb({ resolvedReplayGainDb, expectedEnvelopeId, expectedReplayGainToken });
+    return result.ok === true;
+  } catch { return false; }
+}
+
 export async function nativeExoSetReplayGainDb(replayGainDb: number): Promise<void> {
   if (!isAndroidNativePlaybackPlatform()) return;
   try {
@@ -426,6 +445,7 @@ async function resolveNativeExoForegroundArtwork(
 }
 
 let jsInitiatedNav: { envelopeId?: string; atMs: number } = { atMs: 0 };
+const queueAdmission = new NativeQueueAdmission();
 
 /**
  * The track JS last asked native to play, and when.
@@ -445,6 +465,10 @@ export async function nativeExoPlayUrl(
   options?: {
     autoPlay?: boolean;
     replayGainDb?: number;
+    /** Effective gain already resolved (including genuine unity); takes precedence over legacy raw gain. */
+    resolvedReplayGainDb?: number;
+    replayGainToken?: string;
+    queueEpoch?: string;
     resetQueue?: boolean;
     gaplessEnabled?: boolean;
     crossfade?: boolean;
@@ -469,14 +493,21 @@ export async function nativeExoPlayUrl(
       ? appendSandboxClientQuery(proxied)
       : proxied;
   const autoPlay = options?.autoPlay !== false;
-  const artworkUrl = await resolveNativeExoForegroundArtwork(options?.artworkUrl);
-  // Stamped before the call, so the claim is already in place when native echoes the transition.
-  jsInitiatedNav = { envelopeId: options?.envelopeId?.trim() || undefined, atMs: Date.now() };
+  const epoch = options?.queueEpoch;
+  if (!epoch && options?.resetQueue !== false) queueAdmission.invalidate();
+  const ticket = epoch ? queueAdmission.begin(epoch) : null;
   try {
-    await NativeExoPlayback.playUrl({
+    const artworkUrl = await resolveNativeExoForegroundArtwork(options?.artworkUrl);
+    if (epoch && ticket != null && !queueAdmission.isCurrent(epoch, ticket)) return;
+    // Stamped before the call, so the claim is already in place when native echoes the transition.
+    jsInitiatedNav = { envelopeId: options?.envelopeId?.trim() || undefined, atMs: Date.now() };
+    const result = await NativeExoPlayback.playUrl({
       url: playUrl,
       autoPlay,
       replayGainDb: options?.replayGainDb,
+      resolvedReplayGainDb: options?.resolvedReplayGainDb,
+      replayGainToken: options?.replayGainToken,
+      queueEpoch: options?.queueEpoch,
       resetQueue: options?.resetQueue !== false,
       gaplessEnabled: options?.gaplessEnabled,
       crossfade: options?.crossfade,
@@ -487,20 +518,36 @@ export async function nativeExoPlayUrl(
       artworkUrl,
       durationSeconds: options?.durationSeconds,
     });
+    if (epoch && ticket != null) {
+      queueAdmission.acknowledged(epoch, ticket, result.ok === true);
+      if (!queueAdmission.isCurrent(epoch, ticket)) {
+        if (result.ok !== true) throw new Error('Native queue admission rejected');
+        return;
+      }
+    }
     if (autoPlay) {
       await waitForNativeExoPlaying(2500, options?.cancelled);
     }
   } catch (err) {
+    if (epoch && ticket != null) queueAdmission.acknowledged(epoch, ticket, false);
     throw err instanceof Error ? err : new Error(String(err));
   }
 }
 
 export async function nativeExoEnqueueNext(
   url: string,
-  options?: { replayGainDb?: number } & NativeExoPlayMetadata,
+  options?: { replayGainDb?: number; resolvedReplayGainDb?: number; replayGainToken?: string; queueEpoch?: string } & NativeExoPlayMetadata,
 ): Promise<void> {
+  await nativeExoEnqueueNextAccepted(url, options);
+}
+
+/** Internal acknowledgement-aware prebuffer path; the historical API above remains void. */
+export async function nativeExoEnqueueNextAccepted(
+  url: string,
+  options?: { replayGainDb?: number; resolvedReplayGainDb?: number; replayGainToken?: string; queueEpoch?: string } & NativeExoPlayMetadata,
+): Promise<boolean> {
   const trimmed = url?.trim() ?? '';
-  if (!trimmed || !isNativeExoPlayableUrl(trimmed)) return;
+  if (!trimmed || !isNativeExoPlayableUrl(trimmed)) return false;
   const proxied = wrapGoogleStreamForExo(trimmed);
   const playUrl =
     /^https?:\/\//i.test(proxied) && proxied.includes('/api/')
@@ -521,10 +568,22 @@ export async function nativeExoEnqueueNext(
       artworkUrl = undefined;
     }
   }
+  const epoch = options?.queueEpoch;
+  if (epoch && queueAdmission.canAdopt(epoch)) {
+    // Start the wait immediately; a new local play may register while status is in flight.
+    void Promise.resolve().then(() => NativeExoPlayback.getStatus()).then((status) => {
+      if (status.queueEpoch === epoch) queueAdmission.adoptCommitted(epoch);
+    }).catch(() => undefined);
+  }
+  const ticket = epoch ? await queueAdmission.wait(epoch) : null;
+  if (epoch && (ticket == null || !queueAdmission.isAdmitted(epoch, ticket))) return false;
   try {
-    await NativeExoPlayback.enqueueNext({
+    const result = await NativeExoPlayback.enqueueNext({
       url: playUrl,
       replayGainDb: options?.replayGainDb,
+      resolvedReplayGainDb: options?.resolvedReplayGainDb,
+      replayGainToken: options?.replayGainToken,
+      queueEpoch: options?.queueEpoch,
       // Without this the native side keys this track's metadata off the URL alone, and any
       // rewrite between enqueue and playback loses the match — the lock screen then keeps the
       // previous track's title and cover across an album boundary.
@@ -534,8 +593,9 @@ export async function nativeExoEnqueueNext(
       album: options?.album,
       artworkUrl,
     });
+    return result.ok === true && (!epoch || (ticket != null && queueAdmission.isAdmitted(epoch, ticket)));
   } catch {
-    /* optional preload */
+    return false;
   }
 }
 
@@ -592,6 +652,7 @@ export async function nativeExoRerouteToWired(options?: {
 }
 
 export async function nativeExoStop(): Promise<void> {
+  queueAdmission.invalidate();
   if (!isAndroidNativePlaybackPlatform()) return;
   try {
     await NativeExoPlayback.stop();

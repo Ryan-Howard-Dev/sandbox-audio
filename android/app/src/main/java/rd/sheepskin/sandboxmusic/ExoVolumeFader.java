@@ -28,6 +28,25 @@ final class ExoVolumeFader {
         long durationMs,
         @Nullable Runnable onDone
     ) {
+        fadeGuarded(player, from, to, durationMs, onDone, null, 0L);
+    }
+
+    /** Guard both fade start and every scheduled tick, including completion. */
+    void fadeGuarded(
+        @Nullable ExoPlayer player, float from, float to, long durationMs,
+        @Nullable Runnable onDone, @Nullable ExoPlayRequestGeneration requests,
+        long requestGeneration
+    ) {
+        Runnable start = () -> startFade(player, from, to, durationMs, onDone, requests, requestGeneration);
+        if (requests == null) start.run();
+        else requests.runIfCurrent(requestGeneration, start);
+    }
+
+    private void startFade(
+        @Nullable ExoPlayer player, float from, float to, long durationMs,
+        @Nullable Runnable onDone, @Nullable ExoPlayRequestGeneration requests,
+        long requestGeneration
+    ) {
         cancel();
         if (player == null) {
             if (onDone != null) onDone.run();
@@ -43,6 +62,7 @@ final class ExoVolumeFader {
             new Runnable() {
                 @Override
                 public void run() {
+                    Runnable step = () -> {
                     ExoPlayer p = player;
                     if (p == null) {
                         activeTick = null;
@@ -58,6 +78,11 @@ final class ExoVolumeFader {
                     } else {
                         activeTick = null;
                         if (onDone != null) onDone.run();
+                    }
+                    };
+                    if (requests == null) step.run();
+                    else if (!requests.runIfCurrent(requestGeneration, step) && activeTick == this) {
+                        activeTick = null;
                     }
                 }
             };

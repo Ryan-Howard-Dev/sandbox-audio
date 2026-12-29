@@ -24,9 +24,9 @@ import {
   nativeExoSeek,
   nativeExoUpdateTrackMetadata,
   nativeExoStop,
-  nativeExoEnqueueNext,
+  nativeExoEnqueueNextAccepted,
   nativeExoSetGaplessEnabled,
-  nativeExoSetReplayGainDb,
+  nativeExoSetResolvedReplayGainDb,
   nativeExoSetUserVolume,
   nativeExoSetPlaybackSpeed,
   nativeExoSetSpeechClarity,
@@ -68,6 +68,7 @@ import {
 import { PlaybackCrossfadeRouter } from './playbackCrossfade';
 import { updatePlaybackDiagnostics } from './playbackDiagnostics';
 import { computePlaybackGainDb, resolveEnvelopeReplayGainDb, resolveWebAudioPlaybackGainDb } from './replayGainPlayback';
+import { resolveNativePrebufferGainDb } from './nativeReplayGain';
 import {
   loadCrossfadeEnabled,
   loadGaplessEnabled,
@@ -610,6 +611,11 @@ export function useAudioFSM(): UseAudioFSMResult {
   const endedListenersRef = useRef(new Set<() => void>());
   const prebufferRef = useRef<HTMLAudioElement | null>(null);
   const nativeExoLastPrebufferRef = useRef<string | null>(null);
+  const nativeGainTokenRef = useRef('');
+  const nativeGainSequenceRef = useRef(0);
+  const nativeEnqueueEpochRef = useRef(0);
+  const nativeQueueEpochRef = useRef('');
+  const nativeQueueSequenceRef = useRef(0);
   const sessionReplayGainDbRef = useRef(0);
   const nativeAudiophileRef = useRef(false);
   /** Optimistic ON on Android so first tap does not fall through to broken WebView blob playback. */
@@ -906,6 +912,7 @@ export function useAudioFSM(): UseAudioFSMResult {
   }, [bindAudioElement]);
 
   const resetNativeExoEnqueueChain = useCallback(() => {
+    nativeEnqueueEpochRef.current++;
     nativeExoEnqueueChainRef.current = Promise.resolve();
     nativeExoLastPrebufferRef.current = null;
   }, []);
@@ -927,13 +934,16 @@ export function useAudioFSM(): UseAudioFSMResult {
     const exoTransition = resolveNativeExoTransitionPrefs();
     const useNativeExoQueue = nativeExoRef.current;
     if (useNativeExoQueue) {
-      if (nativeExoLastPrebufferRef.current === url) return;
-      nativeExoLastPrebufferRef.current = url;
+      const prebufferKey = JSON.stringify([url, meta?.envelopeId ?? '']);
+      if (nativeExoLastPrebufferRef.current === prebufferKey) return;
+      nativeExoLastPrebufferRef.current = prebufferKey;
+      const enqueueEpoch = nativeEnqueueEpochRef.current;
       if (exoTransition.gapless) {
         void nativeExoSetGaplessEnabled(true);
       }
       nativeExoEnqueueChainRef.current = nativeExoEnqueueChainRef.current
         .then(async () => {
+          if (enqueueEpoch !== nativeEnqueueEpochRef.current) return;
           const envelope: MediaEnvelope = {
             envelopeId: meta?.envelopeId ?? '',
             title: meta?.title ?? '',
@@ -946,15 +956,24 @@ export function useAudioFSM(): UseAudioFSMResult {
             sourceId: meta?.envelopeId,
             artworkUrl: meta?.artworkUrl,
           };
+          const gainPromise = resolveNativePrebufferGainDb(envelope);
           const exoUrl = (await resolveNativeExoStreamUrlAsync(envelope)) ?? url;
+          const resolvedReplayGainDb = await gainPromise;
+          if (enqueueEpoch !== nativeEnqueueEpochRef.current) return;
+          const existingEpoch = nativeQueueEpochRef.current || (await nativeExoPlaybackStatus()).queueEpoch || '';
+          if (enqueueEpoch !== nativeEnqueueEpochRef.current) return;
+          if (!existingEpoch) return; // The native queue has not established a tagged epoch yet.
+          nativeQueueEpochRef.current = existingEpoch;
           if (
             exoUrl &&
             (/^https?:\/\//i.test(exoUrl) ||
               /^content:\/\//i.test(exoUrl) ||
               /^file:\/\//i.test(exoUrl))
           ) {
-            await nativeExoEnqueueNext(exoUrl, {
-              replayGainDb: undefined,
+            const admitted = await nativeExoEnqueueNextAccepted(exoUrl, {
+              resolvedReplayGainDb,
+              replayGainToken: String(Date.now()) + ':q:' + String(++nativeQueueSequenceRef.current),
+              queueEpoch: existingEpoch,
               title: meta?.title,
               artist: meta?.artist,
               album: meta?.album,
@@ -962,6 +981,9 @@ export function useAudioFSM(): UseAudioFSMResult {
               envelopeId: meta?.envelopeId,
               durationSeconds: meta?.durationSeconds,
             });
+            if (!admitted && enqueueEpoch === nativeEnqueueEpochRef.current && nativeExoLastPrebufferRef.current === prebufferKey) {
+              nativeExoLastPrebufferRef.current = null;
+            }
           }
         })
         .catch(() => undefined);
@@ -1017,6 +1039,7 @@ export function useAudioFSM(): UseAudioFSMResult {
         return;
       }
 
+      if (envelopeRef.current?.envelopeId !== next.envelopeId) nativeGainTokenRef.current = '';
       const shouldAutoPlay = options?.autoPlay !== false;
       syncPodcastPlaybackChain(next.envelopeId);
       const playableUrl = next.url?.trim() ?? '';
@@ -1100,10 +1123,26 @@ export function useAudioFSM(): UseAudioFSMResult {
           initialReplayGainRaw != null
             ? computePlaybackGainDb(initialReplayGainRaw)
             : undefined;
-        sessionReplayGainDbRef.current = initialReplayGainRaw;
+        const gainLoadSequence = ++nativeGainSequenceRef.current;
+        let resolvedGain: number | undefined;
+        const gainPromise = resolveWebAudioPlaybackGainDb(next).then((gain) => {
+          resolvedGain = gain;
+          return gain;
+        });
+        sessionReplayGainDbRef.current = initialReplayGainRaw ?? 0;
         updatePlaybackDiagnostics({ envelopeId: next.envelopeId });
         setNativeExoActive(true);
 
+        const refreshResumedNativeGain = () => {
+          void gainPromise.then(async (gainDb) => {
+            if (isStalePlayLoad(next, options) || nativeGainSequenceRef.current !== gainLoadSequence) return;
+            const status = await nativeExoPlaybackStatus();
+            if (isStalePlayLoad(next, options) || nativeGainSequenceRef.current !== gainLoadSequence || status.envelopeId !== next.envelopeId || !status.replayGainToken) return;
+            const applied = await nativeExoSetResolvedReplayGainDb(gainDb, next.envelopeId, status.replayGainToken);
+            if (!applied || isStalePlayLoad(next, options) || nativeGainSequenceRef.current !== gainLoadSequence) return;
+            sessionReplayGainDbRef.current = gainDb;
+          });
+        };
         const priorEnvelopeId = envelopeRef.current?.envelopeId;
         const sameTrack = priorEnvelopeId === next.envelopeId;
         const useNativeCrossfade = resolveNativeExoTransitionPrefs().crossfade;
@@ -1111,6 +1150,7 @@ export function useAudioFSM(): UseAudioFSMResult {
           const resumed = await tryResumeNativeExoSameTrackRef.current();
           if (isStalePlayLoad(next, options)) return;
           if (resumed) {
+            refreshResumedNativeGain();
             if (options?.autoPlay === false) {
               await nativeExoPause();
               setState('Ready');
@@ -1183,6 +1223,7 @@ export function useAudioFSM(): UseAudioFSMResult {
               const status = await nativeExoPlaybackStatus();
               if (isStalePlayLoad(next, options)) return;
               if (status.currentUrl === exoUrl && sameTrack) {
+                refreshResumedNativeGain();
                 if (shouldAutoPlay) {
                   if (status.state !== 'playing') {
                     await nativeExoResume();
@@ -1221,9 +1262,15 @@ export function useAudioFSM(): UseAudioFSMResult {
             if (!keepGaplessQueue) {
               resetNativeExoEnqueueChain();
             }
+            const gainToken = String(Date.now()) + ':' + String(gainLoadSequence);
+            nativeGainTokenRef.current = gainToken;
+            if (!keepGaplessQueue || !nativeQueueEpochRef.current) nativeQueueEpochRef.current = String(Date.now()) + ':epoch:' + String(++nativeQueueSequenceRef.current);
+            const sentResolvedGain = resolvedGain ?? initialReplayGain ?? computePlaybackGainDb(0);
             await nativeExoPlayUrl(exoUrl, {
               autoPlay: shouldAutoPlay,
-              replayGainDb: initialReplayGain,
+              resolvedReplayGainDb: sentResolvedGain,
+              replayGainToken: gainToken,
+              queueEpoch: nativeQueueEpochRef.current,
               resetQueue: !keepGaplessQueue,
               gaplessEnabled: gaplessOn,
               crossfade:
@@ -1241,15 +1288,14 @@ export function useAudioFSM(): UseAudioFSMResult {
                 userPausedRef.current ||
                 systemPauseRef.current,
             });
-            if (initialReplayGainRaw == null) {
-              void resolveEnvelopeReplayGainDb(next).then((replayGainDb) => {
-                if (isStalePlayLoad(next, options)) return;
-                sessionReplayGainDbRef.current = replayGainDb;
-                const gainDb = computePlaybackGainDb(replayGainDb);
-                updatePlaybackDiagnostics({ envelopeId: next.envelopeId, replayGainDb: gainDb });
-                void nativeExoSetReplayGainDb(gainDb);
-              });
-            }
+            void gainPromise.then(async (gainDb) => {
+              if (isStalePlayLoad(next, options) || nativeGainTokenRef.current !== gainToken || nativeGainSequenceRef.current !== gainLoadSequence) return;
+              if (gainDb === sentResolvedGain) return;
+              const applied = await nativeExoSetResolvedReplayGainDb(gainDb, next.envelopeId, gainToken);
+              if (!applied || isStalePlayLoad(next, options) || nativeGainTokenRef.current !== gainToken || nativeGainSequenceRef.current !== gainLoadSequence) return;
+              sessionReplayGainDbRef.current = gainDb;
+              updatePlaybackDiagnostics({ envelopeId: next.envelopeId, replayGainDb: gainDb });
+            });
             if (isStalePlayLoad(next, options)) return;
             if (shouldAutoPlay) {
               const stuckAutoPlayCancelled = () =>
@@ -2297,6 +2343,9 @@ export function useAudioFSM(): UseAudioFSMResult {
     }
 
     if (nativeExoRef.current) {
+      nativeGainTokenRef.current = '';
+      nativeQueueEpochRef.current = '';
+      nativeGainSequenceRef.current++;
       resetNativeExoEnqueueChain();
       void nativeExoStop();
       nativeExoLastPosRef.current = 0;
