@@ -4510,7 +4510,11 @@ export default function SandboxShell() {
         if (seeded) {
           logLockerQueueInstrumentation('tap', sourceId, seeded.index, seeded.envs);
           const target = seeded.envs[seeded.index]!;
+          // Reserve the tap order before async local resolution. A later tap or stop wins.
+          bumpPlayGeneration();
+          const lockerRequestGeneration = currentPlayGeneration();
           const locker = await ensureLockerPlayable(target);
+          if (!isPlayIntentCurrent(lockerRequestGeneration)) return false;
           if (locker.kind !== 'playable' || !locker.envelope.url?.trim()) {
             return false;
           }
@@ -5288,6 +5292,9 @@ export default function SandboxShell() {
       },
       playLockerTrack: async (artistName, trackTitle, albumTitle) => {
         setHomeAwaitingUserResume(false);
+        // Preserve order at invocation, not when the asynchronous Locker lookup finishes.
+        bumpPlayGeneration();
+        const lockerRequestGeneration = currentPlayGeneration();
         const snapshot = getLockerEntriesSnapshot() ?? [];
         let entry =
           (albumTitle?.trim()
@@ -5300,6 +5307,7 @@ export default function SandboxShell() {
             albumTitle,
             snapshot,
           );
+          if (!isPlayIntentCurrent(lockerRequestGeneration)) return false;
         }
         if (!entry) {
           entry =
@@ -5323,10 +5331,10 @@ export default function SandboxShell() {
         };
         const locker = await ensureLockerPlayable(seed);
         try {
-          const playableGate = locker.kind === 'playable' && Boolean(locker.envelope.url?.trim());
+          const playableGate = isPlayIntentCurrent(lockerRequestGeneration) && locker.kind === 'playable' && Boolean(locker.envelope.url?.trim());
           const detail = formatE2eLockerPlayDecision({
             enabled: isE2eBridgeEnabled(), env: seed, phase: 'handler-gate',
-            result: playableGate, currentGeneration: currentPlayGeneration(),
+            result: playableGate, generation: lockerRequestGeneration, currentGeneration: currentPlayGeneration(),
             sameActive: audioEnvelopeRef.current?.envelopeId === seed.envelopeId,
             uiPlaying: audioStateRef.current === 'Playing',
           });
@@ -5335,6 +5343,7 @@ export default function SandboxShell() {
           /* Diagnostic must never change playback decisions. */
         }
 
+        if (!isPlayIntentCurrent(lockerRequestGeneration)) return false;
         if (locker.kind !== 'playable' || !locker.envelope.url?.trim()) {
           await attemptDeadLockerReacquire(trackTitle, artistName, albumTitle);
           return false;
