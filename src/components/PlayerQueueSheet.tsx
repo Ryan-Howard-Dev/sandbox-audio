@@ -17,6 +17,7 @@ import { resolveQueueSourceName } from '../queueSourceName';
 import { formatTime } from '../stations/theme';
 import { useTranslation } from '../i18n';
 import MixRadioChips from './MixRadioChips';
+import { useQueueSheetSwipe } from '../mobile/useQueueSheetSwipe';
 
 export interface PlayerQueueSheetProps {
   open: boolean;
@@ -113,6 +114,13 @@ export default function PlayerQueueSheet({
   const { t } = useTranslation();
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const queueCloseSwipe = useQueueSheetSwipe({
+    direction: 'down',
+    enabled: open,
+    onTrigger: onClose,
+    onTap: onClose,
+  });
+  const { onClick: closeQueueTap, ...queueClosePan } = queueCloseSwipe;
 
   const rows = useMemo(
     () => buildPlayerQueueRows(playQueue, queueIndex, activeEnvelope),
@@ -141,19 +149,27 @@ export default function PlayerQueueSheet({
         the drawer took play/pause away with it.
       */}
       <div className="player-queue-bar">
-        <span
-          className="player-queue-bar-art shrink-0"
-          style={{
-            background: barArt
-              ? `url(${barArt}) center/cover no-repeat, ${seedGradient(title || 'Sandbox')}`
-              : seedGradient(title || 'Sandbox'),
-          }}
-          aria-hidden
-        />
-        <span className="player-queue-bar-text min-w-0 flex-1">
-          <span className="player-queue-bar-title truncate">{title}</span>
-          <span className="player-queue-bar-artist truncate">{artist}</span>
-        </span>
+        {/* Only the existing non-scrolling art/title region and close button own the dismissal swipe. */}
+        <div
+          className="flex min-w-0 flex-1 items-center gap-[.35rem]"
+          style={{ touchAction: 'none', userSelect: 'none' }}
+          data-testid="player-queue-drag-handle"
+          {...queueClosePan}
+        >
+          <span
+            className="player-queue-bar-art shrink-0"
+            style={{
+              background: barArt
+                ? `url(${barArt}) center/cover no-repeat, ${seedGradient(title || 'Sandbox')}`
+                : seedGradient(title || 'Sandbox'),
+            }}
+            aria-hidden
+          />
+          <span className="player-queue-bar-text min-w-0 flex-1">
+            <span className="player-queue-bar-title truncate">{title}</span>
+            <span className="player-queue-bar-artist truncate">{artist}</span>
+          </span>
+        </div>
         <button
           type="button"
           className="player-queue-bar-btn touch-manipulation"
@@ -185,7 +201,9 @@ export default function PlayerQueueSheet({
         <button
           type="button"
           className="player-queue-bar-btn touch-manipulation"
-          onClick={onClose}
+          {...queueClosePan}
+          onClick={closeQueueTap}
+          style={{ touchAction: 'none' }}
           aria-label={t('player.queueSheet.close')}
         >
           <ChevronDown className="w-4 h-4" strokeWidth={2} />

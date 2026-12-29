@@ -39,6 +39,7 @@ import {
 import HomeHeroPlayer from './HomeHeroPlayer';
 import MixRadioChips from './MixRadioChips';
 import PlayerQueueSheet from './PlayerQueueSheet';
+import { useQueueSheetSwipe } from '../mobile/useQueueSheetSwipe';
 import StemSlidersPanel from './StemSlidersPanel';
 import MobileHomeVinylSettingsSheet from '../mobile/MobileHomeVinylSettingsSheet';
 import PodcastPlayerControls from './podcasts/PodcastPlayerControls';
@@ -216,6 +217,12 @@ export default function MobileNowPlayingView({
    * control that does nothing — the failure this replaces was a button that opened an empty view.
    */
   const canShowQueueSheet = !isPodcast && !!queueSheet && queueSheet.playQueue.length > 0;
+  const queueOpenSwipe = useQueueSheetSwipe({
+    direction: 'up',
+    enabled: open && canShowQueueSheet && !queueSheetOpen,
+    onTrigger: () => setQueueSheetOpen(true),
+    onTap: canShowQueueSheet ? () => setQueueSheetOpen(true) : onOpenQueue,
+  });
   const [heroDisplay, setHeroDisplay] = useState(loadHeroDisplayMode);
   const displayArt = resolvePlaybackCoverArt(albumArt, envelope);
   const gradientSeed = title?.trim() || album?.trim() || 'Sandbox';
@@ -423,7 +430,7 @@ export default function MobileNowPlayingView({
           onTouchStart={onSheetDragStart}
           onTouchMove={onSheetDragMove}
           onTouchEnd={onSheetDragEnd}
-          onTouchCancel={onSheetDragEnd}
+          onTouchCancel={resetSheetTransform}
         >
           <div className="mobile-np-drag-handle" aria-hidden>
             <span />
@@ -578,8 +585,10 @@ export default function MobileNowPlayingView({
               <button
                 type="button"
                 className="mobile-np-icon-btn touch-manipulation"
-                onClick={canShowQueueSheet ? () => setQueueSheetOpen(true) : onOpenQueue}
+                {...queueOpenSwipe}
+                style={canShowQueueSheet ? { touchAction: 'none' } : undefined}
                 aria-label={t('player.queue')}
+                data-testid="mobile-up-next-affordance"
               >
                 <ListMusic className="w-5 h-5" strokeWidth={2} />
               </button>
