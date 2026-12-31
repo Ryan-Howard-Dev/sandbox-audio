@@ -28,9 +28,10 @@ Description: |-
   and extended search paths. Air-Gap Mode blocks outbound client requests when
   enabled in Settings.
 
-  Android builds include Google Cast (Play services) for LAN casting to TVs and
-  receivers. Cast and catalog features require network access; locker playback
-  does not.
+  The standard Android debug build includes Google Cast (Play services) for LAN
+  casting to TVs and receivers. The unsigned F-Droid parity build excludes Cast
+  SDK and sender components; it is not a published release. Catalog and optional
+  backend features require network access; locker playback does not.
 
   Application ID: rd.sheepskin.sandboxmusic
 
