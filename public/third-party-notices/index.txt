@@ -74,3 +74,74 @@ Symphonia 0.5.5 — native desktop audio decoder dependency family:
 
 Other dependencies, native libraries, software/creative assets and full
 release rights remain subject to separate verification.
+
+Android native Capacitor attribution (exact locked npm packages; CI #175
+ARM64 debug and unsigned F-Droid parity APK membership):
+  @capacitor/android 8.4.0 - MIT - shared exact unmodified notice:
+    capacitor-core-8.4.0-MIT.txt
+  @capacitor/app 8.1.0 - MIT - shared exact unmodified notice:
+    capacitor-local-notifications-8.2.0-MIT.txt
+Both shared notice texts are byte-identical to the respective full publisher
+LICENSE file. The Android native classes and shared notice bytes were observed
+in the inspected APKs. This is Android-specific attribution, not evidence of
+native Capacitor Android class shipment on Windows or other targets. MSI CAB
+notice text was CRLF-equivalent; installed file mapping remains unverified.
+All other target/ABI, signed release and complete dependency coverage remain
+subject to separate verification.
+
+Linux AppImage native libsoup3 (CI #175/#176 evidence)
+  Ubuntu libsoup-3.0-0:amd64, version 3.0.7-0ubuntu1; source libsoup3.
+  Exact Ubuntu package copyright: libsoup3-3.0.7-0ubuntu1-UBUNTU-COPYRIGHT.txt
+  Original upstream LGPL version 2: libsoup3-3.0.7-UPSTREAM-COPYING.txt
+  Full referenced GNU LGPL version 2.1: libsoup3-3.0.7-LGPL-2.1.txt
+  Source/observed-binary evidence and unresolved obligations:
+    libsoup3-3.0.7-0ubuntu1-SOURCE-STATUS.txt
+  Actual emitted Linux AppImage member matches official Ubuntu package SONAME,
+  raw GNU build ID and executable text, with transformed dynamic metadata.
+  Exact copyright and COPYING were absent from both historical AppImages.
+  This supplement is proposed and has not yet been verified in an emitted
+  package. Other platform binary membership and complete compliance remain
+  unverified.
+
+Linux AppImage native WebKitGTK/JavaScriptCoreGTK and GStreamer base (CI #175/#176)
+  WebKitGTK and JavaScriptCoreGTK 2.50.4-0ubuntu0.22.04.1 (shared exact Ubuntu copyright):
+    webkit2gtk-2.50.4-0ubuntu0.22.04.1-UBUNTU-COPYRIGHT.txt
+  GStreamer base 1.20.1-1ubuntu0.11 exact Ubuntu copyright:
+    gst-plugins-base1.0-1.20.1-1ubuntu0.11-UBUNTU-COPYRIGHT.txt
+  GStreamer original source COPYING: gst-plugins-base1.0-1.20.1-UPSTREAM-COPYING.txt
+  Observed binary/source identity and outstanding obligations: linux-native-webkit-gstreamer-SOURCE-STATUS.txt
+  Three official package identities, twelve actual emitted ELF paths matched
+  by SONAME, raw Build-ID and executable text. Observed packaging metadata
+  and WebKit path relocations are documented; full native source/notice
+  completeness remains unresolved. Proposed new notices not yet verified
+  in actual emitted packages. No other target binary membership asserted.
+
+Linux AppImage GTK3, Pango and GStreamer GL (CI #175/#176)
+  GTK3 3.24.33-1ubuntu2.2 exact previously absent Ubuntu copyright: gtk3-3.24.33-1ubuntu2.2-UBUNTU-COPYRIGHT.txt
+  Pango/PangoCairo/PangoFT2 1.50.6+ds-2ubuntu1.1 exact Ubuntu copyright
+  already observed in both historical AppImages. No duplicate added.
+  GStreamer GL 1.20.1-1ubuntu0.11 uses the identical copyright and source
+  notice previously proposed for GStreamer base, not a duplicate.
+  Detailed actual binary/member and source-package evidence: linux-native-gtk-pango-gstreamer-gl-SOURCE-STATUS.txt
+  All 30 emitted ELF paths (24 distinct identities) match the official
+  Ubuntu package SONAME, raw Build-ID and executable text; container dynamic
+  metadata differs. Proposed GTK notice not yet verified in actual emitted
+  package. Full source and applicable notice obligations remain unresolved.
+
+Linux AppImage native ATK/AT-SPI, librsvg and systemd/udev (CI #175/#176)
+  ATK 2.36.0-3build1 exact Ubuntu copyright:
+    atk1.0-2.36.0-3build1-UBUNTU-COPYRIGHT.txt
+  ATK bridge 2.38.0-3 exact Ubuntu copyright:
+    at-spi2-atk-2.38.0-3-UBUNTU-COPYRIGHT.txt
+  AT-SPI core 2.44.0-3 exact Ubuntu copyright:
+    at-spi2-core-2.44.0-3-UBUNTU-COPYRIGHT.txt
+  systemd/udev 249.11-0ubuntu3.23 shared exact Ubuntu copyright:
+    systemd-249.11-0ubuntu3.23-UBUNTU-COPYRIGHT.txt
+  librsvg2-2/librsvg2-common 2.52.5+dfsg-3ubuntu0.2 exact copyright
+  already present in both historical AppImages; no duplicate added.
+  Detailed actual binary/source evidence and outstanding obligations: linux-native-atk-rsvg-systemd-SOURCE-STATUS.txt
+  Seven distinct identities across nine actual ELF paths match official
+  Ubuntu archives by SONAME, raw Build-ID and executable text; original
+  dynamic metadata differs. New notices are proposed and not yet verified
+  in an actual emitted package. Complete source and notice obligations
+  remain unresolved.

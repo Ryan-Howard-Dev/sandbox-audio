@@ -1,0 +1,224 @@
+Sandbox Audio Linux AppImage - ATK/AT-SPI, librsvg, systemd/udev (partial evidence)
+Actual CI #175/#176 AppImage native members; no Windows/web/Android binary membership asserted.
+
+Ubuntu package: libatk1.0-0:amd64 2.36.0-3build1
+Source package: atk1.0 2.36.0-3build1
+Official binary archive URL: https://archive.ubuntu.com/ubuntu/pool/main/a/atk1.0/libatk1.0-0_2.36.0-3build1_amd64.deb
+Official binary SHA256: 598b522b64a20c9a3ea44fa816b539976c39d41bf2bccd104fed49954638f0f9
+Source .dsc SHA256: 8ccdb950635739c256f7f986845a44fb839a70120fbc5f267d9ea785b348b73a
+Source .dsc checksum records:
+  fb76247e369402be23f1f5c65d38a9639c1164d934e40f6a9cf3c9e96b652788 299100 atk1.0_2.36.0.orig.tar.xz
+   2122335c9ac1e98a959766838fbb4b0dfefdcda8b89ddb6a34286655e33ac646 12228 atk1.0_2.36.0-3build1.debian.tar.xz
+Verified Debian packaging archive SHA256: 2122335c9ac1e98a959766838fbb4b0dfefdcda8b89ddb6a34286655e33ac646
+Exact official package/source copyright SHA256: 4ef60081ff6152f4c638c196a79bfe7510b4ef9f1056ff72e8a4e1a9301b2b39
+Actual historical exact copyright paths:
+  CI #175: none
+  CI #176: none
+  Exact previously absent copyright proposed: atk1.0-2.36.0-3build1-UBUNTU-COPYRIGHT.txt
+Related runner source-family package version evidence (NOT a direct runtime package pin):
+  CI175 package log libatk1.0-dev 2.36.0-3build1
+  CI176 package log libatk1.0-dev 2.36.0-3build1
+Matched actual ELF paths:
+  usr/lib/libatk-1.0.so.0
+    AppImage SHA256: 54b7a5006e3dd048586dd3fb7ee1946d31d3d5553d49008d58e102247ae975db
+    Official producer member: usr/lib/x86_64-linux-gnu/libatk-1.0.so.0.23609.1
+    Original member SHA256: 65831ad344b15dae860a3c73dbe97512b05e54d3566948f5bc633f67216ffd97
+    Raw GNU Build-ID: b93088667fbd06f6b72d273403d352e7c0554698
+    SONAME: libatk-1.0.so.0
+    .text SHA256: 6225185cea4e589f4d966e87c9e70a5ca60849563b2302f1807b80bdb8a2d9a3
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: libatk-bridge2.0-0:amd64 2.38.0-3
+Source package: at-spi2-atk 2.38.0-3
+Official binary archive URL: https://archive.ubuntu.com/ubuntu/pool/main/a/at-spi2-atk/libatk-bridge2.0-0_2.38.0-3_amd64.deb
+Official binary SHA256: 98924a5b376da9c075663ea61721fb0d91a55be3473c4643286491247f229b48
+Source .dsc SHA256: 10decc2dc684dd907314f79e231c796408c91910c6b63f8accd516cb09a79b9b
+Source .dsc checksum records:
+  cfa008a5af822b36ae6287f18182c40c91dd699c55faa38605881ed175ca464f 97464 at-spi2-atk_2.38.0.orig.tar.xz
+   4209f16cfb970c97320fb9842604edf4c3ea362de29ba0b00e22543b023838f2 10740 at-spi2-atk_2.38.0-3.debian.tar.xz
+Verified Debian packaging archive SHA256: 4209f16cfb970c97320fb9842604edf4c3ea362de29ba0b00e22543b023838f2
+Exact official package/source copyright SHA256: 87368802a069bed7640702c5932e4b2424b41f896fc4fdeea75ac5c212a5709b
+Actual historical exact copyright paths:
+  CI #175: none
+  CI #176: none
+  Exact previously absent copyright proposed: at-spi2-atk-2.38.0-3-UBUNTU-COPYRIGHT.txt
+Related runner source-family package version evidence (NOT a direct runtime package pin):
+  CI175 package log libatk-bridge2.0-dev 2.38.0-3
+  CI176 package log libatk-bridge2.0-dev 2.38.0-3
+Matched actual ELF paths:
+  usr/lib/libatk-bridge-2.0.so.0
+    AppImage SHA256: 630ac6d70a6e9c3c08855620da8e570d4b4721d97274f5ba0e6ee6ecff324c98
+    Official producer member: usr/lib/x86_64-linux-gnu/libatk-bridge-2.0.so.0.0.0
+    Original member SHA256: 13670b19f87dbf32b697104cb5019c91ad886d8122e8d645c27162c97e41e877
+    Raw GNU Build-ID: 7e8009077fbdcd7bf094c51bf78742b96f216d73
+    SONAME: libatk-bridge-2.0.so.0
+    .text SHA256: 7a1a4de382ade236d4268f003ed94f9f0bc3699d1ccd8f7e9739dd72ee3163a2
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: libatspi2.0-0:amd64 2.44.0-3
+Source package: at-spi2-core 2.44.0-3
+Official binary archive URL: https://archive.ubuntu.com/ubuntu/pool/main/a/at-spi2-core/libatspi2.0-0_2.44.0-3_amd64.deb
+Official binary SHA256: 93b243e9d8fb3de9ba78251cf3dec2c6b66836ea7329ae4026981ce8dda62de4
+Source .dsc SHA256: a1fc91ef1d34305678f7a2223810c8631ab65b87b77b767d1a1352f48a9df02b
+Source .dsc checksum records:
+  7eee3cf285b089060fd6b6e51b3eb2cacf752cca3a082c7f4c2c5ab841e51353 209692 at-spi2-core_2.44.0.orig.tar.xz
+   60c996f063bb9722c729aa191b9e7a0ef51e479872544cf008d613ddb6a22c6d 11896 at-spi2-core_2.44.0-3.debian.tar.xz
+Verified Debian packaging archive SHA256: 60c996f063bb9722c729aa191b9e7a0ef51e479872544cf008d613ddb6a22c6d
+Exact official package/source copyright SHA256: 4c9fe678a08f789b1f48edac3865d307459dd2cc103ce7cce3bc1cad99692713
+Actual historical exact copyright paths:
+  CI #175: none
+  CI #176: none
+  Exact previously absent copyright proposed: at-spi2-core-2.44.0-3-UBUNTU-COPYRIGHT.txt
+Related runner source-family package version evidence (NOT a direct runtime package pin):
+  CI175 package log libatspi2.0-dev 2.44.0-3
+  CI176 package log libatspi2.0-dev 2.44.0-3
+Matched actual ELF paths:
+  usr/lib/libatspi.so.0
+    AppImage SHA256: 81f9cb463f76b84f87ddab524212810f15327a1687d2aa1e4d240880dcc0dd2d
+    Official producer member: usr/lib/x86_64-linux-gnu/libatspi.so.0.0.1
+    Original member SHA256: e1df48522f75baa048beb637c749708536bb6459d7dc8e9df12736f003fb2a88
+    Raw GNU Build-ID: 2843c68233d5ba81da3d6bc31422e49472873dba
+    SONAME: libatspi.so.0
+    .text SHA256: 8c70f417b5d8564dc8500a6278aaf084ef170cf4e767eb716527e9debedc89a7
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: librsvg2-2:amd64 2.52.5+dfsg-3ubuntu0.2
+Source package: librsvg 2.52.5+dfsg-3ubuntu0.2
+Official binary archive URL: https://archive.ubuntu.com/ubuntu/pool/main/libr/librsvg/librsvg2-2_2.52.5+dfsg-3ubuntu0.2_amd64.deb
+Official binary SHA256: 7bde6c1a908c59456ed21c4d8b518775835dac24125e3c29805a8f1869ad68b2
+Source .dsc SHA256: dca942d1851a69f4df53f9e43bd60bed8ba8af189eeb71543a25218881aabd6f
+Source .dsc checksum records:
+  66d01957678559bec1c23404aa5eab90d68f034ba0826a2bd48dd5fd106d86a4 20813024 librsvg_2.52.5+dfsg.orig.tar.xz
+   b997f1bb479d2bb45e19fefe1c60b2da0629dac21797040206fe9e32dc5077b6 37684 librsvg_2.52.5+dfsg-3ubuntu0.2.debian.tar.xz
+Verified Debian packaging archive SHA256: b997f1bb479d2bb45e19fefe1c60b2da0629dac21797040206fe9e32dc5077b6
+Exact official package/source copyright SHA256: 1d46e8e95ca3cbc91ed729b342e8ea80981e2ae649ccd1bd880b8d2877f4a293
+Actual historical exact copyright paths:
+  CI #175: usr/share/doc/librsvg2-2/copyright, usr/share/doc/librsvg2-dev/copyright
+  CI #176: usr/share/doc/librsvg2-2/copyright, usr/share/doc/librsvg2-dev/copyright
+  Existing exact copyright already present; no duplicate added.
+Related runner source-family package version evidence (NOT a direct runtime package pin):
+  CI175 package log librsvg2-dev 2.52.5+dfsg-3ubuntu0.2
+  CI176 package log librsvg2-dev 2.52.5+dfsg-3ubuntu0.2
+Matched actual ELF paths:
+  usr/lib/librsvg-2.so
+    AppImage SHA256: 9fc874ecbfe6fdf35d487f7ad0bc11a3befe089c14f455d940a56370eb96fe8b
+    Official producer member: usr/lib/x86_64-linux-gnu/librsvg-2.so.2.48.0
+    Original member SHA256: de487005050dc31281932e2de24d8307167b4c1cd9c042521b34602fc93c866f
+    Raw GNU Build-ID: e29ac4267b59a7fa0226e2db1475d480a295b615
+    SONAME: librsvg-2.so.2
+    .text SHA256: ac7f46cb2697ebbdc3aab3535fcb2cef836d5c5ac7db20d1c1922717d7f0f7d5
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/librsvg-2.so.2
+    AppImage SHA256: 9fc874ecbfe6fdf35d487f7ad0bc11a3befe089c14f455d940a56370eb96fe8b
+    Official producer member: usr/lib/x86_64-linux-gnu/librsvg-2.so.2.48.0
+    Original member SHA256: de487005050dc31281932e2de24d8307167b4c1cd9c042521b34602fc93c866f
+    Raw GNU Build-ID: e29ac4267b59a7fa0226e2db1475d480a295b615
+    SONAME: librsvg-2.so.2
+    .text SHA256: ac7f46cb2697ebbdc3aab3535fcb2cef836d5c5ac7db20d1c1922717d7f0f7d5
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/librsvg-2.so.2.48.0
+    AppImage SHA256: 9fc874ecbfe6fdf35d487f7ad0bc11a3befe089c14f455d940a56370eb96fe8b
+    Official producer member: usr/lib/x86_64-linux-gnu/librsvg-2.so.2.48.0
+    Original member SHA256: de487005050dc31281932e2de24d8307167b4c1cd9c042521b34602fc93c866f
+    Raw GNU Build-ID: e29ac4267b59a7fa0226e2db1475d480a295b615
+    SONAME: librsvg-2.so.2
+    .text SHA256: ac7f46cb2697ebbdc3aab3535fcb2cef836d5c5ac7db20d1c1922717d7f0f7d5
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: librsvg2-common:amd64 2.52.5+dfsg-3ubuntu0.2
+Source package: librsvg 2.52.5+dfsg-3ubuntu0.2
+Official binary archive URL: https://archive.ubuntu.com/ubuntu/pool/main/libr/librsvg/librsvg2-common_2.52.5+dfsg-3ubuntu0.2_amd64.deb
+Official binary SHA256: 047031d120290c115d54b13f183f854cabbca9790c339f803b2acdfcc6fa80e2
+Source .dsc SHA256: dca942d1851a69f4df53f9e43bd60bed8ba8af189eeb71543a25218881aabd6f
+Source .dsc checksum records:
+  66d01957678559bec1c23404aa5eab90d68f034ba0826a2bd48dd5fd106d86a4 20813024 librsvg_2.52.5+dfsg.orig.tar.xz
+   b997f1bb479d2bb45e19fefe1c60b2da0629dac21797040206fe9e32dc5077b6 37684 librsvg_2.52.5+dfsg-3ubuntu0.2.debian.tar.xz
+Verified Debian packaging archive SHA256: b997f1bb479d2bb45e19fefe1c60b2da0629dac21797040206fe9e32dc5077b6
+Exact official package/source copyright SHA256: 1d46e8e95ca3cbc91ed729b342e8ea80981e2ae649ccd1bd880b8d2877f4a293
+Actual historical exact copyright paths:
+  CI #175: usr/share/doc/librsvg2-2/copyright, usr/share/doc/librsvg2-dev/copyright
+  CI #176: usr/share/doc/librsvg2-2/copyright, usr/share/doc/librsvg2-dev/copyright
+  Existing exact copyright already present; no duplicate added.
+Related runner source-family package version evidence (NOT a direct runtime package pin):
+  CI175 package log librsvg2-dev 2.52.5+dfsg-3ubuntu0.2
+  CI176 package log librsvg2-dev 2.52.5+dfsg-3ubuntu0.2
+Matched actual ELF paths:
+  usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so
+    AppImage SHA256: 50f452b73cc093c58431d5c1e941b9e653842581bab2aefbd7230d43a6f88d4a
+    Official producer member: usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so
+    Original member SHA256: 135034eca82c773f8b2e36d1baa606794162e93bf256ccae77957d0a9169b071
+    Raw GNU Build-ID: cc0bb6bc80c180edd1a2f7b5deff6e3dda24b16f
+    SONAME: libpixbufloader-svg.so
+    .text SHA256: a003a21df19672364b3b2ca46cde9432210a2a1ced1065f2ff11bb4bab336e46
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: libsystemd0:amd64 249.11-0ubuntu3.23
+Source package: systemd 249.11-0ubuntu3.23
+Official binary archive URL: https://archive.ubuntu.com/ubuntu/pool/main/s/systemd/libsystemd0_249.11-0ubuntu3.23_amd64.deb
+Official binary SHA256: ff02a85ba73f850cf7958d2867b34947c67a1072e2b2d1c108a8c6e23715624d
+Source .dsc SHA256: 96d06c4f802aa2a7b4d52dbcbbb04648994f7e8ba2eaef8fe3039075050f1a6d
+Source .dsc checksum records:
+  305ba81cc33593bc2e8e9d6dc7f964b1c0a9303155fced5e6b1d236577441bf2 10622702 systemd_249.11.orig.tar.gz
+   149803061ffbd7b5deb82747a58fe482d9ff23849bfbed40aac19ccae1462c81 276508 systemd_249.11-0ubuntu3.23.debian.tar.xz
+Verified Debian packaging archive SHA256: 149803061ffbd7b5deb82747a58fe482d9ff23849bfbed40aac19ccae1462c81
+Exact official package/source copyright SHA256: 8541750aba2193c885f0c77df20870ef454c2ae8f905077105922bf3130108ad
+Actual historical exact copyright paths:
+  CI #175: none
+  CI #176: none
+  Exact previously absent copyright proposed: systemd-249.11-0ubuntu3.23-UBUNTU-COPYRIGHT.txt
+Related runner source-family package version evidence (NOT a direct runtime package pin):
+  official exact runner image README Git blob systemd-coredump 249.11-0ubuntu3.23
+Matched actual ELF paths:
+  usr/lib/libsystemd.so.0
+    AppImage SHA256: efc845db89e8069c3476b4b7b11f9aa178945628e00ee927177117d58d1f10af
+    Official producer member: usr/lib/x86_64-linux-gnu/libsystemd.so.0.32.0
+    Original member SHA256: 40c7e0a11f089d712f0462df20e75e968c734a5813c4546f149c11a2f837d88c
+    Raw GNU Build-ID: e45dc29aa11abe030782f4b885a01148cd35c194
+    SONAME: libsystemd.so.0
+    .text SHA256: 42e78fc6bc9b75dc61c4c02b7344ec80a13c963b5e0c4be415dd2059ea5d7d27
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: libudev1:amd64 249.11-0ubuntu3.23
+Source package: systemd 249.11-0ubuntu3.23
+Official binary archive URL: https://archive.ubuntu.com/ubuntu/pool/main/s/systemd/libudev1_249.11-0ubuntu3.23_amd64.deb
+Official binary SHA256: e6bf821bc82eb05ba44692242a4da43b34b65ce137c0c4a46986bb122a4624ef
+Source .dsc SHA256: 96d06c4f802aa2a7b4d52dbcbbb04648994f7e8ba2eaef8fe3039075050f1a6d
+Source .dsc checksum records:
+  305ba81cc33593bc2e8e9d6dc7f964b1c0a9303155fced5e6b1d236577441bf2 10622702 systemd_249.11.orig.tar.gz
+   149803061ffbd7b5deb82747a58fe482d9ff23849bfbed40aac19ccae1462c81 276508 systemd_249.11-0ubuntu3.23.debian.tar.xz
+Verified Debian packaging archive SHA256: 149803061ffbd7b5deb82747a58fe482d9ff23849bfbed40aac19ccae1462c81
+Exact official package/source copyright SHA256: 8541750aba2193c885f0c77df20870ef454c2ae8f905077105922bf3130108ad
+Actual historical exact copyright paths:
+  CI #175: none
+  CI #176: none
+  Exact previously absent copyright proposed: systemd-249.11-0ubuntu3.23-UBUNTU-COPYRIGHT.txt
+Related runner source-family package version evidence (NOT a direct runtime package pin):
+  official exact runner image README Git blob systemd-coredump 249.11-0ubuntu3.23
+Matched actual ELF paths:
+  usr/lib/libudev.so.1
+    AppImage SHA256: 75fc04d04a2d7cb7e52b5f2c287ff45d895eca8075da1ef6e68c11c64d404c3c
+    Official producer member: usr/lib/x86_64-linux-gnu/libudev.so.1.7.2
+    Original member SHA256: 08b989e58a49b85468db9be8f5f915d756ae70865a291bb524bc87d9fedf6dda
+    Raw GNU Build-ID: 081240d23006bd7a1632d9a3f25048706426eba1
+    SONAME: libudev.so.1
+    .text SHA256: c725e6011eefd51518bc4e8d099e53dfb6a26d82201a05720cb554421a2fe20b
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+All seven official runtime package control records, executable text, raw GNU
+Build-ID and SONAME match actual AppImage identities; original differing
+sections are dynamic metadata. Related version evidence only selected the
+candidate; it is not represented as exact runtime installation log proof.
+Exact complete AppImage transformation has not been independently reproduced.
+All five source packaging archives match .dsc SHA256 records; source copyright
+matches binary package copyright. Full upstream original source archives are
+not retained here; .dsc signatures not independently verified.
+Seven distinct identities across nine actual ELF paths. Four exact original
+copyright texts are absent from both historical AppImages. The two systemd/udev
+copyright files are byte-identical; one shared exact notice is proposed.
+The two librsvg package copyright files are byte-identical to existing emitted
+notices; no duplicate added. Existing licence texts remain unchanged.
+The new copyright texts identify source scopes and other applicable licence
+references (LGPL/GPL/CC0 etc.); exact compiled-source membership, full texts
+where applicable, corresponding-source and relink/transform requirements,
+final emitted notices and other components remain subject to verification.
+No distribution or commercial clearance. Application GPL-3.0-only unchanged.

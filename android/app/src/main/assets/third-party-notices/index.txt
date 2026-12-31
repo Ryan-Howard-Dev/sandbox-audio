@@ -33,3 +33,29 @@ yausername as developer. The 0.18.1 wrapper source identity does not establish
 complete corresponding source for its prebuilt native payloads.
 Exact resolved AAR contents and final APK notice membership remain unverified.
 No new licence assignment or commercial-content rights are asserted.
+
+Capacitor Android native package attribution - MIT
+  @capacitor/android 8.4.0 - MIT - exact shared publisher LICENSE at
+    assets/public/third-party-notices/capacitor-core-8.4.0-MIT.txt
+  @capacitor/app 8.1.0 - MIT - exact shared publisher LICENSE at
+    assets/public/third-party-notices/capacitor-local-notifications-8.2.0-MIT.txt
+These full LICENSE texts are byte-identical to those of the named locked npm
+packages. Both shared notice files and native Capacitor classes were observed
+in the CI #175 ARM64 debug and unsigned F-Droid parity APKs. This explicit
+mapping does not assert signed release membership, other ABI coverage,
+native dependency completeness or commercial clearance.
+
+QuickJS 2025-04-26 - supplemental source attribution and CI #175 evidence
+Supplement: quickjs-2025-04-26-source-attributions.txt
+The exact upstream root MIT licence above remains unchanged. The supplement
+preserves complete upstream source-file MIT headers, including additional
+copyright dates and source filenames. The source inventory includes examples,
+tests and build files; actual compiled source-file membership remains unverified.
+The historical CI #175 ARM64 debug and unsigned F-Droid parity APKs both
+contain the exact upstream root MIT licence and byte-identical libqjs.so from
+io.github.junkfood02.youtubedl-android:library:0.18.1 (publisher AAR), matching
+the version-tagged upstream binary Git blob. All four AAR ABI binaries match
+their respective version-tagged Git blobs, but only ARM64 final APK membership
+was established. This does not establish the exact producing native patch set,
+build recipe, signed release membership, or complete corresponding source.
+The supplement itself has not been verified in an actual emitted APK yet.

@@ -44,25 +44,29 @@ Repo: https://github.com/Ryan-Howard-Dev/sandbox-audio.git
 
 Builds:
   # Historical template v1.0.0/code 1 had no verified source ref in the current repository.
-  # Exact source revision of the CI #163 unsigned Android parity build; not a release tag.
+  # CI #163 parity source was 910e235b06befe1ac79187b3d7f81373065dbd59.
+  # CI #175 unsigned Cast-free parity source; CI #176 changes only documentation.
+  # This disabled review recipe is not a release tag or fdroidserver acceptance.
   - versionName: '0.54.0'
     versionCode: 534
-    commit: 910e235b06befe1ac79187b3d7f81373065dbd59
+    commit: 046a33a2ee790442fb0737937cb9030a8e9290cd
     disable: Development parity only; F-Droid dependency eligibility, ABI recipe and release approval unresolved
     subdir: android
     gradle:
       - yes
+    gradleprops:
+      - sandboxFdroid=true
     prebuild:
       - cd ..
       - npm ci
-      - npm run build:client
+      - VITE_SANDBOX_FDROID=true npm run build:client
       - npx cap sync android
     scandelete:
       - node_modules
       - android/.gradle
       - dist
     build:
-      - ./gradlew assembleRelease
+      - ./gradlew assembleRelease -PsandboxFdroid=true
 
 # Reproducible build: see docs/fdroid.md and metadata/fdroid/README.md
 # Local verify: npm run fdroid:local

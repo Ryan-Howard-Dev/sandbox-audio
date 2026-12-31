@@ -1,0 +1,337 @@
+Sandbox Audio Linux AppImage - GTK3, Pango and GStreamer GL source evidence (partial)
+Actual CI #175 and #176 AppImage native members; no Windows/web/Android binary membership asserted.
+
+Ubuntu binary package: libgtk-3-0:amd64 3.24.33-1ubuntu2.2
+Source package: gtk+3.0 3.24.33-1ubuntu2.2
+Official binary archive: https://archive.ubuntu.com/ubuntu/pool/main/g/gtk+3.0/libgtk-3-0_3.24.33-1ubuntu2.2_amd64.deb
+Official binary SHA256: b22a6e211b0e79aeaf467773a6689abf96c3a524446528c8b54c80b5e165fe4a
+Official source .dsc SHA256: 0abcce1e1db4494ff9e07ec8dcda39503ad8d31ebfded46ee09b13ec2e147ada
+Source checksum records:
+  588b06522e25d1579e989b6f9d8a1bdbf2fe13cde01a04e904ff346a225e7801 22449472 gtk+3.0_3.24.33.orig.tar.xz
+   842fe4b2590378b3e57890fc4455e2b9674ca2d31697d2ecd64459f5f29f5295 431240 gtk+3.0_3.24.33-1ubuntu2.2.debian.tar.xz
+Verified Debian packaging archive SHA256: 842fe4b2590378b3e57890fc4455e2b9674ca2d31697d2ecd64459f5f29f5295
+Exact package/source copyright SHA256: b1fb413d22da493a7e4a2bf256905399cf1401e271c5da9eb9022a4313656bbd
+Actual historical exact copyright paths:
+  CI #175: none
+  CI #176: none
+  Newly proposed exact copyright: gtk3-3.24.33-1ubuntu2.2-UBUNTU-COPYRIGHT.txt
+  Runner package version confirmed in exact runner image README Git blob 5efddf93beb4531894e4bf4ddb14aa9cf047f884 (both CI logs use that image).
+Matched actual ELF member paths:
+  usr/lib/gtk-3.0/3.0.0/immodules/im-am-et.so
+    AppImage SHA256: 4f1f541de0c3b37fb4e8d8ef01e7732d852a3704bd0727601d2040eebb32c318
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-am-et.so
+    Original ELF SHA256: 16696ae5dc4f2d3354a273ebffa2332e4aa120fcb79fa0d6c80b9d6b53397f7e
+    SONAME: im-am-et.so
+    Raw GNU Build-ID: 122552dd27fe2a10100bf2ffc076126e0e4a9ae3
+    .text SHA256: a656b4ac0311b9e89049a84cbed40e6676075230ac769b5efcd7bd177c552887
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-broadway.so
+    AppImage SHA256: 17ba085771f1591b02524fc126f9e7c62904460d3ed2926cd5cbf26a900da320
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-broadway.so
+    Original ELF SHA256: 6629d607db85a2c821dac0c1fbf88731c2228bac1002365651e4245639e4c411
+    SONAME: im-broadway.so
+    Raw GNU Build-ID: a981b512842075a7765a7e8e8486aafe0ae06279
+    .text SHA256: 9c33d66e5791a1d37175c8e04f916ac74916e5903c1ff90e47f7012bfb18166c
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-cedilla.so
+    AppImage SHA256: 03bbe8a84350175e5c241a3ee932776a67e352ac7712db31e26421d9cd567cb8
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-cedilla.so
+    Original ELF SHA256: 89c2044bc143d0d5a8035366936378d4caa8308fa40af87ca2fd5a7c8983913b
+    SONAME: im-cedilla.so
+    Raw GNU Build-ID: 546ce5140dfea84f8fa57af062de9dd4fc6b1c5a
+    .text SHA256: c150589e0df2ad0cc6cf18f62b457f287384246894c1611971f83239f158c62d
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-cyrillic-translit.so
+    AppImage SHA256: cfb552adcce2c2926aaccd288dfc34d329b4de9f5e13b1ad0d54253d19e7e98d
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-cyrillic-translit.so
+    Original ELF SHA256: 98358509f410a229d9358fbc5963c4c06faa23619de9c46a534eaf7fa9bc1ec9
+    SONAME: im-cyrillic-translit.so
+    Raw GNU Build-ID: 27394a864e3ca910d3fa8f36c5b7a26abd775d88
+    .text SHA256: 8fd923b3b359185f4c5356875ee664867fdaae6c3a02f2633eded5d19f2dae48
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-inuktitut.so
+    AppImage SHA256: 9181e071d7bf1eb2c1c67cc77faf95b0d98c5ddf1555ce8f5ea3180e55ea94bc
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-inuktitut.so
+    Original ELF SHA256: 68d8358ffa2f325c274986f4eb0b7a68247bc4ca6c9447c86f0949661ae8eec4
+    SONAME: im-inuktitut.so
+    Raw GNU Build-ID: 5ed81c91b8137818438dc413969cf8c067f1dafa
+    .text SHA256: 34955fbd57fedd5f3a6cca7719606a2ce70ffe55075d3b47c6b892df8eb09fe2
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-ipa.so
+    AppImage SHA256: db9eba6f15fd578ea73b334de9e587462497b1ebb8933eef538f15377969b00b
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-ipa.so
+    Original ELF SHA256: 605e3cf92063645d99b09de44ad5f315d23faa05e63a332e18e34f0edf448932
+    SONAME: im-ipa.so
+    Raw GNU Build-ID: 2e9f10edacdd2bdca7151faddfa06181aef2fb58
+    .text SHA256: 46a0d8ebda1950e8b4a9e267f144e3fbe11d02aed3817c92930568afea8dd5db
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-multipress.so
+    AppImage SHA256: 7938041dbf511b87a6c04ff23e8b43ead30d48ba015160b0f8dc72916e1411e3
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-multipress.so
+    Original ELF SHA256: 1aebe390db693b352d43d46da63b4f71204ed603b919e767afa17e53a090bfcd
+    SONAME: im-multipress.so
+    Raw GNU Build-ID: 759271ae328fd9c66c68c90106ca44930f7bbc7d
+    .text SHA256: 10ebd89d09fbeaf1cd0b3cf939e039891cc69c3a9eccbb87a73a3cbd0f6ea16f
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-thai.so
+    AppImage SHA256: c60db51a43a013d6333fd3b69802d8d9ab2ba8a16ecb9bcfb62a6d222022f3ca
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-thai.so
+    Original ELF SHA256: f400678c2007eb0e14275920c9957d5f9d8075e0a63345efe584dc9929df4bda
+    SONAME: im-thai.so
+    Raw GNU Build-ID: 50b609906583343a620b6a727cad94ddb1515f74
+    .text SHA256: e6b4a83359bdb7dbec4974262cf78a66ee7c66b85d96c68ec36d14df28464642
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-ti-er.so
+    AppImage SHA256: 697affea989a437f3dc7bb7532051c0c5eadb4af145d164435d10b15c0ac533a
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-ti-er.so
+    Original ELF SHA256: e8c75542bbd796f8465618bc91274db245991ab08e2e20d88fda56ead4a0800b
+    SONAME: im-ti-er.so
+    Raw GNU Build-ID: f0eca1730e6dc869a3ff0fc56b13448defd4951f
+    .text SHA256: d7543f7f55150960b6a50dc50f3db9426196a0cc378ed86181485fd12aa55fbd
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-ti-et.so
+    AppImage SHA256: 95fd4fd50f03c6b9acb101c7aa34832225a86b1527a4cfcbaae5972d90108283
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-ti-et.so
+    Original ELF SHA256: 7e544f97bb206445317eec2abfb7bde78d1f86786ffefebf9baabd9d460254ab
+    SONAME: im-ti-et.so
+    Raw GNU Build-ID: 3ede75ce39146fe59b59e4bc3379707962393722
+    .text SHA256: 2687533a88f1a6d01cce581d738f05052dbc1fe20e1811e1e5eb16709f68389d
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-viqr.so
+    AppImage SHA256: 044d3dbfa46e2d215ddd1ef3f347a6399f873dc55522179609a3cf4219fac309
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-viqr.so
+    Original ELF SHA256: f9a22a111d61e9845e398503025411414cffa4fa39bf5483a005db15c35dad30
+    SONAME: im-viqr.so
+    Raw GNU Build-ID: 5ad1c978a60a57bae447d46b769c99ed0ca7824b
+    .text SHA256: db26aa0d425df0c5d23bf5359a93f2860f9a025789aded7933170425beded0fc
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-wayland.so
+    AppImage SHA256: 1bdec77760dc3b8c08710830d16d4cb48be2192dbd5ccae440afafebbe5a3135
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-wayland.so
+    Original ELF SHA256: 08f5a53b4284ff8b7edfa877e5e5e286737e875a50a9506ff7fbb12d2d86f21d
+    SONAME: im-wayland.so
+    Raw GNU Build-ID: 8fb5c96cee4f0dd6633b630859a93248bf827e94
+    .text SHA256: bc102c5dd6b3530a303b3701884a2f5c8bd6d395bfce0e0fec34f79bcde42dd1
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-waylandgtk.so
+    AppImage SHA256: 30a8396d820b5a00155edd5d5adb54db95f76433ca94d7bdd72496aaac8ec5c3
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-waylandgtk.so
+    Original ELF SHA256: f8369d2f624fbdd562ddbf402b78a65419ad2ec73bbc58ccf80034bf9fdcd068
+    SONAME: im-waylandgtk.so
+    Raw GNU Build-ID: b9328c6fa470a53eb660a6fb49ed27947f1830a7
+    .text SHA256: fe1011992e78da7a9f3ae20fbda35aa6ff4e0afcbf236e44b139e6afe66427ab
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/immodules/im-xim.so
+    AppImage SHA256: 954efddd28f14a7d3609e4572b558a0dd374275a0e9e16199c72f85c7a448ac5
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/immodules/im-xim.so
+    Original ELF SHA256: 4eba4a20ddfcaed3580841d170c69b0a2da0deac997073cc86a4b9efb935bfab
+    SONAME: im-xim.so
+    Raw GNU Build-ID: 5a475e5aef56e6ce4a04adf2c822d4dd6873b69c
+    .text SHA256: 11c9300a80c5f0919aac1a11c378c1b218088988af89a4436b4c300ae9819f02
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-cups.so
+    AppImage SHA256: 8449a83b7278b8bef6264f55a22e83d775eac142c91a93cf6c37a4403d9c4135
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/printbackends/libprintbackend-cups.so
+    Original ELF SHA256: 922ca0ec3bc34f42171b6cdde37adcf033aed1639eb14e69829b0b9244abcc7f
+    SONAME: libprintbackend-cups.so
+    Raw GNU Build-ID: 5bb6faf109c10aebfccca18a9432d3f825257684
+    .text SHA256: 93620c0bf242c53feaec19b6a1992d5347eccadb7954127d97f4e23110299e50
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-file.so
+    AppImage SHA256: 1a804185b438d28ddecb3a73b58774a0751cbd86ec870a2f172269ca1024b3a6
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/printbackends/libprintbackend-file.so
+    Original ELF SHA256: 860ebe0abf66b88de7be2305003910b609f894278bd083db8425ae9493d00f19
+    SONAME: libprintbackend-file.so
+    Raw GNU Build-ID: 97b6f36f987cb1a384262e0ef0a916891c3513f5
+    .text SHA256: 868ff271ae6f07f26bc7dde67b705daada9903005a0cfb8bd5f88f9820c0920c
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-lpr.so
+    AppImage SHA256: 6ca035101b61cfef4219520b319f325f1183e3221e5be270a8a3f3ebfc185261
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/printbackends/libprintbackend-lpr.so
+    Original ELF SHA256: 3600fe2095e973a9e880d0077303d28dbe32d4083f83cf90fb00bcd054077306
+    SONAME: libprintbackend-lpr.so
+    Raw GNU Build-ID: dce2c384d8cb3a15ee8d0a54e13b93d485c9bef0
+    .text SHA256: 9fd4afd623982cd0d505d9efb1843c142e87e0e9e4ec0be1df03c3d8349447dc
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/gtk-3.0/3.0.0/printbackends/libprintbackend-test.so
+    AppImage SHA256: bc2c6936b6eda7eba1f0c30d5e76bcfb018b826e120a45f6e4851463666c8ea5
+    Official producer member: usr/lib/x86_64-linux-gnu/gtk-3.0/3.0.0/printbackends/libprintbackend-test.so
+    Original ELF SHA256: e1e780952e804b31f4bba8e696b9f1d9c29acc2eb103da332c80a9f6e6081dbe
+    SONAME: libprintbackend-test.so
+    Raw GNU Build-ID: 1f79feece1173a165b05afbdb02f26aeae2e99af
+    .text SHA256: bd1b0b45122e7e39335c78189762b88da529fcff7df9219bac8565a5accd93d8
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libgdk-3.so.0
+    AppImage SHA256: c667e911bf6a6f9a32d6dda5ff65adedfe674ef99c62bb835f5b756a8ffb536d
+    Official producer member: usr/lib/x86_64-linux-gnu/libgdk-3.so.0.2404.29
+    Original ELF SHA256: 65444438dce4b145a61cdf9ccee7dd3feb2ae249c939056eff89c04d8766e5a7
+    SONAME: libgdk-3.so.0
+    Raw GNU Build-ID: 01a689222dabac61850278009053b91b15d24959
+    .text SHA256: b3ca83a0d5135caf4a5c7285fe170a72a89cf93789548284f26a8ab8e96ee2d7
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libgtk-3.so.0
+    AppImage SHA256: 51d525269dce031f57dff0ac00c486c951b2132044e0cc2b46361f0c050d891c
+    Official producer member: usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29
+    Original ELF SHA256: 7d48175fd1550f8b77119e77775073f10b5fd736e62efea25f6484fb97b15c57
+    SONAME: libgtk-3.so.0
+    Raw GNU Build-ID: 90b2d0ad0e5bb5d7d9acd575efe769320ee34f75
+    .text SHA256: d1d7343081bae568623394cfa1c8f39ea320a4e832ba28616169da9ae1435b8d
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu binary package: libpango-1.0-0:amd64 1.50.6+ds-2ubuntu1.1
+Source package: pango1.0 1.50.6+ds-2ubuntu1.1
+Official binary archive: https://archive.ubuntu.com/ubuntu/pool/main/p/pango1.0/libpango-1.0-0_1.50.6+ds-2ubuntu1.1_amd64.deb
+Official binary SHA256: b96ec830cb891617efd81ea60e9055ba8c54149c4fccbf6a949b0cda3244e7b0
+Official source .dsc SHA256: 09a3561a2c0ef1b5c853f7092616669a6dd7eadd61c18ad4bf30912f071b7568
+Source checksum records:
+  70f0323d6270ee12e8ae14a2959b7227088e3146801d09309558bebb1f2f9df7 2673480 pango1.0_1.50.6+ds.orig.tar.xz
+   10dfd674efdc630efaa9a72c64e36f81157f270d744c648a4dc0c1d9a0f44670 52812 pango1.0_1.50.6+ds-2ubuntu1.1.debian.tar.xz
+Verified Debian packaging archive SHA256: 10dfd674efdc630efaa9a72c64e36f81157f270d744c648a4dc0c1d9a0f44670
+Exact package/source copyright SHA256: c0aef71da2cfce299d16c584cdde7c862c10996ee97f919dc91631bd9e7d0bc5
+Actual historical exact copyright paths:
+  CI #175: usr/share/doc/libpango-1.0-0/copyright, usr/share/doc/libpango1.0-dev/copyright, usr/share/doc/libpangocairo-1.0-0/copyright, usr/share/doc/libpangoft2-1.0-0/copyright
+  CI #176: usr/share/doc/libpango-1.0-0/copyright, usr/share/doc/libpango1.0-dev/copyright, usr/share/doc/libpangocairo-1.0-0/copyright, usr/share/doc/libpangoft2-1.0-0/copyright
+Matched actual ELF member paths:
+  usr/lib/libpango-1.0.so
+    AppImage SHA256: aff435220c03a268f2b52586fa5e9734db83930919208329e156885af221d625
+    Official producer member: usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5000.6
+    Original ELF SHA256: 21c45954a2160e5332957adc2ab47f7c09277148d84e95cd60138fd2637bc94d
+    SONAME: libpango-1.0.so.0
+    Raw GNU Build-ID: d1a7494e3be3bae71bd11a3c89e2cb996acec1e0
+    .text SHA256: 97d5bd45c653ebca8060ec9c6b1f18fc7b75856dbbd49ca1c4e6f18d5135c286
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libpango-1.0.so.0
+    AppImage SHA256: aff435220c03a268f2b52586fa5e9734db83930919208329e156885af221d625
+    Official producer member: usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5000.6
+    Original ELF SHA256: 21c45954a2160e5332957adc2ab47f7c09277148d84e95cd60138fd2637bc94d
+    SONAME: libpango-1.0.so.0
+    Raw GNU Build-ID: d1a7494e3be3bae71bd11a3c89e2cb996acec1e0
+    .text SHA256: 97d5bd45c653ebca8060ec9c6b1f18fc7b75856dbbd49ca1c4e6f18d5135c286
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libpango-1.0.so.0.5000.6
+    AppImage SHA256: aff435220c03a268f2b52586fa5e9734db83930919208329e156885af221d625
+    Official producer member: usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5000.6
+    Original ELF SHA256: 21c45954a2160e5332957adc2ab47f7c09277148d84e95cd60138fd2637bc94d
+    SONAME: libpango-1.0.so.0
+    Raw GNU Build-ID: d1a7494e3be3bae71bd11a3c89e2cb996acec1e0
+    .text SHA256: 97d5bd45c653ebca8060ec9c6b1f18fc7b75856dbbd49ca1c4e6f18d5135c286
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu binary package: libpangocairo-1.0-0:amd64 1.50.6+ds-2ubuntu1.1
+Source package: pango1.0 1.50.6+ds-2ubuntu1.1
+Official binary archive: https://archive.ubuntu.com/ubuntu/pool/main/p/pango1.0/libpangocairo-1.0-0_1.50.6+ds-2ubuntu1.1_amd64.deb
+Official binary SHA256: b0e1cf172ae37081ab2fec7c56f4d60af9e01a01979af1b5b5a2db039808fcc2
+Official source .dsc SHA256: 09a3561a2c0ef1b5c853f7092616669a6dd7eadd61c18ad4bf30912f071b7568
+Source checksum records:
+  70f0323d6270ee12e8ae14a2959b7227088e3146801d09309558bebb1f2f9df7 2673480 pango1.0_1.50.6+ds.orig.tar.xz
+   10dfd674efdc630efaa9a72c64e36f81157f270d744c648a4dc0c1d9a0f44670 52812 pango1.0_1.50.6+ds-2ubuntu1.1.debian.tar.xz
+Verified Debian packaging archive SHA256: 10dfd674efdc630efaa9a72c64e36f81157f270d744c648a4dc0c1d9a0f44670
+Exact package/source copyright SHA256: c0aef71da2cfce299d16c584cdde7c862c10996ee97f919dc91631bd9e7d0bc5
+Actual historical exact copyright paths:
+  CI #175: usr/share/doc/libpango-1.0-0/copyright, usr/share/doc/libpango1.0-dev/copyright, usr/share/doc/libpangocairo-1.0-0/copyright, usr/share/doc/libpangoft2-1.0-0/copyright
+  CI #176: usr/share/doc/libpango-1.0-0/copyright, usr/share/doc/libpango1.0-dev/copyright, usr/share/doc/libpangocairo-1.0-0/copyright, usr/share/doc/libpangoft2-1.0-0/copyright
+Matched actual ELF member paths:
+  usr/lib/libpangocairo-1.0.so
+    AppImage SHA256: 0c0d5eebba3a45ec5d298dba778169c8c906b785390cc5398a66474f34771f28
+    Official producer member: usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5000.6
+    Original ELF SHA256: 94cd55adcf985a051aa559ce2eec4938a4b51328b5fc49a641af5add05c5e833
+    SONAME: libpangocairo-1.0.so.0
+    Raw GNU Build-ID: 48ef84e26c6c1d0377f8ce1e792ec9934ad806a9
+    .text SHA256: 37401f144e2206f6f8ae190b1bc7c2940510438c116f0f92237607d7a0556c3f
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libpangocairo-1.0.so.0
+    AppImage SHA256: 0c0d5eebba3a45ec5d298dba778169c8c906b785390cc5398a66474f34771f28
+    Official producer member: usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5000.6
+    Original ELF SHA256: 94cd55adcf985a051aa559ce2eec4938a4b51328b5fc49a641af5add05c5e833
+    SONAME: libpangocairo-1.0.so.0
+    Raw GNU Build-ID: 48ef84e26c6c1d0377f8ce1e792ec9934ad806a9
+    .text SHA256: 37401f144e2206f6f8ae190b1bc7c2940510438c116f0f92237607d7a0556c3f
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libpangocairo-1.0.so.0.5000.6
+    AppImage SHA256: 0c0d5eebba3a45ec5d298dba778169c8c906b785390cc5398a66474f34771f28
+    Official producer member: usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5000.6
+    Original ELF SHA256: 94cd55adcf985a051aa559ce2eec4938a4b51328b5fc49a641af5add05c5e833
+    SONAME: libpangocairo-1.0.so.0
+    Raw GNU Build-ID: 48ef84e26c6c1d0377f8ce1e792ec9934ad806a9
+    .text SHA256: 37401f144e2206f6f8ae190b1bc7c2940510438c116f0f92237607d7a0556c3f
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu binary package: libpangoft2-1.0-0:amd64 1.50.6+ds-2ubuntu1.1
+Source package: pango1.0 1.50.6+ds-2ubuntu1.1
+Official binary archive: https://archive.ubuntu.com/ubuntu/pool/main/p/pango1.0/libpangoft2-1.0-0_1.50.6+ds-2ubuntu1.1_amd64.deb
+Official binary SHA256: 393fd99987d8f791b37712fdc83b49707ca4ae48badcf57f34fd4ed7305827ab
+Official source .dsc SHA256: 09a3561a2c0ef1b5c853f7092616669a6dd7eadd61c18ad4bf30912f071b7568
+Source checksum records:
+  70f0323d6270ee12e8ae14a2959b7227088e3146801d09309558bebb1f2f9df7 2673480 pango1.0_1.50.6+ds.orig.tar.xz
+   10dfd674efdc630efaa9a72c64e36f81157f270d744c648a4dc0c1d9a0f44670 52812 pango1.0_1.50.6+ds-2ubuntu1.1.debian.tar.xz
+Verified Debian packaging archive SHA256: 10dfd674efdc630efaa9a72c64e36f81157f270d744c648a4dc0c1d9a0f44670
+Exact package/source copyright SHA256: c0aef71da2cfce299d16c584cdde7c862c10996ee97f919dc91631bd9e7d0bc5
+Actual historical exact copyright paths:
+  CI #175: usr/share/doc/libpango-1.0-0/copyright, usr/share/doc/libpango1.0-dev/copyright, usr/share/doc/libpangocairo-1.0-0/copyright, usr/share/doc/libpangoft2-1.0-0/copyright
+  CI #176: usr/share/doc/libpango-1.0-0/copyright, usr/share/doc/libpango1.0-dev/copyright, usr/share/doc/libpangocairo-1.0-0/copyright, usr/share/doc/libpangoft2-1.0-0/copyright
+Matched actual ELF member paths:
+  usr/lib/libpangoft2-1.0.so
+    AppImage SHA256: 9c21aa856e9d3c228c9f056cc9ee648cd88c39f54d3334d37dfee8d780612f2f
+    Official producer member: usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5000.6
+    Original ELF SHA256: 1d62f74b99eae258b527e76a8e1c7e3c80da6fd0c3b3eae8debe1d6e5486d178
+    SONAME: libpangoft2-1.0.so.0
+    Raw GNU Build-ID: 1d8ff5c9219bb26ee476cfcf0ec3847a693144ea
+    .text SHA256: 3ac7ff1f5708642159f07b0186de32791d673e3154b923ee868f6251793d8c2c
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libpangoft2-1.0.so.0
+    AppImage SHA256: 9c21aa856e9d3c228c9f056cc9ee648cd88c39f54d3334d37dfee8d780612f2f
+    Official producer member: usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5000.6
+    Original ELF SHA256: 1d62f74b99eae258b527e76a8e1c7e3c80da6fd0c3b3eae8debe1d6e5486d178
+    SONAME: libpangoft2-1.0.so.0
+    Raw GNU Build-ID: 1d8ff5c9219bb26ee476cfcf0ec3847a693144ea
+    .text SHA256: 3ac7ff1f5708642159f07b0186de32791d673e3154b923ee868f6251793d8c2c
+    Original differing sections: .dynamic, .dynstr, .dynsym
+  usr/lib/libpangoft2-1.0.so.0.5000.6
+    AppImage SHA256: 9c21aa856e9d3c228c9f056cc9ee648cd88c39f54d3334d37dfee8d780612f2f
+    Official producer member: usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5000.6
+    Original ELF SHA256: 1d62f74b99eae258b527e76a8e1c7e3c80da6fd0c3b3eae8debe1d6e5486d178
+    SONAME: libpangoft2-1.0.so.0
+    Raw GNU Build-ID: 1d8ff5c9219bb26ee476cfcf0ec3847a693144ea
+    .text SHA256: 3ac7ff1f5708642159f07b0186de32791d673e3154b923ee868f6251793d8c2c
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+Ubuntu binary package: libgstreamer-gl1.0-0:amd64 1.20.1-1ubuntu0.11
+Source package: gst-plugins-base1.0 1.20.1-1ubuntu0.11
+Official binary archive: https://archive.ubuntu.com/ubuntu/pool/main/g/gst-plugins-base1.0/libgstreamer-gl1.0-0_1.20.1-1ubuntu0.11_amd64.deb
+Official binary SHA256: be25ee6e98e52ec5634e9588382b438cf3a505dc0aad1f1a35f19d3dd9d931d1
+Official source .dsc SHA256: dc2a74d806679fa7042ae738a223270394eca32226a2346f6c11ae32f72d109e
+Source checksum records:
+  96d8a6413ba9394fbec1217aeef63741a729d476a505a797c1d5337d8fa7c204 3290068 gst-plugins-base1.0_1.20.1.orig.tar.xz
+   40baab64f1bb6a7ea24eda6f9e145d550abf5837a34d8d820d3520a00d984a24 64700 gst-plugins-base1.0_1.20.1-1ubuntu0.11.debian.tar.xz
+Verified Debian packaging archive SHA256: 40baab64f1bb6a7ea24eda6f9e145d550abf5837a34d8d820d3520a00d984a24
+Exact package/source copyright SHA256: ee50f70b6b4c6595895e60ab2b72a5f5bbdb5a0561e12aa538fb6e26927374e0
+Actual historical exact copyright paths:
+  CI #175: none
+  CI #176: none
+  Reuse existing separately proposed GStreamer base copyright: gst-plugins-base1.0-1.20.1-1ubuntu0.11-UBUNTU-COPYRIGHT.txt
+  Reuse prior separately proposed exact upstream source COPYING: gst-plugins-base1.0-1.20.1-UPSTREAM-COPYING.txt
+Matched actual ELF member paths:
+  usr/lib/libgstgl-1.0.so.0
+    AppImage SHA256: 7380a76f6afd56bcd05c80391a350873304df63fca61fad88d7151631db60f41
+    Official producer member: usr/lib/x86_64-linux-gnu/libgstgl-1.0.so.0.2001.0
+    Original ELF SHA256: 5f5cee51fda37007c2206f1bb54822f5cdd5061d861ac6b530ae3d925ba94c41
+    SONAME: libgstgl-1.0.so.0
+    Raw GNU Build-ID: b54a305005858e8c8c5ac9b2575f90a5146ea17f
+    .text SHA256: 95ecd3e8f7533da76b716262038aee551345430f5df7f9c5db469ca20f51a385
+    Original differing sections: .dynamic, .dynstr, .dynsym
+
+All matched original executable text, raw GNU build ID and SONAME; observed
+AppImage changes are dynamic sections. Exact complete packaging transformation
+has not been independently reproduced. GTK and Pango .dsc source checksum records
+and Debian packaging archive verified; upstream original source archives for
+GTK/Pango not retrieved, .dsc signatures not independently verified. GStreamer
+source archive and upstream COPYING were verified in the prior audit.
+Only GTK original copyright is newly proposed; exact Pango copyright already
+exists in both historical AppImages. GStreamer GL copyright is byte-identical
+to prior GStreamer base candidate, so no duplicate text is added.
+This supplement does not assert full compiled-source membership, complete
+applicable notice text, full corresponding source/relink or other obligations,
+or actual emitted new-notice verification. Existing LGPL/Apache text and
+application GPL-3.0-only licence are unchanged. Other source components, all
+native distribution obligations and commercial clearance remain subject to
+verification.

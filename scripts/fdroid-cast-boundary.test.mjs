@@ -53,17 +53,35 @@ test('F-Droid bridge, browser entry and sender loader fail closed; ordinary path
   assert.match(sender, /function loadCastSdkScript[\s\S]{0,100}if \(isFdroidDistribution\) return Promise\.reject/);
   assert.match(browser, /Independent Sonos \/ UPnP speakers remain available/);
 });
+function assertDisabledRecipe(metadata) {
+  assert.match(metadata, /^Disabled: .+$/m);
+  assert.match(metadata, /^    disable: .+$/m);
+  assert.match(metadata, /^    commit: 046a33a2ee790442fb0737937cb9030a8e9290cd$/m);
+  assert.match(metadata, /^UpdateCheckMode: Static$/m);
+  assert.match(metadata, /^    gradleprops:\n      - sandboxFdroid=true$/m);
+  assert.match(metadata, /^      - VITE_SANDBOX_FDROID=true npm run build:client$/m);
+  assert.match(metadata, /^      - \.\/gradlew assembleRelease -PsandboxFdroid=true$/m);
+  assert.doesNotMatch(metadata, /^\s*(?:CurrentVersion|CurrentVersionCode|AutoUpdateMode):/m);
+}
 test('local recipe, Gradle guard and exact packaging path are opt-in and fail closed', () => {
   assert.match(read('scripts/fdroid-prebuild.mjs'), /VITE_SANDBOX_FDROID: 'true'/);
   assert.match(read('scripts/fdroid-assemble-release.mjs'), /'assembleRelease', '-PsandboxFdroid=true'/);
-  // Historical CI163 is deliberately disabled; the future Cast-isolated
-  // fdroiddata recipe cannot be activated until an actual compiled commit exists.
+  // The CI175 unsigned Cast-free parity source is verified, but the fdroiddata
+  // recipe remains deliberately disabled until independent admission and approval.
   const metadata = read('metadata/fdroid/metadata.yml');
-  assert.match(metadata, /^Disabled: .+$/m);
-  assert.match(metadata, /^    disable: .+$/m);
-  assert.match(metadata, /^    commit: 910e235b06befe1ac79187b3d7f81373065dbd59$/m);
-  assert.match(metadata, /^UpdateCheckMode: Static$/m);
-  assert.doesNotMatch(metadata, /^\s*(?:gradleprops|CurrentVersion|CurrentVersionCode|AutoUpdateMode):/m);
+  assertDisabledRecipe(metadata);
+  for (const required of [
+    'VITE_SANDBOX_FDROID=true ',
+    '      - sandboxFdroid=true\n',
+    ' -PsandboxFdroid=true',
+  ]) {
+    assert.ok(metadata.includes(required));
+    assert.throws(() => assertDisabledRecipe(metadata.replace(required, '')));
+  }
+  assert.throws(() => assertDisabledRecipe(metadata.replace(/^Disabled: .+$/m, '')));
+  assert.throws(() => assertDisabledRecipe(metadata.replace(/^    disable: .+$/m, '')));
+  assert.throws(() => assertDisabledRecipe(metadata.replace('046a33a2ee790442fb0737937cb9030a8e9290cd', '910e235b06befe1ac79187b3d7f81373065dbd59')));
+  assert.throws(() => assertDisabledRecipe(metadata + '\nCurrentVersionCode: 534\n'));
   assert.doesNotMatch(metadata, /^\s*- Network\s*$/m);
   // Actual Cast-isolated build configuration is tested via scripts and Gradle,
   // not an invented active fdroiddata revision.

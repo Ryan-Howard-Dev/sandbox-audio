@@ -1,0 +1,159 @@
+Sandbox Audio Linux AppImage - three Ubuntu packages, partial evidence
+Actual CI #175 and #176 AppImage native members; no Windows/web/Android binary membership asserted.
+
+Ubuntu package: libwebkit2gtk-4.1-0:amd64 2.50.4-0ubuntu0.22.04.1
+Source package: webkit2gtk 2.50.4-0ubuntu0.22.04.1
+Official package URL: https://archive.ubuntu.com/ubuntu/pool/universe/w/webkit2gtk/libwebkit2gtk-4.1-0_2.50.4-0ubuntu0.22.04.1_amd64.deb
+Official binary archive SHA256: f1836c87c10ae3d0d352d996c63e0bb40a80537533075f688ff4eeb9d50f3952
+Official source metadata .dsc SHA256: 67abd53e3adab100283453524c9232f52cb3619667165faf115e640c14785560
+Source .dsc SHA256 records:
+  d3bfa473845acfab72635bada5e0d134fda6792c5b95c5c5cd141b46125bd8e4 45280588 webkit2gtk_2.50.4.orig.tar.xz
+   0589ff04aaa07a009a5ee887009b11d07b635a81b90f08146fedb12bead81317 833 webkit2gtk_2.50.4.orig.tar.xz.asc
+   9bafcd340b80546f1996a7f2a7988d4d6ee0e31ba3215da3f46d069ce371615a 92272 webkit2gtk_2.50.4-0ubuntu0.22.04.1.debian.tar.xz
+Verified Debian packaging source archive: webkit2gtk_2.50.4-0ubuntu0.22.04.1.debian.tar.xz
+Source copyright matches official binary package copyright SHA256: 1f0568073d22552e2ef947912b9ed1169e5b7132a50d54d520f227e9408c3890
+Matched actual emitted members:
+  usr/lib/libwebkit2gtk-4.1.so.0
+    AppImage SHA256: 8c1595337fa4eab04fc06b2fae37261ab07a3c49faa9f9c19a06f97fdf03d4c7
+    Producer member: usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7
+    Producer SHA256: f11fd878a05c1e43a80b986702949bc0bd36f848f926c14dabc32dee40cbb9f3
+    Raw GNU Build-ID: 5453dc26598bc698bee8376a0266f979a653dac7
+    SONAME: libwebkit2gtk-4.1.so.0
+    .text SHA256: 43ea81335826eae08832bdde10d606185fdeebca0db243560d636300f3672e30
+    Original sections changed: .dynamic, .dynstr, .dynsym, .rodata
+    .rodata: all 39 original /usr/ prefixes replaced by ././/; exact whole-section equality after replacement, 156 changed bytes.
+  usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess
+    AppImage SHA256: 044ffa1879fb55bb10d921a19868e5e665356d512652c336fa5af9ac23791477
+    Producer member: usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess
+    Producer SHA256: 5f9bf5136fbb4615df1ccd7ef37a4944bb1820870e9c101e3cf891c886a57e49
+    Raw GNU Build-ID: ca65dfca1a5d3bee4b5d1e6f4abf3bcfdd37a304
+    SONAME: none (executable or module)
+    .text SHA256: d033ed3c45a8bea5047d2680bc8ddba8142875b4e863a67764f0b7284a02addf
+    Original sections changed: .dynamic, .dynstr
+  usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess
+    AppImage SHA256: 2a962aaf301641ffbad932b41b694498cb5fe860a01d680a328d1f8840f749bb
+    Producer member: usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess
+    Producer SHA256: 5375925828be8acc2c0e905cae0d4654da0519ce1b83f2f724a43eae346bd78e
+    Raw GNU Build-ID: a7341b10c02eff5aaece165a3cc981123691032c
+    SONAME: none (executable or module)
+    .text SHA256: d033ed3c45a8bea5047d2680bc8ddba8142875b4e863a67764f0b7284a02addf
+    Original sections changed: .dynamic, .dynstr
+  usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so
+    AppImage SHA256: e7e6dab578e99b2dd8b6137e74c7e961f3feb0a145a5cc1dc1f5ee66b0a7f8a3
+    Producer member: usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so
+    Producer SHA256: 5612d9a4ccf2ec87d4e9c7934fdd7769f4d7e8e8af396fb0bb24923b839f3a23
+    Raw GNU Build-ID: 7d15d7646db0c4ddcacf86247e26f0e98394445b
+    SONAME: none (executable or module)
+    .text SHA256: 9825eaf4b6f52ed466a693d2cbfc64489deecd1d60291c9b7a0764ff3b304435
+    Original sections changed: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: libjavascriptcoregtk-4.1-0:amd64 2.50.4-0ubuntu0.22.04.1
+Source package: webkit2gtk 2.50.4-0ubuntu0.22.04.1
+Official package URL: https://archive.ubuntu.com/ubuntu/pool/main/w/webkit2gtk/libjavascriptcoregtk-4.1-0_2.50.4-0ubuntu0.22.04.1_amd64.deb
+Official binary archive SHA256: 0ae5cb6fb7041e1fc5e593a9a3415b9ae5a3ff0cfdef6be14e9f8c293718fa52
+Official source metadata .dsc SHA256: 67abd53e3adab100283453524c9232f52cb3619667165faf115e640c14785560
+Source .dsc SHA256 records:
+  d3bfa473845acfab72635bada5e0d134fda6792c5b95c5c5cd141b46125bd8e4 45280588 webkit2gtk_2.50.4.orig.tar.xz
+   0589ff04aaa07a009a5ee887009b11d07b635a81b90f08146fedb12bead81317 833 webkit2gtk_2.50.4.orig.tar.xz.asc
+   9bafcd340b80546f1996a7f2a7988d4d6ee0e31ba3215da3f46d069ce371615a 92272 webkit2gtk_2.50.4-0ubuntu0.22.04.1.debian.tar.xz
+Verified Debian packaging source archive: webkit2gtk_2.50.4-0ubuntu0.22.04.1.debian.tar.xz
+Source copyright matches official binary package copyright SHA256: 1f0568073d22552e2ef947912b9ed1169e5b7132a50d54d520f227e9408c3890
+Matched actual emitted members:
+  usr/lib/libjavascriptcoregtk-4.1.so.0
+    AppImage SHA256: d57485a8e6af93aabf1c53fffd7bfd5b8e94ccb757e787d58572cd65407499f1
+    Producer member: usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9
+    Producer SHA256: ce30e117a86cad0225515b58c6b845ce28d56793197a469bb33ac4f82e2c4464
+    Raw GNU Build-ID: 4deaa998092a49eec83b5db5ad6fe0cd3f0f16aa
+    SONAME: libjavascriptcoregtk-4.1.so.0
+    .text SHA256: f6cabb7d7610ceca79c9da96d25b1af8fe5889f1b3d41bf53030ffd1d53e2dad
+    Original sections changed: .dynamic, .dynstr, .dynsym
+
+Ubuntu package: libgstreamer-plugins-base1.0-0:amd64 1.20.1-1ubuntu0.11
+Source package: gst-plugins-base1.0 1.20.1-1ubuntu0.11
+Official package URL: https://archive.ubuntu.com/ubuntu/pool/main/g/gst-plugins-base1.0/libgstreamer-plugins-base1.0-0_1.20.1-1ubuntu0.11_amd64.deb
+Official binary archive SHA256: c305a9376d0c0342ff3241f45acf28de5f2d80b3792329fc8b99d8d531f82498
+Official source metadata .dsc SHA256: dc2a74d806679fa7042ae738a223270394eca32226a2346f6c11ae32f72d109e
+Source .dsc SHA256 records:
+  96d8a6413ba9394fbec1217aeef63741a729d476a505a797c1d5337d8fa7c204 3290068 gst-plugins-base1.0_1.20.1.orig.tar.xz
+   40baab64f1bb6a7ea24eda6f9e145d550abf5837a34d8d820d3520a00d984a24 64700 gst-plugins-base1.0_1.20.1-1ubuntu0.11.debian.tar.xz
+Verified Debian packaging source archive: gst-plugins-base1.0_1.20.1-1ubuntu0.11.debian.tar.xz
+Source copyright matches official binary package copyright SHA256: ee50f70b6b4c6595895e60ab2b72a5f5bbdb5a0561e12aa538fb6e26927374e0
+Matched actual emitted members:
+  usr/lib/libgstallocators-1.0.so.0
+    AppImage SHA256: fdcac65da3618a48fbf1783a7928308af4180224c9f4a8fcc233b2e2dcef2eb4
+    Producer member: usr/lib/x86_64-linux-gnu/libgstallocators-1.0.so.0.2001.0
+    Producer SHA256: f4fac33e840e91cda68c8c0d4cd02654ded6d194a5adc5a2dd1434de4334a656
+    Raw GNU Build-ID: 6187a47729ad601c8cca4ee92b993e6b36ef61cc
+    SONAME: libgstallocators-1.0.so.0
+    .text SHA256: 7e738d3c1f494b2cfcb7087396bd3a2d904e7e009b48da092ef9f11ac67431ae
+    Original sections changed: .dynamic, .dynstr, .dynsym
+  usr/lib/libgstapp-1.0.so.0
+    AppImage SHA256: c4373db1ad26afbfdb92c8623202ccc24ab739b377927d0fdf2afb499aecbbc6
+    Producer member: usr/lib/x86_64-linux-gnu/libgstapp-1.0.so.0.2001.0
+    Producer SHA256: d2fa8fa53cd74b162996d425f8154ae3e1d42d23da908120ccb42d2abd7bd518
+    Raw GNU Build-ID: 1bd869ff79a8e6278425b2a74f83220381cfcbd0
+    SONAME: libgstapp-1.0.so.0
+    .text SHA256: cb07a832385a15dc3b3df58ee7558a7bd82df4b30e4ff1f8736128c99f4b63b7
+    Original sections changed: .dynamic, .dynstr, .dynsym
+  usr/lib/libgstaudio-1.0.so.0
+    AppImage SHA256: bb983692a4c76589e8cf53b347971bd9b03c32b58d6e1d1867f267041b1357c9
+    Producer member: usr/lib/x86_64-linux-gnu/libgstaudio-1.0.so.0.2001.0
+    Producer SHA256: 82e7064cb939a887f6d43b3009c16b5feb1e1c4a5d9221ec51f2a5377d6e6c93
+    Raw GNU Build-ID: e8bb91ae05960f1625792de052b298f4e2582225
+    SONAME: libgstaudio-1.0.so.0
+    .text SHA256: d997578b5af1b2748899eb9be962384ce57d05e3ceb03d15a994491aabb37ccb
+    Original sections changed: .dynamic, .dynstr, .dynsym
+  usr/lib/libgstfft-1.0.so.0
+    AppImage SHA256: 8f25cdd32856ea873d3e8b93789953659479495d4a1fd0cf445e833ae8d74774
+    Producer member: usr/lib/x86_64-linux-gnu/libgstfft-1.0.so.0.2001.0
+    Producer SHA256: c18795bc62afd437b33635091d2b1a66774595a3fb73ae2ba9b6cf1c22a79143
+    Raw GNU Build-ID: 356064b15a9ca952d9a7ea9e67469e80a67ce12e
+    SONAME: libgstfft-1.0.so.0
+    .text SHA256: 4ec0a5c71143ce72327301d4bc9e145c7efed45c8165bf9aa8c4ac954b908d9b
+    Original sections changed: .dynamic, .dynstr, .dynsym
+  usr/lib/libgstpbutils-1.0.so.0
+    AppImage SHA256: 546a7b105a33cf4f3006d30adde0b519436182e0158104f10c2fc70e3204a085
+    Producer member: usr/lib/x86_64-linux-gnu/libgstpbutils-1.0.so.0.2001.0
+    Producer SHA256: a7e88c270636d2ddbbd7386bcc8d73418712b64648c7e281311229cd1d801310
+    Raw GNU Build-ID: 845838458e51132363f2fbd9198a4e69b883c788
+    SONAME: libgstpbutils-1.0.so.0
+    .text SHA256: 606cabe8f3f20cf7419c51c17f34f7a3b89297082dc115696d21249ab9ef74de
+    Original sections changed: .dynamic, .dynstr, .dynsym
+  usr/lib/libgsttag-1.0.so.0
+    AppImage SHA256: f6286d0adf4ef0624e3145debedbc5e948f6fdc92cf7a1f7a9a500e00dc9be47
+    Producer member: usr/lib/x86_64-linux-gnu/libgsttag-1.0.so.0.2001.0
+    Producer SHA256: 99b19ddd4ef1fb25d7815fd63501832e97122a742a6f89b929df43ecc17d6f3f
+    Raw GNU Build-ID: 50de59faab4477d99531eb0ae1b626a76928e9ef
+    SONAME: libgsttag-1.0.so.0
+    .text SHA256: 12690d350754787294351b62ef96792cb23e0cdadaf1ec40b6bc35f812fea9e9
+    Original sections changed: .dynamic, .dynstr, .dynsym
+  usr/lib/libgstvideo-1.0.so.0
+    AppImage SHA256: b117a4a9174ee0c4d5f8103e1ac46a86c59eaa4ce03ff786a98154cce7496f2b
+    Producer member: usr/lib/x86_64-linux-gnu/libgstvideo-1.0.so.0.2001.0
+    Producer SHA256: 4d67605650a0d96c5ae8a8bbc2c06131e14804aaa91ce4c14fd5065e39611061
+    Raw GNU Build-ID: f75c955f67556a1b8bf05f687ae546ca540e71f0
+    SONAME: libgstvideo-1.0.so.0
+    .text SHA256: f3367a0bcf32d3700249a844c406aa407563bba4f69938fe78de2b6171b29570
+    Original sections changed: .dynamic, .dynstr, .dynsym
+
+Exact Ubuntu package and Debian source copyright verified by byte equality.
+The two WebKitGTK/JavaScriptCoreGTK copyright files are identical; shared
+unmodified notice: webkit2gtk-2.50.4-0ubuntu0.22.04.1-UBUNTU-COPYRIGHT.txt.
+Unmodified GStreamer base notice: gst-plugins-base1.0-1.20.1-1ubuntu0.11-UBUNTU-COPYRIGHT.txt.
+Unmodified GStreamer 1.20.1 upstream COPYING: gst-plugins-base1.0-1.20.1-UPSTREAM-COPYING.txt.
+GStreamer original source archive SHA256: 96d8a6413ba9394fbec1217aeef63741a729d476a505a797c1d5337d8fa7c204.
+Both Debian packaging archives, and GStreamer original source archive,
+match the .dsc SHA256 source metadata. WebKit original source archive is not
+held in this receipt; its .dsc lists its checksum. .dsc signature not verified.
+The exact original copyright hashes and exact GStreamer COPYING hash were
+absent from both actual historical AppImages. This source inventory includes
+copyright scopes beyond emitted compiled code and does not claim that every
+named source file was shipped. Existing licence texts remain unmodified.
+WebKit source copyright references multiple licence texts, including Apache-2.0,
+GPL-2/GPL-3, LGPL-2/LGPL-2.1, MPL-1.1/MPL-2.0. This proposal preserves exact
+copyright and verified GStreamer LGPL 2.1 COPYING, not a complete mapping of
+all referenced licence texts or compiled members. Verify exact applicable
+texts, source availability, transformation/relink and distribution obligations
+before distribution. Prior LGPL source texts are retained as separate notices.
+No claim of full corresponding source, signed release membership, legal or
+commercial clearance. Application GPL-3.0-only licence remains unchanged.

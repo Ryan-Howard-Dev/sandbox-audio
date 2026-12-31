@@ -1,0 +1,51 @@
+Sandbox Audio Linux AppImage - libsoup3 3.0.7-0ubuntu1 (partial evidence)
+
+Observed in actual CI #175 and #176 Linux AppImage:
+  usr/lib/libsoup-3.0.so.0
+Ubuntu binary package: libsoup-3.0-0:amd64, 3.0.7-0ubuntu1
+Source package: libsoup3, 3.0.7-0ubuntu1
+Ubuntu archive:
+  https://archive.ubuntu.com/ubuntu/pool/universe/libs/libsoup3/
+Binary archive: libsoup-3.0-0_3.0.7-0ubuntu1_amd64.deb
+SHA256: a205d614b965468da7b6f14c79bc7e10b28204f0a7b8b3cf8b81f4b61736439e
+Original upstream package member:
+  usr/lib/x86_64-linux-gnu/libsoup-3.0.so.0.0.5
+  SHA256: aa02ab998740d5d52fa205c95a4f33ad2ac82908f26e1ef17b0d705375f8374b
+AppImage member:
+  SHA256: 2cb93d9fb132840a01b92a3012ea87b698771cb8bfb83aaca3e526f0dd6717f3
+  SONAME: libsoup-3.0.so.0
+  Raw GNU build ID: 377ab1f43f6cdd557cf6d0aa67f05f20f6f08d91
+The original and AppImage executable text, raw GNU build ID, SONAME and
+original sections except dynamic metadata (.dynamic, .dynstr, .dynsym)
+match. Both CI build logs report installing the exact Ubuntu binary package.
+The exact AppImage relocation/patch procedure is not yet independently reproduced.
+
+Exact Ubuntu source archive version record:
+  libsoup3_3.0.7-0ubuntu1.dsc
+  SHA256: a8b0f88971724fcb3f186605d9d0eb77af284596dda07bad3152cf28e44df9bf
+  libsoup3_3.0.7.orig.tar.xz
+  SHA256: ebdf90cf3599c11acbb6818a9d9e3fc9d2c68e56eb829b93962972683e1bf7c8
+  libsoup3_3.0.7-0ubuntu1.debian.tar.xz
+  SHA256: 41f8224a492af1f917cdf7d9284154ed2b921031b4b6f331925447fcc35410d2
+Source inputs match the official .dsc SHA256 entries; OpenPGP signature was
+not independently verified. This is source identity and retention evidence,
+not a completed corresponding-source distribution method.
+
+Exact notices retained alongside this file:
+  libsoup3-3.0.7-0ubuntu1-UBUNTU-COPYRIGHT.txt
+    Unmodified Ubuntu package copyright, identical to debian/copyright.
+  libsoup3-3.0.7-UPSTREAM-COPYING.txt
+    Unmodified original upstream COPYING (GNU Library GPL version 2).
+  libsoup3-3.0.7-LGPL-2.1.txt
+    Unmodified FSF full GNU LGPL version 2.1 text referenced in copyright:
+    https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+The Ubuntu copyright records LGPL-2+ and LGPL-2.1+ file scopes, other source
+and test file notices, including MPL-2.0 (existing symphonia-0.5.5-MPL-2.0.txt
+retains the full versioned MPL text). No licence is reassigned or reduced.
+
+Exact compiled-file membership, applicable obligations, complete source and
+relink/replacement/installation information, all other native component
+notice coverage and final target notice inclusion remain subject to
+verification. This component-specific entry does not assert Windows, web or
+Android binary membership. The application's GPL-3.0-only licence remains
+unchanged. No legal or commercial distribution clearance is asserted.

@@ -3,6 +3,8 @@
     <!-- Leanback TV: touchscreen optional, leanback software feature -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- Keep the handset portrait preference without filtering fixed-landscape TV devices. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 
     <application
         android:allowBackup="true"
