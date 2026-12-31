@@ -1,0 +1,2 @@
+# Preserve exact third-party licence and notice bytes across platform checkouts.
+public/third-party-notices/** -text
