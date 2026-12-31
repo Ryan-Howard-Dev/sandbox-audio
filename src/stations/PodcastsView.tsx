@@ -51,6 +51,7 @@ import {
 } from '../podcastOfflineEpisodes';
 import { episodeEnvelope } from '../podcastSearch';
 import { loadStreamCacheEnabled } from '../sandboxSettings';
+import { detectTVPlatform } from '../tvDetection';
 import {
   isEnvelopeStreamCached,
   subscribeStreamCache,
@@ -62,6 +63,24 @@ import PodcastManualSubscribeSection from '../components/podcasts/PodcastManualS
 import PodcastLibraryShowGrid from '../components/podcasts/PodcastLibraryShowGrid';
 import PodcastLibraryShowDetail from '../components/podcasts/PodcastLibraryShowDetail';
 import PodcastEpisodeRow from '../components/podcasts/PodcastEpisodeRow';
+
+/** On TV, move focus within the podcast section strip before the global drawer
+ * sees ArrowLeft. At the left edge, leave the event to the drawer; at the
+ * right edge, leave it to the platform. OK/click alone activates a section. */
+function navigatePodcastSections(event: React.KeyboardEvent<HTMLElement>): void {
+  if (!detectTVPlatform() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const direction = event.key === 'ArrowLeft' || event.keyCode === 37 ? -1
+    : event.key === 'ArrowRight' || event.keyCode === 39 ? 1 : 0;
+  if (!direction) return;
+  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)'));
+  const current = buttons.indexOf(event.target as HTMLButtonElement);
+  if (current < 0) return;
+  const target = buttons[current + direction];
+  if (!target) return;
+  event.preventDefault();
+  event.stopPropagation();
+  target.focus();
+}
 
 function deferPodcastPrefSave(save: (value: boolean) => void, value: boolean): void {
   queueMicrotask(() => save(value));
@@ -576,7 +595,7 @@ export default function PodcastsView({
       <div className="podcasts-station-toolbar">
         <div className="podcasts-tabs-row">
         {/* Library first, then Discover — same spine as Music and Audiobooks. */}
-        <nav className="podcasts-tabs" aria-label="Podcast sections">
+        <nav className="podcasts-tabs" aria-label="Podcast sections" onKeyDown={navigatePodcastSections}>
           <button
             type="button"
             className={`podcasts-tab touch-manipulation${tab === 'library' && libraryView === 'shows' ? ' podcasts-tab--active' : ''}${tabPending && tab === 'library' ? ' podcasts-tab--pending' : ''}`}
