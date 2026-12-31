@@ -72,7 +72,7 @@ function navigatePodcastSections(event: React.KeyboardEvent<HTMLElement>): void 
   const direction = event.key === 'ArrowLeft' || event.keyCode === 37 ? -1
     : event.key === 'ArrowRight' || event.keyCode === 39 ? 1 : 0;
   if (!direction) return;
-  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)'));
+  const buttons = Array.from(event.currentTarget.querySelectorAll(':scope > button:not(:disabled)') as NodeListOf<HTMLButtonElement>);
   const current = buttons.indexOf(event.target as HTMLButtonElement);
   if (current < 0) return;
   const target = buttons[current + direction];
