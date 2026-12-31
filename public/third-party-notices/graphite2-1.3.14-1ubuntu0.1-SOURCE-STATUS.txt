@@ -1,0 +1,62 @@
+Graphite2 Linux AppImage attribution and source status
+=====================================================
+Scope: Sandbox Audio CI #177 Linux AppImage only. No other target binary
+membership, installed runtime, commercial clearance or release is asserted.
+
+Ubuntu binary: libgraphite2-3:amd64 1.3.14-1ubuntu0.1.
+Ubuntu source: graphite2 1.3.14-1ubuntu0.1 (Jammy).
+Official package information:
+https://packages.ubuntu.com/jammy-updates/amd64/libgraphite2-3
+Official Ubuntu archive:
+https://archive.ubuntu.com/ubuntu/pool/main/g/graphite2/
+The source descriptor and both declared source archives were retained
+and checked against the descriptor MD5, SHA-1 and SHA-256 values:
+
+graphite2_1.3.14-1ubuntu0.1.dsc
+  SHA-256 fa3ded8974494bcfcec90b83cf581de1341100b83f20217f30a819e522f7c199
+graphite2_1.3.14.orig.tar.gz
+  SHA-256 7a3b342c5681921ce2e0c2496509d30b5b078399d5a7bd2358f95166d57d91df
+graphite2_1.3.14-1ubuntu0.1.debian.tar.xz
+  SHA-256 2a573bb291d53438aae7db6655e68f8544f885dc3530a1cbee8a4f7313515407
+libgraphite2-3_1.3.14-1ubuntu0.1_amd64.deb
+  SHA-256 fefc2bc510b80a7a2a8570352be4f0bf9e2d36d122d2c8316cfa008103a2a7e5
+
+The raw signed descriptor has not been authenticated against a trusted
+signing key. The package archive was retrieved from the official HTTPS
+repository; its independently published signed package checksum was not
+available during verification. Declared source patch series and individual
+patch identities were recorded, but patch replay and compilation were
+not performed.
+
+Observed CI #177 AppImage member: usr/lib/libgraphite2.so.3
+SHA-256: 10f747159011c90f2c91c3dc51e7fde524e3ef01ba9c4ded431536c95731061d
+Ubuntu producer ELF member: usr/lib/x86_64-linux-gnu/libgraphite2.so.3.2.1
+SHA-256: 1d9215d0099e87da7ed9e1a9c2064fdb1da270253b869721ea0580a00657b723
+Both match SONAME libgraphite2.so.3, GNU Build-ID
+83cad9522b99fc28b4906a2129ff090f025d78d4 and executable .text SHA-256
+c6009714210d66108e7f4e9d41092236a6da9a6c0eb698e2cc33fd544fa2af15.
+Only original .dynamic, .dynstr and .dynsym sections differ; the AppImage
+has RUNPATH $ORIGIN. The precise transformation/CI build recipe has not
+been reproduced. The historical CI #175/#176 member hash is identical.
+The CI #177 Debian package did not embed this member; host dependency
+closure is not established.
+
+The upstream COPYING, LICENSE and upstream debian-src/copyright texts are
+preserved exactly as supplied in the original archive. The Ubuntu package
+copyright text is byte-identical to debian/copyright in its source package.
+The upstream COPYING describes LGPL-2.1-or-later, with alternatives; the
+full source copyright contains multiple applicable file-specific licence
+labels. Including the original notice texts does not select a licence for
+every component or establish complete obligations for actual emitted code.
+The upstream debian-src/copyright is retained as source context, not a
+second identified producer binary.
+
+The original CI #177 AppImage contained no Graphite2-named notice or exact
+Ubuntu copyright bytes. These additional proposed notices have not yet
+been verified in a subsequent emitted package. Absence of a conventional
+path alone is not a determination of infringement. Applicable licence
+routes, correspondence to generated/compiled source, exact packaging
+transformation, replacement/relink requirements, recipient notice/source
+delivery and distribution/commercial clearance remain subject to review.
+This document is provenance/status information, not a source offer or
+a statement that all legal obligations have been fulfilled.

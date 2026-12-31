@@ -145,3 +145,21 @@ Linux AppImage native ATK/AT-SPI, librsvg and systemd/udev (CI #175/#176)
   dynamic metadata differs. New notices are proposed and not yet verified
   in an actual emitted package. Complete source and notice obligations
   remain unresolved.
+
+Linux AppImage native Graphite2 (CI #177)
+  Ubuntu libgraphite2-3:amd64 1.3.14-1ubuntu0.1, source graphite2.
+  Exact Ubuntu binary/source copyright:
+    graphite2-1.3.14-1ubuntu0.1-UBUNTU-COPYRIGHT.txt
+  Unmodified original source notice texts:
+    graphite2-1.3.14-UPSTREAM-COPYING.txt
+    graphite2-1.3.14-UPSTREAM-LICENSE.txt
+    graphite2-1.3.14-UPSTREAM-DEBIAN-SRC-COPYRIGHT.txt
+  Observed binary/source evidence and outstanding obligations:
+    graphite2-1.3.14-1ubuntu0.1-SOURCE-STATUS.txt
+  One actual CI #177 Linux AppImage ELF matches the official Ubuntu package
+  SONAME, GNU Build-ID and executable text; dynamic metadata differs.
+  The prior emitted AppImage lacks the exact package copyright bytes.
+  These proposed additional notices have not yet been verified in a later
+  emitted package. Source transformation, applicability, corresponding
+  source, replacement/relink and recipient delivery remain unverified.
+  No other target binary membership or distribution clearance asserted.
