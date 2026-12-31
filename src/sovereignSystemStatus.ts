@@ -82,7 +82,7 @@ async function fetchTier34Health(
 > {
   const base = baseUrl.trim().replace(/\/$/, '');
   if (!base) {
-    return { kind: 'unreachable', error: 'No Sandbox Server URL configured — set Settings → Vault → Sandbox Server' };
+    return { kind: 'unreachable', error: 'No Sandbox Server URL configured — set Settings → Storage → Sandbox Server' };
   }
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), 8_000);
@@ -267,7 +267,7 @@ export async function checkSovereignSystemStatus(
 
   let tier34: SovereignServiceStatus;
   if (!backendUrl) {
-    tier34 = makeStatus('tier34', 'offline', checkedAt, 'No Sandbox Server URL configured — set Settings → Vault → Sandbox Server');
+    tier34 = makeStatus('tier34', 'offline', checkedAt, 'No Sandbox Server URL configured — set Settings → Storage → Sandbox Server');
   } else if (health.kind === 'unreachable') {
     tier34 = makeStatus('tier34', 'offline', checkedAt, health.error);
   } else if (health.kind === 'http_error' || health.kind === 'unhealthy') {

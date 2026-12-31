@@ -182,6 +182,17 @@ async function searchViaTier34(query: string, limit: number): Promise<AudiobookC
   return remote?.books ?? [];
 }
 
+// Discovery is best-effort: one unavailable catalog must not erase other results.
+async function searchAvailable(
+  search: () => Promise<AudiobookCatalogBook[]>,
+): Promise<AudiobookCatalogBook[]> {
+  try {
+    return await search();
+  } catch {
+    return [];
+  }
+}
+
 export async function searchAudiobookCatalog(
   query: string,
   limit = 24,
@@ -191,15 +202,14 @@ export async function searchAudiobookCatalog(
 
   const perSource = Math.max(4, Math.ceil(limit / AUDIOBOOK_CATALOG_SOURCES.length));
   // Scrape client is dynamically imported so shell/Podcasts never pay for sitemap parsers.
-  const scrapeSearch = import('./audiobookScrapeClient').then((m) =>
-    m.searchScrapeAudiobooksClient(q, perSource),
-  );
   const [remote, rssLocal, gutenbergLocal, loyalbooksLocal, scrapeLocal] = await Promise.all([
-    searchViaTier34(q, limit),
-    searchRssAudiobooks(q, perSource),
-    searchGutenbergAudiobooksClient(q, perSource),
-    searchLoyalbooksAudiobooksClient(q, perSource),
-    scrapeSearch,
+    searchAvailable(() => searchViaTier34(q, limit)),
+    searchAvailable(() => searchRssAudiobooks(q, perSource)),
+    searchAvailable(() => searchGutenbergAudiobooksClient(q, perSource)),
+    searchAvailable(() => searchLoyalbooksAudiobooksClient(q, perSource)),
+    searchAvailable(() => import('./audiobookScrapeClient').then((m) =>
+      m.searchScrapeAudiobooksClient(q, perSource),
+    )),
   ]);
 
   if (remote.length > 0) {
@@ -234,7 +244,7 @@ export async function searchAudiobookCatalog(
   }
 
   // Tier34 offline — reuse on-device results already fetched + LibriVox API.
-  const librivox = await searchLibrivoxClient(q, perSource);
+  const librivox = await searchAvailable(() => searchLibrivoxClient(q, perSource));
   return dedupeAudiobookBooks([
     ...librivox,
     ...rssLocal,

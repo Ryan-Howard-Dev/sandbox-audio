@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import OfflineStatusBanner from '../components/OfflineStatusBanner';
 import { useTranslation } from '../i18n';
+import './DiscoverLibraryOpenVinyl.css';
 import { pingLibraryServer } from '../library/libraryApi';
 import {
   fetchLibraryAlbums,
@@ -47,7 +48,7 @@ type LibraryView = 'home' | 'album' | 'playlist' | 'search';
 function ServerBadge({ type }: { type: LibraryServerType }) {
   const label = type === 'jellyfin' ? 'Jellyfin' : 'Navidrome';
   return (
-    <span className="font-mono text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--border)] text-[var(--text-mid)]">
+    <span className="ov-library-badge font-mono text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border border-[var(--border)] text-[var(--text-mid)]">
       {label}
     </span>
   );
@@ -64,13 +65,13 @@ function AlbumCard({
     <button
       type="button"
       onClick={onOpen}
-      className="text-left rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--bg-elevated)] hover:border-accent/40 transition-colors touch-manipulation"
+      className="ov-library-album text-left rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--bg-elevated)] hover:border-accent/40 transition-colors touch-manipulation"
     >
       <div
-        className="aspect-square w-full"
+        className="ov-library-art aspect-square w-full"
         style={{ background: seedGradient(`${album.artist}-${album.title}`) }}
       />
-      <div className="p-3 space-y-0.5">
+      <div className="ov-library-album-meta p-3 space-y-0.5">
         <p className="text-sm font-semibold truncate">{album.title}</p>
         <p className="text-xs text-[var(--text-mid)] truncate">{album.artist}</p>
       </div>
@@ -258,7 +259,7 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
 
   if (tier34Up === false) {
     return (
-      <div className="p-4 space-y-4 max-w-3xl mx-auto">
+      <div className="ov-server-library p-4 space-y-4 max-w-3xl mx-auto">
         <h1 className="font-display text-xl font-black uppercase tracking-wider">{t('library.title')}</h1>
         <OfflineStatusBanner message={t('library.tier34Required')} />
       </div>
@@ -267,13 +268,13 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
 
   if (servers.length === 0) {
     return (
-      <div className="p-4 space-y-6 max-w-lg mx-auto">
+      <div className="ov-server-library p-4 space-y-6 max-w-lg mx-auto">
         <div className="space-y-2">
           <h1 className="font-display text-xl font-black uppercase tracking-wider">{t('library.title')}</h1>
           <p className="text-sm text-[var(--text-mid)]">{t('library.emptyHint')}</p>
         </div>
         {showAddForm ? (
-          <div className="space-y-3 border border-[var(--border)] rounded-xl p-4">
+          <div className="ov-library-form space-y-3 border border-[var(--border)] rounded-xl p-4">
             <label className="block space-y-1">
               <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-mid)]">
                 {t('library.serverType')}
@@ -307,14 +308,14 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
                 type="button"
                 disabled={loading}
                 onClick={() => void handleAddServer()}
-                className="flex-1 rounded-lg bg-accent text-black font-semibold py-2 text-sm touch-manipulation"
+                className="ov-library-primary flex-1 rounded-lg bg-accent text-black font-semibold py-2 text-sm touch-manipulation"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('library.connect')}
               </button>
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="px-4 rounded-lg border border-[var(--border)] text-sm touch-manipulation"
+                className="ov-library-action px-4 rounded-lg border border-[var(--border)] text-sm touch-manipulation"
               >
                 {t('common.cancel')}
               </button>
@@ -324,7 +325,7 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
           <button
             type="button"
             onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--border)] px-4 py-3 text-sm w-full touch-manipulation hover:border-accent/50"
+            className="ov-library-action flex items-center gap-2 rounded-xl border border-dashed border-[var(--border)] px-4 py-3 text-sm w-full touch-manipulation hover:border-accent/50"
           >
             <Plus className="w-4 h-4" />
             {t('library.addServer')}
@@ -335,8 +336,8 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
   }
 
   return (
-    <div className="flex flex-col min-h-0 flex-1">
-      <div className="px-4 pt-4 pb-3 border-b border-[var(--border)] space-y-3">
+    <div className="ov-server-library flex flex-col min-h-0 flex-1">
+      <div className="ov-library-header px-4 pt-4 pb-3 border-b border-[var(--border)] space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="font-display text-xl font-black uppercase tracking-wider">{t('library.title')}</h1>
@@ -351,7 +352,7 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="p-2 rounded-lg border border-[var(--border)] touch-manipulation"
+            className="ov-library-action p-2 rounded-lg border border-[var(--border)] touch-manipulation"
             aria-label={t('library.addServer')}
           >
             <Plus className="w-4 h-4" />
@@ -390,14 +391,14 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
           </div>
           <button
             type="submit"
-            className="px-4 rounded-lg border border-[var(--border)] text-sm touch-manipulation"
+            className="ov-library-action px-4 rounded-lg border border-[var(--border)] text-sm touch-manipulation"
           >
             {t('library.search')}
           </button>
         </form>
 
         {showAddForm ? (
-          <div className="border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div className="ov-library-form border border-[var(--border)] rounded-xl p-3 space-y-2">
             <select
               value={form.type}
               onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as LibraryServerType }))}
@@ -429,7 +430,7 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
               type="button"
               disabled={loading}
               onClick={() => void handleAddServer()}
-              className="w-full rounded-lg bg-accent text-black font-semibold py-2 text-sm"
+              className="ov-library-primary w-full rounded-lg bg-accent text-black font-semibold py-2 text-sm"
             >
               {t('library.connect')}
             </button>
@@ -451,7 +452,8 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
                 setTracks([]);
                 setSearchResults(null);
               }}
-              className="p-2 rounded-lg border border-[var(--border)] touch-manipulation"
+              className="ov-library-action p-2 rounded-lg border border-[var(--border)] touch-manipulation"
+              aria-label={t('common.back')}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -500,13 +502,13 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
                   <Radio className="w-4 h-4 text-accent" />
                   <h2 className="font-mono text-[10px] uppercase tracking-widest">{t('library.playlists')}</h2>
                 </div>
-                <ul className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-xl overflow-hidden">
+                <ul className="ov-library-list divide-y divide-[var(--border)] border border-[var(--border)] rounded-xl overflow-hidden">
                   {playlists.map((pl) => (
                     <li key={pl.id}>
                       <button
                         type="button"
                         onClick={() => void openPlaylist(pl)}
-                        className="w-full text-left px-4 py-3 hover:bg-[var(--bg-elevated)] touch-manipulation"
+                        className="ov-library-row w-full text-left px-4 py-3 hover:bg-[var(--bg-elevated)] touch-manipulation"
                       >
                         <p className="font-medium truncate">{pl.name}</p>
                         {pl.songCount != null ? (
@@ -552,7 +554,7 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
       </div>
 
       {activeServer ? (
-        <div className="px-4 py-3 border-t border-[var(--border)]">
+        <div className="ov-library-footer px-4 py-3 border-t border-[var(--border)]">
           <button
             type="button"
             onClick={() => {
@@ -561,7 +563,7 @@ export default function LibraryStationView({ onPlay, onPlayAlbum }: LibraryStati
               setServers(next);
               setActiveServerId(next[0]?.id ?? null);
             }}
-            className="flex items-center gap-2 text-xs text-[var(--text-mid)] hover:text-red-400 touch-manipulation"
+            className="ov-library-remove flex items-center gap-2 text-xs text-[var(--text-mid)] hover:text-red-400 touch-manipulation"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {t('library.removeServer')}
@@ -580,13 +582,13 @@ function TrackList({
   onPlay: (track: LibraryTrack) => void;
 }) {
   return (
-    <ul className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-xl overflow-hidden">
+    <ul className="ov-library-list divide-y divide-[var(--border)] border border-[var(--border)] rounded-xl overflow-hidden">
       {tracks.map((track) => (
         <li key={track.id}>
           <button
             type="button"
             onClick={() => onPlay(track)}
-            className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--bg-elevated)] touch-manipulation"
+            className="ov-library-row w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--bg-elevated)] touch-manipulation"
           >
             <Music2 className="w-4 h-4 shrink-0 text-[var(--text-mid)]" />
             <div className="min-w-0 flex-1">

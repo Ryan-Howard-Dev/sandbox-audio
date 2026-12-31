@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Sandbox Audio — self-hosted player and library for music, podcasts and audiobooks." />
-    <meta name="theme-color" content="#07080c" />
+    <meta name="theme-color" content="#45575a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#d6e1d9" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -17,9 +18,16 @@
       body {
         margin: 0;
         padding: 0;
-        background: #07080c;
-        color: #f0f0f0;
+        background: #d6e1d9;
+        color: #24393a;
         min-height: 100%;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #45575a;
+          color: #eff1e8;
+        }
       }
       #root {
         min-height: 100vh;

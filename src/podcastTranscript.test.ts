@@ -1,10 +1,6 @@
-import { describe, expect, it, beforeAll, afterAll } from 'vitest';
+import { describe, expect, it, beforeAll, afterAll, vi } from 'vitest';
 import { parseWhisperJsonOutput } from '../tier34-server/lib/whisperRunner';
-import {
-  savePodcastTranscript,
-  searchPodcastTranscripts,
-} from '../tier34-server/lib/podcastTranscriptStorage';
-import { mkdirSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -26,13 +22,19 @@ describe('whisperRunner', () => {
 });
 
 describe('podcastTranscriptStorage search', () => {
-  const prev = process.env.TIER34_STORAGE_PATH;
-  const storage = join(tmpdir(), `sandbox-transcript-test-${Date.now()}`);
+  let prev: string | undefined;
+  let storage: string | undefined;
+  let transcriptStorage: typeof import('../tier34-server/lib/podcastTranscriptStorage');
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    prev = process.env.TIER34_STORAGE_PATH;
+    storage = mkdtempSync(join(tmpdir(), 'sandbox-transcript-test-'));
     process.env.TIER34_STORAGE_PATH = storage;
-    mkdirSync(storage, { recursive: true });
-    savePodcastTranscript({
+    // lockerPaths captures the storage root at module evaluation. Set the
+    // isolated root before importing storage, including any cached dependency.
+    vi.resetModules();
+    transcriptStorage = await import('../tier34-server/lib/podcastTranscriptStorage');
+    transcriptStorage.savePodcastTranscript({
       episodeId: 'feed-test:ep-1',
       feedId: 'feed-test',
       feedTitle: 'Off Grid Hour',
@@ -47,13 +49,18 @@ describe('podcastTranscriptStorage search', () => {
   });
 
   afterAll(() => {
-    if (prev) process.env.TIER34_STORAGE_PATH = prev;
+    if (prev !== undefined) process.env.TIER34_STORAGE_PATH = prev;
     else delete process.env.TIER34_STORAGE_PATH;
-    if (existsSync(storage)) rmSync(storage, { recursive: true, force: true });
+    if (storage && existsSync(storage)) rmSync(storage, { recursive: true, force: true });
+    vi.resetModules();
   });
 
   it('finds episodes by transcript tokens', () => {
-    const hits = searchPodcastTranscripts('mesh privacy', 5);
+    const transcriptDir = join(storage!, 'podcast-transcripts');
+    expect(transcriptStorage.getTranscriptStatus(true, false, 'base').storageRoot).toBe(transcriptDir);
+    expect(existsSync(join(transcriptDir, 'feed-test:ep-1.json'))).toBe(true);
+    expect(existsSync(join(transcriptDir, 'index.json'))).toBe(true);
+    const hits = transcriptStorage.searchPodcastTranscripts('mesh privacy', 5);
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]?.episodeTitle).toBe('Solar mesh networks');
     expect(hits[0]?.snippet.toLowerCase()).toContain('mesh');

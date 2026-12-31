@@ -141,6 +141,8 @@ export default function AlbumCreditsModal({
       open={open}
       onClose={() => !fetching && onClose()}
       title="Album credits"
+      overlayClassName="ov-music-modal-overlay"
+      panelClassName="ov-music-modal-panel"
       maxWidth="max-w-2xl"
       borderAccent
     >

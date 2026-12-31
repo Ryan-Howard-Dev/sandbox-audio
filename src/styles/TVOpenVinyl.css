@@ -1,0 +1,313 @@
+/* TV-only Open Vinyl treatment, with a single reading plate and remote focus.
+   Real app uses shell-root--tv from tvDetection; no desktop/mobile route is selected here. */
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.tv-home,.tv-playback,#tv-drawer-panel,.tv-queue-panel) {
+  --tv-ink: var(--ov-heading);
+  --tv-sub: var(--ov-secondary);
+  --tv-action: var(--ov-control);
+  --tv-focus: var(--ov-focus);
+  --tv-plate: var(--ov-room-solid);
+  --tv-rule: var(--ov-hairline);
+  --text: var(--tv-ink);
+  --text-primary: var(--tv-ink);
+  --text-heading: var(--tv-ink);
+  --text-mid: var(--tv-sub);
+  --text-dim: var(--tv-sub);
+  color: var(--tv-ink);
+  font-family: var(--font-sans, system-ui);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-home {
+  padding-block: clamp(1rem, 3vh, 2.75rem);
+  background: transparent;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-home > header {
+  padding-inline: clamp(2rem, 4vw, 5rem);
+  margin-bottom: clamp(1rem, 3vh, 2.5rem);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.tv-home,.tv-playback) h1 {
+  font-size: clamp(2.2rem, 4vw, 4.25rem);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.13;
+  text-transform: none;
+  color: var(--tv-ink);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-home > header > div > p {
+  color: var(--tv-sub);
+  font: 650 1rem/1.4 var(--font-sans,system-ui);
+  letter-spacing: .08em;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-row {
+  margin-bottom: 1.25rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-row > div:first-child {
+  padding-inline: clamp(2rem,4vw,5rem);
+  border-bottom: 1px solid var(--tv-rule);
+  padding-bottom: .5rem;
+  margin-bottom: .25rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-row h2 {
+  color: var(--tv-ink);
+  font: 650 clamp(1.35rem,2vw,2rem)/1.35 var(--font-display,system-ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-row > div:first-child > svg { color: var(--tv-action); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-row-scroller {
+  padding-inline: clamp(2rem,4vw,5rem);
+  padding-block: .6rem 1rem;
+  gap: clamp(1rem,2.4vw,2.5rem);
+  scroll-padding-inline: clamp(2rem,4vw,5rem);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-card {
+  width: clamp(10rem,14vw,16rem);
+  height: auto;
+  min-height: 0;
+  padding: .35rem;
+  border: 2px solid transparent;
+  border-radius: .4rem;
+  background: transparent;
+  overflow: visible;
+  color: var(--tv-ink);
+  box-shadow: none;
+  transition: none;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-card-art {
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: .25rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-card-copy {
+  padding: .55rem 0 0;
+  gap: .3rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-card-copy p:first-child {
+  color: var(--tv-ink);
+  font-size: clamp(1.1rem,1.5vw,1.5rem);
+  line-height: 1.3;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-card-copy p:nth-child(2) {
+  color: var(--tv-sub);
+  font-size: clamp(.95rem,1.2vw,1.2rem);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-card-badge {
+  padding: 0;
+  color: var(--tv-action);
+  border: 0;
+  background: transparent;
+  font-size: .9rem;
+  letter-spacing: .015em;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-now-playing-pill {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tv-ink);
+  box-shadow: none;
+  padding: .5rem 0;
+  min-height: 3.5rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-now-playing-pill > div:nth-child(2) p:first-child {
+  color: var(--tv-sub);
+  font-size: .9rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-now-playing-pill > div:nth-child(2) p:nth-child(2) {
+  color: var(--tv-ink);
+  font-size: 1.2rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-home > div:last-child:not(.tv-row) p { color: var(--tv-sub); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback {
+  overflow-y: auto;
+  padding: clamp(1.25rem,4vh,4rem) clamp(2rem,4vw,5rem);
+  gap: clamp(1rem,3vh,3rem);
+  background: transparent;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback--hypnotic::before,
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback--hypnotic::after,
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .vinyl-universe--tv::before,
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .vinyl-universe--tv::after { animation: none; opacity: 0; }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-hero {
+  flex-direction: row;
+  align-items: center;
+  gap: clamp(1.25rem,5vw,5rem);
+  width: 100%;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback .vinyl-universe--tv,
+.shell-root--tv .tv-spoken-art {
+  flex: 0 0 auto;
+  width: min(32vw,45vh,28rem);
+  aspect-ratio: 1;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback .vinyl-disc--tv {
+  width: min(32vw,45vh,28rem);
+  height: min(32vw,45vh,28rem);
+  box-shadow: 0 12px 30px var(--ov-shadow);
+}
+/* Spoken-word artwork uses a flat square. It is never converted into a fake record. */
+.shell-root--tv .tv-spoken-art {
+  display: grid;
+  place-items: center;
+  background: var(--ov-room-solid,var(--bg-card));
+  color: var(--ov-control,var(--text));
+  border: 1px solid var(--ov-hairline,var(--border));
+  border-radius: .4rem;
+  overflow: hidden;
+}
+.shell-root--tv .tv-spoken-art img { width: 100%; height: 100%; object-fit: cover; }
+.shell-root--tv .tv-spoken-art > svg { width: 45%; height: 45%; }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-spoken-art { box-shadow: 0 10px 28px var(--ov-shadow); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-copy {
+  align-items: flex-start;
+  text-align: left;
+  min-width: 0;
+  gap: .75rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-copy > p {
+  color: var(--tv-sub);
+  font-size: clamp(1.15rem,1.8vw,1.75rem);
+  letter-spacing: 0;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-copy > p:first-child {
+  color: var(--tv-action);
+  font-size: 1rem;
+  font-weight: 650;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-times {
+  color: var(--tv-sub);
+  font-size: clamp(.95rem,1.3vw,1.3rem);
+  font-variant-numeric: tabular-nums;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-scrub {
+  min-height: 2.75rem;
+  accent-color: var(--ov-thumb);
+  color: var(--ov-rail);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-controls {
+  border-top: 1px solid var(--tv-rule);
+  padding-top: clamp(.75rem,2vh,1.6rem);
+  gap: clamp(.6rem,1.8vw,1.8rem);
+  max-width: 100%;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-btn {
+  width: clamp(3.5rem,4.6vw,5.5rem);
+  height: clamp(3.5rem,4.6vw,5.5rem);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: .3rem;
+  color: var(--tv-action);
+  box-shadow: none;
+  transition: none;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-primary-play {
+  width: clamp(4.25rem,5.7vw,6.5rem);
+  height: clamp(4.25rem,5.7vw,6.5rem);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-btn[aria-pressed="true"] {
+  border-bottom-color: var(--tv-action);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-btn > span {
+  color: var(--tv-action);
+  background: transparent;
+  font-size: .85rem;
+  font-weight: 700;
+}
+.shell-root--tv .tv-playback-back {
+  position: relative;
+  align-self: flex-start;
+  min-height: 3rem;
+  padding: .5rem;
+  color: var(--ov-control,var(--text));
+  font: 600 1rem/1.3 var(--font-sans,system-ui);
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel {
+  width: clamp(16rem,25vw,25rem);
+  background: var(--tv-plate);
+  border-right: 1px solid var(--tv-rule);
+  box-shadow: 10px 0 24px var(--ov-shadow);
+  border-radius: 0;
+  overflow-y: auto;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel h2 {
+  color: var(--tv-ink);
+  text-transform: none;
+  font-size: 2rem;
+  letter-spacing: 0;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel p {
+  color: var(--tv-sub);
+  font: 650 1rem/1.3 var(--font-sans,system-ui);
+  letter-spacing: 0;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel nav button {
+  border: 0;
+  border-inline-start: 4px solid transparent;
+  min-height: 3.75rem;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tv-ink);
+  box-shadow: none;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel nav button[aria-current="page"] { border-inline-start-color: var(--tv-action); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel nav button svg { color: var(--tv-action); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel nav button span span:first-child { font-size: clamp(1.1rem,1.5vw,1.5rem); color: var(--tv-ink); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel nav button span span:nth-child(2) { font-size: .9rem; color: var(--tv-sub); text-transform: none; }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(#tv-drawer-overlay-void,.tv-queue-backdrop) { backdrop-filter: none; background: color-mix(in srgb,#121a1b 60%,transparent); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-panel {
+  background: var(--tv-plate) !important;
+  backdrop-filter: none;
+  box-shadow: -10px 0 24px var(--ov-shadow);
+  width: clamp(20rem,32vw,35rem);
+  max-width: 90vw;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-panel header { border-bottom: 1px solid var(--tv-rule); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-panel header h2 {
+  color: var(--tv-ink);
+  font-size: 1.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-panel p {
+  color: var(--tv-sub);
+  font-size: 1.05rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-row {
+  border: 0;
+  border-bottom: 1px solid var(--tv-rule);
+  border-inline-start: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: .6rem .25rem;
+}
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-row[data-current="true"] { border-inline-start-color: var(--tv-action); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-row p:first-child { font-size: 1.18rem; color: var(--tv-ink); }
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-queue-panel :is(button,a) {
+  min-width: 3rem;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tv-action);
+  font-size: 1rem;
+  text-transform: none;
+}
+/* TV D-pad uses programmatic focus, so use :focus (not pointer-dependent focus-visible)
+   for a thick non-scaling outline, retaining a clear selected-vs-focused distinction. */
+.shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.tv-home,.tv-playback,#tv-drawer-panel,.tv-queue-panel) :is(button,input,a):focus {
+  outline: 3px solid var(--tv-focus);
+  outline-offset: 3px;
+  box-shadow: none;
+  transform: none;
+  background-color: var(--ov-hover);
+}
+.shell-root--tv .tv-playback-back:focus { outline: 3px solid var(--ov-focus,var(--accent-brand)); outline-offset: 2px; }
+@media (max-height: 700px) {
+  .shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback { justify-content: flex-start; gap: .7rem; }
+  .shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .tv-playback-controls { gap: .5rem; }
+  .shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) #tv-drawer-panel > div { margin-top: 0; gap: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-root--tv:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.tv-home,.tv-playback,#tv-drawer-panel,.tv-queue-panel) :is(button,input,a) { transition: none; }
+}

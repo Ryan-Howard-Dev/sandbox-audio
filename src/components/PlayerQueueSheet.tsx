@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   GripVertical,
@@ -18,6 +18,8 @@ import { formatTime } from '../stations/theme';
 import { useTranslation } from '../i18n';
 import MixRadioChips from './MixRadioChips';
 import { useQueueSheetSwipe } from '../mobile/useQueueSheetSwipe';
+import { resolvePlaybackVisualKind, type PlaybackVisualKind } from '../spokenWordPlayback';
+import './PlayerQueueSheetOpenVinyl.css';
 
 export interface PlayerQueueSheetProps {
   open: boolean;
@@ -25,6 +27,8 @@ export interface PlayerQueueSheetProps {
   playQueue: MediaEnvelope[];
   queueIndex: number;
   activeEnvelope?: MediaEnvelope | null;
+  /** Same current visual identity as the parent player, including opaque remote speech IDs. */
+  mediaKind?: PlaybackVisualKind;
   mixRadioSession?: MixRadioSession | null;
   /** Whole-sentence fallback ("Playing from locker") for queues no mix session can name. */
   playingFromLabel?: string;
@@ -92,6 +96,7 @@ export default function PlayerQueueSheet({
   playQueue,
   queueIndex,
   activeEnvelope = null,
+  mediaKind,
   mixRadioSession = null,
   playingFromLabel,
   title,
@@ -112,6 +117,31 @@ export default function PlayerQueueSheet({
   onAddToPlaylist,
 }: PlayerQueueSheetProps) {
   const { t } = useTranslation();
+  // Live envelope identity wins over any stale queue index or prior mix session.
+  // A canonical book/podcast must never expose a music-only radio command.
+  const visualKind = resolvePlaybackVisualKind(activeEnvelope, mediaKind);
+  const music = visualKind === 'music';
+  // Capture actual focus at ref detachment, not during render or from stale focus history.
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const removedFocusedAction = useRef<HTMLButtonElement | null>(null);
+  const previousView = useRef({ open, music });
+  const musicActionRef = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    return () => {
+      if (button.ownerDocument.activeElement === button) removedFocusedAction.current = button;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const previous = previousView.current;
+    previousView.current = { open, music };
+    const removed = removedFocusedAction.current;
+    removedFocusedAction.current = null;
+    const close = closeRef.current;
+    if (previous.open && previous.music && open && !music && removed && !removed.isConnected &&
+        close?.isConnected && removed.ownerDocument.activeElement === removed.ownerDocument.body) {
+      close.focus({ preventScroll: true });
+    }
+  });
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const queueCloseSwipe = useQueueSheetSwipe({
@@ -128,8 +158,8 @@ export default function PlayerQueueSheet({
   );
 
   const sourceName = useMemo(
-    () => resolveQueueSourceName(mixRadioSession),
-    [mixRadioSession],
+    () => resolveQueueSourceName(music ? mixRadioSession : null),
+    [mixRadioSession, music],
   );
   const sourceText = sourceName
     ? t(`player.queueSheet.${sourceName.key}`, sourceName.params)
@@ -141,6 +171,7 @@ export default function PlayerQueueSheet({
     <section
       className={`player-queue-sheet${open ? ' player-queue-sheet--open' : ''}`}
       aria-hidden={!open}
+      data-playback-kind={visualKind}
       aria-label={t('player.queueSheet.title')}
     >
       {/*
@@ -204,6 +235,7 @@ export default function PlayerQueueSheet({
           {...queueClosePan}
           onClick={closeQueueTap}
           style={{ touchAction: 'none' }}
+          ref={closeRef}
           aria-label={t('player.queueSheet.close')}
         >
           <ChevronDown className="w-4 h-4" strokeWidth={2} />
@@ -223,9 +255,10 @@ export default function PlayerQueueSheet({
             <span className="player-queue-source-name truncate">{sourceText}</span>
           )}
         </span>
-        {onSaveQueue ? (
+        {music && onSaveQueue ? (
           <button
             type="button"
+            ref={musicActionRef}
             className="player-queue-save touch-manipulation"
             onClick={onSaveQueue}
             disabled={saveDisabled}
@@ -237,9 +270,10 @@ export default function PlayerQueueSheet({
       </div>
 
       <MixRadioChips
-        enabled={mixRadioEnabled}
-        onTrackRadio={onTrackRadio}
-        onArtistMix={onArtistMix}
+        enabled={music && mixRadioEnabled}
+        musicActionRef={musicActionRef}
+        onTrackRadio={music ? onTrackRadio : undefined}
+        onArtistMix={music ? onArtistMix : undefined}
         onAddToPlaylist={onAddToPlaylist}
         className="player-chip-row--queue"
       />

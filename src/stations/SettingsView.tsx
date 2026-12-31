@@ -1,3 +1,4 @@
+import './SettingsOpenVinyl.css';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LogOut,
@@ -22,6 +23,7 @@ import {
 import SandboxSwitch from '../components/SandboxSwitch';
 import TasteRecipePanel from '../components/TasteRecipePanel';
 import NavPinTabsSettings from '../components/settings/NavPinTabsSettings';
+import GettingStartedGuide from '../components/settings/GettingStartedGuide';
 import StorageReclaimCard from '../components/settings/StorageReclaimCard';
 import SettingsGroup from '../components/settings/SettingsGroup';
 import SettingsMobileRoot, {
@@ -38,7 +40,7 @@ import {
 import SettingsToggleRow from '../components/settings/SettingsToggleRow';
 import SettingsSearchBar from '../components/settings/SettingsSearchBar';
 import SettingsSearchResults from '../components/settings/SettingsSearchResults';
-import SettingsSectionAnchor from '../components/settings/SettingsSectionAnchor';
+import SettingsSectionAnchor, { revealSettingsDisclosure } from '../components/settings/SettingsSectionAnchor';
 import { SETTINGS_SEARCH_ANCHORS } from '../components/settings/settingsSearchAnchors';
 import VinylSettingsPanel from '../components/settings/VinylSettingsPanel';
 import {
@@ -76,6 +78,7 @@ import {
   type IntensityId,
 } from '../engineTheme';
 import { THEME_PRESETS } from '../themePresets';
+import { readOpenVinylAppearance, readOpenVinylTone, setOpenVinylAppearance, type OpenVinylAppearance } from '../openVinylAppearance';
 import { clearLockerVault } from '../lockerStorage';
 import { LOCKER_USER_DELETE_CONFIRMED } from '../lockerDeleteGuard';
 import {
@@ -495,10 +498,10 @@ const RADIUS_KEY = 'sandbox_border_radius';
 const CARD_SCALE_KEY = 'cardScale';
 
 const ARCHITECT_FONT_LABEL_KEYS: Record<PlatformFontId, string> = {
-  'plex-mono': 'settings.architect.fonts.terminalMono',
-  barlow: 'settings.architect.fonts.commandDisplay',
-  jetbrains: 'settings.architect.fonts.signalCode',
-  inter: 'settings.architect.fonts.cleanOps',
+  'plex-mono': 'settings.architect.displayFonts.terminalMono',
+  barlow: 'settings.architect.displayFonts.commandDisplay',
+  jetbrains: 'settings.architect.displayFonts.signalCode',
+  inter: 'settings.architect.displayFonts.cleanOps',
 };
 
 const BORDER_RADIUS_OPTIONS = [
@@ -818,6 +821,20 @@ export default function SettingsView({
   );
   const [deviceFingerprint, setDeviceFingerprint] = useState<string | null>(null);
   const [themeTone, setThemeTone] = useState(() => resolveThemeTone());
+  const [appearanceMode, setAppearanceMode] = useState(() => readOpenVinylAppearance(themeTone));
+  const [appearanceSaveError, setAppearanceSaveError] = useState(false);
+  useEffect(() => {
+    const sync = () => setAppearanceMode(readOpenVinylAppearance());
+    window.addEventListener('sandbox-theme-change', sync);
+    window.addEventListener('storage', sync);
+    sync();
+    return () => { window.removeEventListener('sandbox-theme-change', sync); window.removeEventListener('storage', sync); };
+  }, [themeTone]);
+  const chooseAppearance = (mode: OpenVinylAppearance) => {
+    const saved = setOpenVinylAppearance(mode);
+    setAppearanceSaveError(!saved);
+    if (saved) setAppearanceMode(mode);
+  };
   const [accentHex, setAccentHex] = useState(() => loadStr(ACCENT_HEX_KEY, FOCUS_ACCENT_HEX));
   const [borderRadius, setBorderRadius] = useState(() => loadStr(RADIUS_KEY, '12px'));
   const [cardScale, setCardScale] = useState(() => {
@@ -833,11 +850,12 @@ export default function SettingsView({
   const [language, setLanguage] = useState<AppLanguage>(() => loadLanguage());
   const engineSettings = loadPlaybackEngineSettings();
   const [backendUrl, setBackendUrl] = useState(() =>
-    loadStr(
+    isTauri() ? getTier34BaseUrl() : loadStr(
       BACKEND_URL_KEY,
-      isCapacitorNative() || isTauri() ? '' : 'http://localhost:3001',
+      isCapacitorNative() ? '' : 'http://localhost:3001',
     ),
   );
+  const [backendSaveError, setBackendSaveError] = useState(false);
   const [prowlarrUrl, setProwlarrUrl] = useState(engineSettings.prowlarrUrl);
   const [prowlarrApiKey, setProwlarrApiKey] = useState(engineSettings.prowlarrApiKey);
   const [realDebridApiKey, setRealDebridApiKey] = useState(engineSettings.realDebridApiKey);
@@ -1115,8 +1133,8 @@ export default function SettingsView({
       setLanPartyEnabled(isLanPartyMode());
       setDjAudioRouting(isDjAudioRoutingEnabled());
       setBackendUrl(
-        prefsGetItem(BACKEND_URL_KEY)?.trim() ??
-          (isCapacitorNative() || isTauri() ? '' : 'http://localhost:3001'),
+        isTauri() ? getTier34BaseUrl() : prefsGetItem(BACKEND_URL_KEY)?.trim() ??
+          (isCapacitorNative() ? '' : 'http://localhost:3001'),
       );
     };
     window.addEventListener('sandbox-settings-change', onSettingsChange);
@@ -1621,7 +1639,7 @@ export default function SettingsView({
       label: t('settings.categories.security'),
       subtitle: t('settings.categories.securityDesc'),
       icon: Shield,
-      group: 'advanced',
+      group: 'system',
     },
     {
       id: 'about',
@@ -1740,6 +1758,7 @@ export default function SettingsView({
     const timer = window.setTimeout(() => {
       const anchor = document.querySelector(`[data-settings-anchor="${anchorId}"]`);
       if (anchor) {
+        revealSettingsDisclosure(anchor);
         anchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const section = anchor.closest('.settings-anchor-section');
         if (section) {
@@ -1798,16 +1817,73 @@ export default function SettingsView({
   const cacheEntries = getSearchCacheSnapshot();
   const providerScores = searchFeedback.getAllScores();
 
+  // Exact existing operational routes; do not style unknown routes or custom/HC themes.
+  const openVinylOperationalRoute = ['fidelity', 'playback', 'addons', 'security', 'diagnostics', 'telemetry', 'vault', 'vinyl', 'about'].includes(activeTab);
+  const openVinylTone = (showMobileRoot || activeTab === 'architect' || openVinylOperationalRoute)
+    ? readOpenVinylTone(themeTone) : undefined;
+  const operationalAccentStyle = { color: 'var(--ov-settings-action, hsl(var(--accent-h), var(--accent-s), var(--accent-l)))' };
+  const operationalAccentBorder = { borderColor: 'var(--ov-settings-action, hsl(var(--accent-h), var(--accent-s), var(--accent-l)))' };
+  const operationalAccentBgSoft = { backgroundColor: 'var(--ov-settings-active, hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.12))' };
+  const scopedC = {
+    ...C,
+    bg: `var(--ov-settings-surface, ${C.bg})`,
+    track: `var(--ov-settings-track, ${C.bg})`,
+    border: `var(--ov-settings-border, ${C.border})`,
+    text: `var(--ov-settings-heading, ${C.text})`,
+    textMid: `var(--ov-settings-secondary, ${C.textMid})`,
+  };
   const cardStyle = {
-    backgroundColor: C.bg,
-    borderColor: C.border,
+    backgroundColor: scopedC.bg,
+    borderColor: scopedC.border,
     borderRadius,
   };
+
+  const renderThemePreset = (preset: (typeof THEME_PRESETS)[number]) => (
+                  <button
+                    key={preset.toneKey}
+                    type="button"
+                    onClick={() => {
+                      setThemeTone(preset.toneKey);
+                      setBorderRadius(preset.radius);
+                      prefsSetItem(RADIUS_KEY, preset.radius);
+                      const nextFontId = architectFontToPlatformId(preset.font);
+                      setFontId(nextFontId);
+                      applyPlatformTypography(nextFontId, fontSizePx);
+                      const next = applyThemePreset(preset.toneKey, {
+                        h: preset.focusH,
+                        s: preset.focusS,
+                        l: preset.focusL,
+                        hex: preset.focusHex,
+                      });
+                      setAccentHex(preset.focusHex);
+                      setHue(next.h);
+                      setAccentS(next.s);
+                      setAccentL(next.l);
+                      setIntensity(next.intensity);
+                    }}
+                    aria-pressed={themeTone === preset.toneKey}
+                    className="p-3 border text-left touch-manipulation settings-open-vinyl-preset"
+                    style={{
+                      borderRadius,
+                      borderColor: themeTone === preset.toneKey ? 'var(--accent-focus)' : scopedC.border,
+                      ...(themeTone === preset.toneKey ? accentBgSoft : {}),
+                    }}
+                  >
+                    <p className="text-sm font-semibold truncate">
+                      {t(`settings.architect.presets.${preset.presetKey}`)}
+                    </p>
+                    <p className="ui-card-meta line-clamp-2">
+                      {t(preset.descriptionKey)}
+                    </p>
+                  </button>
+  );
 
   return (
     <>
     <div
       className={`settings-view settings-page${isMobileLayout ? ' settings-view--mobile' : ''}`}
+      data-ov-settings-tone={openVinylTone}
+      data-ov-settings-operational={openVinylTone && openVinylOperationalRoute && !showMobileRoot ? activeTab : undefined}
     >
       {showMobileDrill ? (
         <header className="settings-mobile-toolbar settings-mobile-toolbar--sticky">
@@ -1827,13 +1903,13 @@ export default function SettingsView({
         </header>
       ) : (
         <header className="settings-header">
-          <p className="font-mono text-[9px] uppercase tracking-[0.3em] mb-1" style={accentStyle}>
+          <p className="ui-hint mb-1" style={accentStyle}>
             {t('settings.controlPanel')}
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-normal">
             {t('settings.title')}
           </h2>
-          <p className="font-mono text-xs mt-1" style={{ color: C.textMid }}>
+          <p className="ui-hint mt-1" style={{ color: scopedC.textMid }}>
             {t('settings.subtitle')}
           </p>
         </header>
@@ -1909,7 +1985,7 @@ export default function SettingsView({
               }}
             />
             <SettingsMobileRoot
-              categories={mobileCategories}
+              categories={mobileCategories.filter(c => c.group !== 'advanced')}
               onSelect={openMobileCategory}
               groupLabels={{
                 general: t('settings.groups.general'),
@@ -1918,13 +1994,28 @@ export default function SettingsView({
               }}
               statusFor={categoryStatusFor}
             />
+            <details className="border-b border-[var(--border)]">
+              <summary className="cursor-pointer touch-manipulation min-h-11 py-3 text-sm font-medium text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent-focus)]">
+                {t('settings.groups.advanced')}
+              </summary>
+            <SettingsMobileRoot
+              categories={mobileCategories.filter(c => c.group === 'advanced')}
+              onSelect={openMobileCategory}
+              groupLabels={{
+                general: t('settings.groups.general'),
+                system: t('settings.groups.system'),
+                advanced: t('settings.groups.advanced'),
+              }}
+              statusFor={categoryStatusFor}
+            />
+            </details>
           </>
         ) : (
         <div
           className={`settings-content${isMobileLayout ? ' settings-content--mobile-detail' : ''}`}
         >
           {activeTab === 'fidelity' && (
-            <div className="space-y-6">
+            <div className="space-y-6 settings-open-vinyl-operational">
               <div className="settings-anchor-section">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.fidelityQuality} />
                 <p className="ui-subsection-title">
@@ -1949,6 +2040,7 @@ export default function SettingsView({
                       setFidelity(mode.key);
                       saveFidelityPolicy(mode.key);
                     }}
+                    aria-pressed={fidelity === mode.key}
                     className={`p-4 text-left border min-h-[96px] flex flex-col justify-between touch-manipulation fidelity-card ${
                       fidelity === mode.key ? 'fidelity-card--selected' : 'fidelity-card--unselected'
                     }`}
@@ -1963,12 +2055,12 @@ export default function SettingsView({
                   </button>
                 ))}
               </div>
-              <div className="settings-anchor-section border-t pt-4 space-y-3" style={{ borderColor: C.border }}>
+              <div className="settings-anchor-section border-t pt-4 space-y-3" style={{ borderColor: scopedC.border }}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.fidelityCast} />
                 <p className="ui-subsection-title">
                   {t('settings.fidelity.castTitle')}
                 </p>
-                <div className="p-4 border rounded-xl space-y-3" style={cardStyle}>
+                <div className="p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                   <div>
                     <p className="font-mono text-xs font-semibold text-[var(--text)]">
                       {t('settings.fidelity.castSectionTitle')}
@@ -1995,7 +2087,7 @@ export default function SettingsView({
                               void openCastInExternalBrowser({ browser: loadCastBrowserChoice() })
                             }
                             className="inline-flex items-center gap-2 px-4 py-1.5 font-mono text-[10px] uppercase font-bold border touch-manipulation text-accent"
-                            style={{ borderRadius, ...accentBorder, ...accentBgSoft }}
+                            style={{ borderRadius, ...operationalAccentBorder, ...operationalAccentBgSoft }}
                           >
                             <Cast className="w-3.5 h-3.5" strokeWidth={2} />
                             {t('settings.fidelity.castOpenBrowser')}
@@ -2022,7 +2114,7 @@ export default function SettingsView({
                               .finally(() => setCastRequesting(false));
                           }}
                           className="inline-flex items-center gap-2 px-4 py-1.5 font-mono text-[10px] uppercase font-bold border touch-manipulation"
-                          style={{ borderRadius, ...accentBorder, ...accentBgSoft }}
+                          style={{ borderRadius, ...operationalAccentBorder, ...operationalAccentBgSoft }}
                         >
                           {castRequesting ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
@@ -2037,7 +2129,7 @@ export default function SettingsView({
                             type="button"
                             onClick={() => stopCinemaCast()}
                             className="px-4 py-1.5 font-mono text-[10px] uppercase font-bold border touch-manipulation"
-                            style={{ borderRadius, borderColor: C.border }}
+                            style={{ borderRadius, borderColor: scopedC.border }}
                           >
                             {t('settings.fidelity.castStop')}
                           </button>
@@ -2059,7 +2151,7 @@ export default function SettingsView({
                             void openCastInExternalBrowser({ browser: loadCastBrowserChoice() })
                           }
                           className="px-4 py-1.5 font-mono text-[10px] uppercase font-bold border touch-manipulation text-accent"
-                          style={{ borderRadius, ...accentBorder }}
+                          style={{ borderRadius, ...operationalAccentBorder }}
                         >
                           {t('settings.fidelity.castOpenChrome')}
                         </button>
@@ -2075,7 +2167,7 @@ export default function SettingsView({
                   ) : null}
                   <div
                     className="flex flex-wrap items-center gap-2 pt-2 border-t"
-                    style={{ borderColor: C.border }}
+                    style={{ borderColor: scopedC.border }}
                   >
                     <p className="w-full font-mono text-[10px] uppercase text-[var(--text-dim)]">
                       {t('settings.fidelity.castScreenMirrorTitle')}
@@ -2085,7 +2177,7 @@ export default function SettingsView({
                         type="button"
                         onClick={() => void startScreenMirror()}
                         className="px-3 py-1.5 font-mono text-[10px] uppercase border touch-manipulation"
-                        style={{ borderRadius, borderColor: C.border }}
+                        style={{ borderRadius, borderColor: scopedC.border }}
                       >
                         {t('settings.fidelity.castMirrorOverlay')}
                       </button>
@@ -2094,7 +2186,7 @@ export default function SettingsView({
                         type="button"
                         onClick={() => stopCinemaCast()}
                         className="px-3 py-1.5 font-mono text-[10px] uppercase border touch-manipulation"
-                        style={{ borderRadius, borderColor: C.border }}
+                        style={{ borderRadius, borderColor: scopedC.border }}
                       >
                         {t('settings.fidelity.castStopMirror')}
                       </button>
@@ -2103,7 +2195,7 @@ export default function SettingsView({
                       type="button"
                       onClick={() => openCinemaCastPopout()}
                       className="px-3 py-1.5 font-mono text-[10px] uppercase border touch-manipulation text-[var(--text-mid)]"
-                      style={{ borderRadius, borderColor: C.border }}
+                      style={{ borderRadius, borderColor: scopedC.border }}
                     >
                       {t('settings.fidelity.castPopout')}
                     </button>
@@ -2120,7 +2212,7 @@ export default function SettingsView({
                   ) : null}
                   <div
                     className="flex flex-col gap-3 pt-3 border-t"
-                    style={{ borderColor: C.border }}
+                    style={{ borderColor: scopedC.border }}
                   >
                     <div>
                       <p className="font-mono text-xs font-semibold text-[var(--text)]">
@@ -2159,7 +2251,7 @@ export default function SettingsView({
                           .finally(() => setNetworkScanning(false));
                       }}
                       className="inline-flex items-center gap-2 px-4 py-1.5 font-mono text-[10px] uppercase font-bold border touch-manipulation w-fit focus-accent"
-                      style={{ borderRadius, ...accentBorder, ...accentBgSoft }}
+                      style={{ borderRadius, ...operationalAccentBorder, ...operationalAccentBgSoft }}
                     >
                       {networkScanning ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
@@ -2202,7 +2294,7 @@ export default function SettingsView({
                           saveDefaultCastDevice(device);
                         }}
                         className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                        style={{ color: C.text }}
+                        style={{ color: scopedC.text }}
                       >
                         <option value="">{t('settings.fidelity.castNone')}</option>
                         {networkDevices.map((d) => (
@@ -2238,7 +2330,7 @@ export default function SettingsView({
           )}
 
           {activeTab === 'playback' && (
-            <div className="space-y-6">
+            <div className="space-y-6 settings-open-vinyl-operational">
               <div className="settings-anchor-section">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackMain} />
                 <p className="ui-subsection-title">
@@ -2250,7 +2342,7 @@ export default function SettingsView({
               </div>
               {onOpenListening ? (
                 <div
-                  className="settings-anchor-section flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border rounded-xl"
+                  className="settings-anchor-section flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border rounded-xl ov-operational-surface"
                   style={cardStyle}
                 >
                   <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackListening} />
@@ -2266,13 +2358,13 @@ export default function SettingsView({
                     type="button"
                     onClick={onOpenListening}
                     className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation shrink-0 text-accent"
-                    style={accentBorder}
+                    style={operationalAccentBorder}
                   >
                     Open insights
                   </button>
                 </div>
               ) : null}
-              <div className="settings-anchor-section p-4 border rounded-xl space-y-4" style={cardStyle}>
+              <div className="settings-anchor-section p-4 border rounded-xl space-y-4 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackResolution} />
                 <div>
                   <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -2455,7 +2547,7 @@ export default function SettingsView({
                 ));
               })()}
 
-              <div className="settings-anchor-section p-4 border rounded-xl space-y-4" style={cardStyle}>
+              <div className="settings-anchor-section p-4 border rounded-xl space-y-4 ov-operational-surface" style={cardStyle}>
                 <div>
                   <p className="font-mono text-sm font-semibold text-[var(--text)]">
                     {t('settings.playback.scrobbleTitle')}
@@ -2500,7 +2592,7 @@ export default function SettingsView({
                         saveScrobbleSettings({ lastfmApiKey: e.target.value });
                       }}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs"
-                      style={{ color: C.text, borderRadius }}
+                      style={{ color: scopedC.text, borderRadius }}
                     />
                     <input
                       type="text"
@@ -2512,7 +2604,7 @@ export default function SettingsView({
                         saveScrobbleSettings({ lastfmUsername: e.target.value });
                       }}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs"
-                      style={{ color: C.text, borderRadius }}
+                      style={{ color: scopedC.text, borderRadius }}
                     />
                     <input
                       type="password"
@@ -2524,9 +2616,9 @@ export default function SettingsView({
                         saveScrobbleSettings({ lastfmSessionKey: e.target.value });
                       }}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs"
-                      style={{ color: C.text, borderRadius }}
+                      style={{ color: scopedC.text, borderRadius }}
                     />
-                    <div className="rounded-lg border p-3 space-y-2" style={{ borderColor: C.border }}>
+                    <div className="rounded-lg border p-3 space-y-2" style={{ borderColor: scopedC.border }}>
                       <p className="font-mono text-[10px] uppercase tracking-wider text-accent">
                         {t('settings.playback.scrobbleLastfmSetupTitle')}
                       </p>
@@ -2576,12 +2668,12 @@ export default function SettingsView({
                       saveScrobbleSettings({ listenbrainzToken: e.target.value });
                     }}
                     className="input-elevated w-full px-4 py-3 font-mono text-xs"
-                    style={{ color: C.text, borderRadius }}
+                    style={{ color: scopedC.text, borderRadius }}
                   />
                 ) : null}
               </div>
 
-              <div className="settings-anchor-section p-4 border rounded-xl space-y-3" style={cardStyle}>
+              <div className="settings-anchor-section p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackSonic} />
                 <div>
                   <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -2656,7 +2748,7 @@ export default function SettingsView({
                           className={`font-mono text-[10px] uppercase tracking-wider border rounded-sm px-2 py-2 touch-manipulation transition-colors ${
                             active ? 'text-accent' : 'text-[var(--text-mid)]'
                           } ${!sandboxSonicEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                          style={active ? accentBorder : undefined}
+                          style={active ? operationalAccentBorder : undefined}
                           aria-pressed={active}
                         >
                           {sonicOverrideLabel(option, t)}
@@ -2742,7 +2834,7 @@ export default function SettingsView({
                           className={`font-mono text-[10px] uppercase tracking-wider border rounded-sm px-2 py-2 touch-manipulation transition-colors text-left ${
                             active ? 'text-accent' : 'text-[var(--text-mid)]'
                           } ${!sandboxSonicEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                          style={active ? accentBorder : undefined}
+                          style={active ? operationalAccentBorder : undefined}
                           aria-pressed={active}
                           title={preset.description}
                         >
@@ -2792,7 +2884,7 @@ export default function SettingsView({
                 </p>
               </div>
 
-              <div className="settings-anchor-section p-4 border rounded-xl space-y-3" style={cardStyle}>
+              <div className="settings-anchor-section p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackAudiophile} />
                 <div>
                   <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -2855,7 +2947,7 @@ export default function SettingsView({
                               void syncAudiophileSettingsToBackend();
                             }}
                             className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                            style={{ color: C.text }}
+                            style={{ color: scopedC.text }}
                           >
                             <option value="">{t('settings.playback.audiophileSystemDefault')}</option>
                             {audiophileDevices.map((d) => (
@@ -2937,7 +3029,7 @@ export default function SettingsView({
                   sleep.preset,
                 );
                 return (
-                  <div className="settings-anchor-section p-4 border rounded-xl space-y-3" style={cardStyle}>
+                  <div className="settings-anchor-section p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                     <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackSleep} />
                     <div className="flex items-start gap-3">
                       <div className="sleep-timer-clock-icon shrink-0 scale-90 origin-top-left">
@@ -2991,7 +3083,7 @@ export default function SettingsView({
               })()}
 
               {isAndroidNative() ? (
-                <div className="p-4 border rounded-xl space-y-2" style={cardStyle}>
+                <div className="p-4 border rounded-xl space-y-2 ov-operational-surface" style={cardStyle}>
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
                       {t('settings.playback.audioOutputLabel')}
@@ -3013,7 +3105,7 @@ export default function SettingsView({
               ) : null}
 
               {isAndroidNative() ? (
-                <div className="settings-anchor-section p-4 border rounded-xl space-y-3" style={cardStyle}>
+                <div className="settings-anchor-section p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                   <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackMini} />
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3048,7 +3140,7 @@ export default function SettingsView({
               ) : null}
 
               {isAndroidNative() ? (
-                <div className="settings-anchor-section p-4 border rounded-xl space-y-3" style={cardStyle}>
+                <div className="settings-anchor-section p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3171,7 +3263,7 @@ export default function SettingsView({
               {(() => {
                 const carActive = isCarModeActive();
                 return (
-                  <div className="settings-anchor-section p-4 border rounded-xl space-y-3" style={cardStyle}>
+                  <div className="settings-anchor-section p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                     <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackCar} />
                     <div className="flex items-start gap-3">
                       <Car className="w-5 h-5 shrink-0 text-accent" strokeWidth={1.75} />
@@ -3241,7 +3333,7 @@ export default function SettingsView({
               </div>
 
               {networkSync ? (
-                <div className="settings-anchor-section p-4 border rounded-xl space-y-3" style={cardStyle}>
+                <div className="settings-anchor-section p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                   <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.playbackConnect} />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -3256,7 +3348,7 @@ export default function SettingsView({
                       type="button"
                       onClick={() => setConnectWizardOpen(true)}
                       className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation shrink-0 text-accent"
-                      style={accentBorder}
+                      style={operationalAccentBorder}
                     >
                       {t('settings.playback.setupMultiDevice')}
                     </button>
@@ -3314,7 +3406,7 @@ export default function SettingsView({
                       }}
                       placeholder={t('settings.playback.deviceNamePlaceholder')}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                   </div>
                 </div>
@@ -3323,14 +3415,14 @@ export default function SettingsView({
           )}
 
           {activeTab === 'addons' && (
-            <div className="space-y-5">
+            <div className="space-y-5 settings-open-vinyl-operational">
               <div className="settings-anchor-section space-y-3">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.addonsBuiltin} />
                 <p className="ui-subsection-title text-accent">{t('settings.addons.builtinStationsTitle')}</p>
                 <p className="ui-hint">{t('settings.addons.builtinStationsHint')}</p>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3352,8 +3444,8 @@ export default function SettingsView({
                   />
                 </div>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3381,8 +3473,8 @@ export default function SettingsView({
                   </div>
                 ) : null}
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3403,8 +3495,8 @@ export default function SettingsView({
                   />
                 </div>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3425,11 +3517,11 @@ export default function SettingsView({
                     aria-label="Audiobooks station"
                   />
                 </div>
-                {audiobooksEnabled ? <AudiobookSearchPluginsSettings /> : null}
+                {audiobooksEnabled ? <div className="ov-settings-delegated-provider"><AudiobookSearchPluginsSettings /></div> : null}
                 {podcastsEnabled ? (
                   <div
-                    className="p-4 border rounded-xl space-y-4"
-                    style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.25)' }}
+                    className="p-4 border rounded-xl space-y-4 ov-operational-surface"
+                    style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.25))' }}
                   >
                     <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent">
                       Podcast playback
@@ -3483,8 +3575,8 @@ export default function SettingsView({
                   </div>
                 ) : null}
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3505,8 +3597,8 @@ export default function SettingsView({
                   />
                 </div>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3527,8 +3619,8 @@ export default function SettingsView({
                   />
                 </div>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3549,8 +3641,8 @@ export default function SettingsView({
                   />
                 </div>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3571,8 +3663,8 @@ export default function SettingsView({
                   />
                 </div>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
-                  style={{ ...cardStyle, borderColor: 'rgba(232,80,10,0.35)' }}
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
+                  style={{ ...cardStyle, borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.35))' }}
                 >
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -3597,7 +3689,7 @@ export default function SettingsView({
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.addonsAcquisition} />
                 <p className="ui-subsection-title text-accent">{t('settings.addons.acquisitionTitle')}</p>
                 <p className="ui-hint">{t('settings.addons.acquisitionHint')}</p>
-                <div className="p-4 border rounded-xl space-y-3" style={cardStyle}>
+                <div className="p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                   <div>
                     <label className="ui-field-label">{t('settings.addons.serverUrlLabel')}</label>
                     <p className="ui-hint ui-hint--desc mb-2">{t('settings.addons.serverUrlOptionalHint')}</p>
@@ -3617,11 +3709,16 @@ export default function SettingsView({
                       type="url"
                       value={backendUrl}
                       onChange={(e) => setBackendUrl(e.target.value)}
-                      onBlur={(e) => saveTier34BackendUrl(e.target.value)}
+                      onBlur={(e) => {
+                        const saved = saveTier34BackendUrl(e.target.value);
+                        setBackendSaveError(!saved);
+                        if (saved && isTauri()) setBackendUrl(getTier34BaseUrl());
+                      }}
                       placeholder={isCapacitorNative() ? 'Optional — http://192.168.1.10:3001' : 'http://localhost:3001'}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
+                    {backendSaveError ? <p role="alert" className="ui-hint">{t('onboarding.finish.saveFailed')}</p> : null}
                   </div>
                   <div>
                     <p className="ui-field-label">{t('settings.addons.acquisitionTierTitle')}</p>
@@ -3669,12 +3766,12 @@ export default function SettingsView({
                       ))}
                     </div>
                   </div>
-                  <div className="border rounded-xl p-3 space-y-2" style={{ borderColor: C.border }}>
-                    <p className="font-mono text-xs uppercase font-bold" style={accentStyle}>
+                  <div className="border rounded-xl p-3 space-y-2" style={{ borderColor: scopedC.border }}>
+                    <p className="font-mono text-xs uppercase font-bold" style={operationalAccentStyle}>
                       {t('settings.addons.sandboxIndexerTitle')}
                     </p>
                     <p className="ui-hint text-[10px]">{t('settings.addons.sandboxIndexerHint')}</p>
-                    <p className="font-mono text-[10px] uppercase" style={{ color: C.textMid }}>
+                    <p className="font-mono text-[10px] uppercase" style={{ color: scopedC.textMid }}>
                       {indexerStatus?.sources?.length
                         ? t('settings.addons.sandboxIndexerSources', {
                             sources: indexerStatus.sources.join(', '),
@@ -3697,12 +3794,12 @@ export default function SettingsView({
                         });
                       }}
                       className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                      style={{ ...accentBorder, borderColor: C.border }}
+                      style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                     >
                       {t('settings.addons.testSandboxIndexer')}
                     </button>
                     {indexerTest ? (
-                      <p className="font-mono text-[10px] uppercase" style={{ color: C.textMid }}>
+                      <p className="font-mono text-[10px] uppercase" style={{ color: scopedC.textMid }}>
                         {t('settings.addons.sandboxIndexerResult')} {indexerTest}
                       </p>
                     ) : null}
@@ -3716,7 +3813,7 @@ export default function SettingsView({
                         onChange={(e) => setTorznabConfigJson(e.target.value)}
                         rows={4}
                         className="input-elevated w-full px-3 py-2 font-mono text-[10px] focus-accent"
-                        style={{ color: C.text }}
+                        style={{ color: scopedC.text }}
                         placeholder='[{"name":"Jackett","url":"http://127.0.0.1:9117/api/v2.0/indexers/all/results/torznab/api","apiKey":"..."}]'
                       />
                       <button
@@ -3761,7 +3858,7 @@ export default function SettingsView({
                           }
                         }}
                         className="mt-2 px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                        style={{ ...accentBorder, borderColor: C.border }}
+                        style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                       >
                         {torznabSaving
                           ? t('settings.addons.savingTorznab')
@@ -3792,7 +3889,7 @@ export default function SettingsView({
                       }}
                       placeholder={PROWLARR_URL_PLACEHOLDER}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                   </div>
                   <div>
@@ -3806,7 +3903,7 @@ export default function SettingsView({
                       }}
                       placeholder={t('settings.addons.podcastIndexerKeyPlaceholder')}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                   </div>
                   <div>
@@ -3820,7 +3917,7 @@ export default function SettingsView({
                       }}
                       placeholder={t('settings.addons.premiumDownloadsKeyPlaceholder')}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                   </div>
                   <div>
@@ -3834,7 +3931,7 @@ export default function SettingsView({
                       }}
                       placeholder={t('settings.addons.discogsApiTokenPlaceholder')}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                     <p className="ui-hint text-[10px] mt-1">{t('settings.addons.discogsApiTokenHint')}</p>
                   </div>
@@ -3850,7 +3947,7 @@ export default function SettingsView({
                       }}
                       placeholder="Your podcastindex.org API key"
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                   </div>
                   <div>
@@ -3865,7 +3962,7 @@ export default function SettingsView({
                       }}
                       placeholder="Your podcastindex.org API secret"
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                     <div className="flex items-center gap-2 mt-2">
                       <button
@@ -3923,7 +4020,7 @@ export default function SettingsView({
                         });
                       }}
                       className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation"
-                      style={{ ...accentBorder, borderColor: C.border }}
+                      style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                     >
                       {t('settings.addons.testDownloadHelper')}
                     </button>
@@ -3940,7 +4037,7 @@ export default function SettingsView({
                         });
                       }}
                       className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation"
-                      style={{ ...accentBorder, borderColor: C.border }}
+                      style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                     >
                       {t('settings.addons.testExternalIndexer')}
                     </button>
@@ -3957,12 +4054,12 @@ export default function SettingsView({
                         });
                       }}
                       className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation"
-                      style={{ ...accentBorder, borderColor: C.border }}
+                      style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                     >
                       {t('settings.addons.testPremiumDownloads')}
                     </button>
                   </div>
-                  <p className="font-mono text-[10px] font-bold uppercase" style={accentStyle}>
+                  <p className="font-mono text-[10px] font-bold uppercase" style={operationalAccentStyle}>
                     {t('settings.addons.downloadHelperStatus')}{' '}
                     {ytdlpTest ??
                       (tier34Ok === null
@@ -3972,17 +4069,17 @@ export default function SettingsView({
                           : t('settings.addons.downloadHelperOffline'))}
                   </p>
                   {prowlarrTest ? (
-                    <p className="font-mono text-[10px] uppercase" style={{ color: C.textMid }}>
+                    <p className="font-mono text-[10px] uppercase" style={{ color: scopedC.textMid }}>
                       {t('settings.addons.externalIndexerResult')} {prowlarrTest}
                     </p>
                   ) : null}
                   {rdTest ? (
-                    <p className="font-mono text-[10px] uppercase" style={{ color: C.textMid }}>
+                    <p className="font-mono text-[10px] uppercase" style={{ color: scopedC.textMid }}>
                       {t('settings.addons.premiumDownloadsResult')} {rdTest}
                     </p>
                   ) : null}
-                  <div className="border-t pt-3 mt-1" style={{ borderColor: C.border }}>
-                    <p className="font-mono text-xs uppercase mb-1" style={accentStyle}>
+                  <div className="border-t pt-3 mt-1" style={{ borderColor: scopedC.border }}>
+                    <p className="font-mono text-xs uppercase mb-1" style={operationalAccentStyle}>
                       {t('settings.addons.lockerSearchTitle')}
                     </p>
                     <p className="ui-hint mb-2">
@@ -4012,7 +4109,7 @@ export default function SettingsView({
                           .finally(() => setMeiliReindexing(false));
                       }}
                       className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                      style={{ ...accentBorder, borderColor: C.border }}
+                      style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                     >
                       {meiliReindexing ? t('settings.addons.reindexing') : t('settings.addons.reindexLockerSearch')}
                     </button>
@@ -4025,7 +4122,7 @@ export default function SettingsView({
                 <p className="ui-subsection-title text-accent">MOBILE RESOLVERS</p>
                 <p className="ui-hint">
                   On-device stream resolution when Sandbox Server is unreachable. Register external
-                  runtimes via HTTPS manifest — no extraction libraries are bundled in Sandbox Music.
+                  runtimes via HTTPS manifest — no extraction libraries are bundled in Sandbox Audio.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
@@ -4067,7 +4164,7 @@ export default function SettingsView({
                   </pre>
                   <p className="ui-hint text-[10px] leading-relaxed">
                     Installing a resolver means you accept responsibility for how it resolves streams.
-                    Sandbox Music does not include or endorse any specific resolver.
+                    Sandbox Audio does not include or endorse any specific resolver.
                   </p>
                 </div>
                 <ul className="space-y-2">
@@ -4130,7 +4227,7 @@ export default function SettingsView({
                 <p className="ui-subsection-title text-accent">{t('settings.addons.experimentalTitle')}</p>
                 <p className="ui-hint">{t('settings.addons.experimentalHint')}</p>
                 <div
-                  className="flex items-center justify-between p-4 border rounded-xl"
+                  className="flex items-center justify-between p-4 border rounded-xl ov-operational-surface"
                   style={cardStyle}
                 >
                   <div>
@@ -4206,7 +4303,7 @@ export default function SettingsView({
                                 }}
                                 placeholder="SoundCloud client_id (optional)"
                                 className="input-elevated mt-2 w-full px-4 py-3 font-mono text-xs focus-accent"
-                                style={{ color: C.text }}
+                                style={{ color: scopedC.text }}
                               />
                             )}
                             {addon.id === 'builtin-audius' && (
@@ -4220,7 +4317,7 @@ export default function SettingsView({
                                   }}
                                   placeholder="Audius app_name (optional)"
                                   className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                                  style={{ color: C.text }}
+                                  style={{ color: scopedC.text }}
                                 />
                                 <input
                                   type="password"
@@ -4231,7 +4328,7 @@ export default function SettingsView({
                                   }}
                                   placeholder="Audius API key (optional)"
                                   className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                                  style={{ color: C.text }}
+                                  style={{ color: scopedC.text }}
                                 />
                               </div>
                             )}
@@ -4243,7 +4340,7 @@ export default function SettingsView({
                               setInstalledAddons(loadAddons());
                             }}
                             className="text-sm font-bold uppercase touch-manipulation px-3 py-1 shrink-0"
-                            style={accentStyle}
+                            style={operationalAccentStyle}
                           >
                             {addon.enabled ? 'Disable' : 'Enable'}
                           </button>
@@ -4396,7 +4493,7 @@ export default function SettingsView({
           )}
 
           {activeTab === 'security' && (
-            <div className="space-y-6">
+            <div className="space-y-6 settings-open-vinyl-operational">
               <div className="settings-anchor-section">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.securityMain} />
                 <p className="ui-subsection-title">{t('settings.security.title')}</p>
@@ -4405,7 +4502,7 @@ export default function SettingsView({
                 </p>
               </div>
               <div
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border rounded-xl"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border rounded-xl ov-operational-surface"
                 style={cardStyle}
               >
                 <div>
@@ -4421,7 +4518,7 @@ export default function SettingsView({
                 />
               </div>
               <div
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border rounded-xl"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border rounded-xl ov-operational-surface"
                 style={cardStyle}
               >
                 <div>
@@ -4530,7 +4627,7 @@ export default function SettingsView({
                   </div>
                 ))}
               </div>
-              <div className="p-4 rounded-xl border space-y-3" style={cardStyle}>
+              <div className="p-4 rounded-xl border space-y-3 ov-operational-surface" style={cardStyle}>
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -4557,8 +4654,8 @@ export default function SettingsView({
                   />
                 </div>
               </div>
-              <div className="p-4 rounded-xl border space-y-3" style={cardStyle}>
-                <p className="font-mono text-xs uppercase" style={accentStyle}>
+              <div className="p-4 rounded-xl border space-y-3 ov-operational-surface" style={cardStyle}>
+                <p className="font-mono text-xs uppercase" style={operationalAccentStyle}>
                   {t('settings.security.serverKeysTitle')}
                 </p>
                 <p className="ui-hint">
@@ -4576,7 +4673,7 @@ export default function SettingsView({
                     )
                   }
                   className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation text-accent"
-                  style={accentBorder}
+                  style={operationalAccentBorder}
                 >
                   {t('settings.security.configureAcquisitionKeys')}
                 </button>
@@ -4585,7 +4682,7 @@ export default function SettingsView({
           )}
 
           {activeTab === 'diagnostics' && (
-            <div className="space-y-6">
+            <div className="space-y-6 settings-open-vinyl-operational">
               <div className="settings-anchor-section">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.diagnosticsMain} />
                 <p className="font-mono text-xs font-bold uppercase tracking-widest mb-1 text-accent">
@@ -4595,7 +4692,7 @@ export default function SettingsView({
                   {t('settings.diagnostics.hint')}
                 </p>
               </div>
-              <div className="p-4 border rounded-xl space-y-3" style={cardStyle}>
+              <div className="p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-mono text-xs uppercase tracking-widest text-accent">
@@ -4610,7 +4707,7 @@ export default function SettingsView({
                     disabled={sovereignRefreshing}
                     onClick={runSovereignStatusRefresh}
                     className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation shrink-0 text-accent disabled:opacity-50"
-                    style={accentBorder}
+                    style={operationalAccentBorder}
                     aria-busy={sovereignRefreshing}
                   >
                     {sovereignRefreshing ? (
@@ -4658,7 +4755,7 @@ export default function SettingsView({
                         className={`p-3 border rounded-lg space-y-1 transition-all duration-500 ${
                           rowChanged ? 'border-accent/60 bg-accent/10 ring-1 ring-accent/40' : ''
                         }`}
-                        style={{ borderColor: rowChanged ? undefined : C.border }}
+                        style={{ borderColor: rowChanged ? undefined : scopedC.border }}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text)]">
@@ -4707,7 +4804,7 @@ export default function SettingsView({
                   </p>
                 ) : null}
               </div>
-              <div className="p-4 border rounded-xl space-y-2" style={cardStyle}>
+              <div className="p-4 border rounded-xl space-y-2 ov-operational-surface" style={cardStyle}>
                 <p className="font-mono text-sm font-semibold text-[var(--text)]">
                   RUNTIME PLATFORM
                 </p>
@@ -4729,7 +4826,7 @@ export default function SettingsView({
                   <li>desktop linux: {platformDiag.isDesktopLinux ? 'yes' : 'no'}</li>
                 </ul>
               </div>
-              <div className="p-4 border rounded-xl space-y-4" style={cardStyle}>
+              <div className="p-4 border rounded-xl space-y-4 ov-operational-surface" style={cardStyle}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-mono text-sm font-semibold text-[var(--text)]">
@@ -4745,7 +4842,7 @@ export default function SettingsView({
                     disabled={validationRunning}
                     onClick={runTier34Validation}
                     className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation shrink-0 text-accent disabled:opacity-40"
-                    style={accentBorder}
+                    style={operationalAccentBorder}
                   >
                     {validationRunning ? (
                       <span className="inline-flex items-center gap-2">
@@ -4784,7 +4881,7 @@ export default function SettingsView({
                         <li
                           key={scenario.id}
                           className="p-3 rounded border space-y-1"
-                          style={{ borderColor: C.border, backgroundColor: C.bg }}
+                          style={{ borderColor: scopedC.border, backgroundColor: scopedC.bg }}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-mono text-[10px] uppercase text-[var(--text)]">
@@ -4813,7 +4910,7 @@ export default function SettingsView({
                   </p>
                 )}
               </div>
-              <div className="p-4 border rounded-xl space-y-3" style={cardStyle}>
+              <div className="p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                 <div>
                   <p className="font-mono text-xs uppercase tracking-widest text-accent">
                     {t('settings.diagnostics.clearCacheTitle')}
@@ -4828,7 +4925,7 @@ export default function SettingsView({
                       setCacheClearMessage(t('settings.diagnostics.clearCacheDone'));
                     }}
                     className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation text-accent"
-                    style={accentBorder}
+                    style={operationalAccentBorder}
                   >
                     {t('settings.diagnostics.clearCacheButton')}
                   </button>
@@ -4843,7 +4940,7 @@ export default function SettingsView({
           )}
 
           {activeTab === 'telemetry' && (
-            <div className="space-y-8">
+            <div className="space-y-8 settings-open-vinyl-operational">
               <div className="settings-anchor-section">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.telemetryMain} />
                 <p className="text-xs font-bold uppercase tracking-widest mb-1 text-accent">
@@ -4863,7 +4960,7 @@ export default function SettingsView({
                     <li
                       key={e.key}
                       className="font-mono text-[9px] flex justify-between gap-2 p-2 rounded border"
-                      style={{ borderColor: C.border, color: C.textMid }}
+                      style={{ borderColor: scopedC.border, color: scopedC.textMid }}
                     >
                       <span className="truncate">{e.key}</span>
                       <span className="shrink-0 text-[var(--text-dim)]">
@@ -4884,7 +4981,7 @@ export default function SettingsView({
                 </button>
               </div>
               <div key={tierLogTick}>
-                <p className="font-mono text-xs font-bold uppercase tracking-widest mb-3" style={accentStyle}>
+                <p className="font-mono text-xs font-bold uppercase tracking-widest mb-3" style={operationalAccentStyle}>
                   {t('settings.telemetry.sourceResolutionLog')}
                 </p>
                 <ul className="max-h-48 overflow-y-auto music-scrollbar space-y-1 mb-3">
@@ -4892,7 +4989,7 @@ export default function SettingsView({
                     <li
                       key={`${entry.at}-${i}`}
                       className="font-mono text-[9px] flex justify-between gap-2 p-2 rounded border"
-                      style={{ borderColor: C.border, color: C.textMid }}
+                      style={{ borderColor: scopedC.border, color: scopedC.textMid }}
                     >
                       <span className="truncate">
                         T{entry.tier} {entry.provider} · {entry.outcome}
@@ -4916,7 +5013,7 @@ export default function SettingsView({
                 </button>
               </div>
               <div key={cacheTick}>
-                <p className="font-mono text-xs font-bold uppercase tracking-widest mb-3" style={accentStyle}>
+                <p className="font-mono text-xs font-bold uppercase tracking-widest mb-3" style={operationalAccentStyle}>
                   {t('settings.telemetry.providerReliability')}
                 </p>
                 <ul className="space-y-3">
@@ -4927,12 +5024,12 @@ export default function SettingsView({
                     return (
                       <li key={provider}>
                         <div className="flex justify-between font-mono text-[10px] uppercase mb-1">
-                          <span style={{ color: C.textMid }}>{provider}</span>
-                          <span style={accentStyle}>{score.toFixed(2)}</span>
+                          <span style={{ color: scopedC.textMid }}>{provider}</span>
+                          <span style={operationalAccentStyle}>{score.toFixed(2)}</span>
                         </div>
                         <div
                           className="h-2 rounded-full overflow-hidden"
-                          style={{ backgroundColor: C.bg }}
+                          style={{ backgroundColor: scopedC.bg }}
                         >
                           <div
                             className="h-full rounded-full transition-all"
@@ -4944,8 +5041,8 @@ export default function SettingsView({
                   })}
                 </ul>
               </div>
-              <div className="p-4 rounded-xl border space-y-3" style={cardStyle}>
-                <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
+              <div className="p-4 rounded-xl border space-y-3 ov-operational-surface" style={cardStyle}>
+                <p className="font-mono text-xs font-bold uppercase tracking-widest" style={operationalAccentStyle}>
                   {t('settings.telemetry.collectionTitle')}
                 </p>
                 {!tier34Ok ? (
@@ -4966,7 +5063,7 @@ export default function SettingsView({
                             <li
                               key={row.hash}
                               className="font-mono text-[9px] truncate p-1.5 rounded border"
-                              style={{ borderColor: C.border, color: C.textMid }}
+                              style={{ borderColor: scopedC.border, color: scopedC.textMid }}
                             >
                               {row.hash.slice(0, 16)}… · refs {row.refCount}
                             </li>
@@ -4988,7 +5085,7 @@ export default function SettingsView({
           )}
 
           {activeTab === 'vault' && (
-            <div className="space-y-6">
+            <div className="space-y-6 settings-open-vinyl-operational">
               <div className="settings-anchor-section">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vaultCapacity} />
                 <p className="ui-subsection-title">
@@ -5002,7 +5099,7 @@ export default function SettingsView({
               <StorageReclaimCard cardStyle={cardStyle} />
 
               {isTauri() && deviceFingerprint ? (
-                <div className="settings-anchor-section p-5 rounded-xl border space-y-3" style={cardStyle}>
+                <div className="settings-anchor-section p-5 rounded-xl border space-y-3 ov-operational-surface" style={cardStyle}>
                   <div>
                     <p className="font-mono text-xs uppercase">{t('settings.vault.deviceIdentityTitle')}</p>
                     <p className="ui-hint mt-1">{t('settings.vault.deviceIdentityHint')}</p>
@@ -5017,7 +5114,7 @@ export default function SettingsView({
                 </div>
               ) : null}
 
-              <div className="settings-anchor-section p-5 rounded-xl border space-y-4" style={cardStyle}>
+              <div className="settings-anchor-section p-5 rounded-xl border space-y-4 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vaultSandboxServer} />
                 <div>
                   <p className="font-mono text-xs uppercase">{t('settings.vault.sandboxServerTitle')}</p>
@@ -5036,9 +5133,9 @@ export default function SettingsView({
                     if (ok) setCacheTick((x) => x + 1);
                   }}
                 />
-                <div className="space-y-3 pt-1 border-t" style={{ borderColor: C.border }}>
+                <div className="space-y-3 pt-1 border-t" style={{ borderColor: scopedC.border }}>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="font-mono text-xs" style={{ color: C.textMid }}>
+                    <span className="font-mono text-xs" style={{ color: scopedC.textMid }}>
                       {t('settings.vault.sandboxServerDownloadToLocker')}
                     </span>
                     <SandboxSwitch
@@ -5053,16 +5150,16 @@ export default function SettingsView({
                 </div>
               </div>
 
-              <div className="p-5 rounded-xl border space-y-4" style={cardStyle}>
+              <div className="p-5 rounded-xl border space-y-4 ov-operational-surface" style={cardStyle}>
                 <div className="flex justify-between items-center gap-4">
-                  <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                  <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                     {t('settings.vault.maxAllocatedSpace')}
                   </span>
                   <select
                     value={capacity}
                     onChange={(e) => onCapacityChange(e.target.value as DeviceCapacity)}
                     className="input-elevated font-mono text-xs px-3 py-1 border rounded-lg"
-                    style={{ color: C.text, borderRadius }}
+                    style={{ color: scopedC.text, borderRadius }}
                   >
                     {DEVICE_CAPACITY_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -5075,7 +5172,7 @@ export default function SettingsView({
                   <span className="ui-field-label mb-1.5">
                     {t('settings.vault.storageUsed')}
                   </span>
-                  <div className="h-2 w-full rounded overflow-hidden" style={{ backgroundColor: C.bg }}>
+                  <div className="h-2 w-full rounded overflow-hidden" style={{ backgroundColor: scopedC.track }}>
                     <div
                       className="h-full rounded transition-all"
                       style={{
@@ -5094,7 +5191,7 @@ export default function SettingsView({
                 </div>
               </div>
 
-              <div className="p-5 rounded-xl border space-y-4" style={cardStyle}>
+              <div className="p-5 rounded-xl border space-y-4 ov-operational-surface" style={cardStyle}>
                 <div>
                   <p className="font-mono text-xs uppercase">{t('settings.vault.downloadStorageTitle')}</p>
                   <p className="ui-hint mt-1">
@@ -5128,15 +5225,15 @@ export default function SettingsView({
                       : t('settings.vault.lockerLocationHint')}
                   </p>
                   {isCapacitorNative() ? (
-                    <p className="font-mono text-[10px]" style={{ color: C.textMid }}>
+                    <p className="font-mono text-[10px]" style={{ color: scopedC.textMid }}>
                       {t('settings.vault.lockerLocationNativeLabel')}
                     </p>
                   ) : null}
-                  <p className="font-mono text-[10px]" style={{ color: C.textMid }}>
+                  <p className="font-mono text-[10px]" style={{ color: scopedC.textMid }}>
                     {lockerTrackCount} track(s) · {formatLockerMb(lockerUsageBytes)} used
                   </p>
                   {durabilityReport ? (
-                    <p className="font-mono text-[10px] mt-1" style={{ color: C.textMid }}>
+                    <p className="font-mono text-[10px] mt-1" style={{ color: scopedC.textMid }}>
                       Offline library: {durabilityReport.playableTracks} playable
                       {durabilityReport.native
                         ? ` · ${formatDurabilityGb(
@@ -5162,7 +5259,7 @@ export default function SettingsView({
                   <p className="ui-field-label">{t('settings.vault.serverStoragePathLabel')}</p>
                   {tier34Ok && tier34StorageInfo ? (
                     <>
-                      <p className="font-mono text-[10px] break-all" style={{ color: C.textMid }}>
+                      <p className="font-mono text-[10px] break-all" style={{ color: scopedC.textMid }}>
                         {displayTier34StoragePath(tier34StorageInfo.blobsDir)}
                       </p>
                       <p className="ui-hint">
@@ -5209,7 +5306,7 @@ export default function SettingsView({
                         />
                       </div>
                       {dlnaSettings.enabled ? (
-                        <p className="font-mono text-[10px] break-all" style={{ color: C.textMid }}>
+                        <p className="font-mono text-[10px] break-all" style={{ color: scopedC.textMid }}>
                           {dlnaSettings.friendlyName} · {dlnaSettings.baseUrl}
                         </p>
                       ) : null}
@@ -5247,7 +5344,7 @@ export default function SettingsView({
                 </div>
               </div>
 
-              <div className="settings-anchor-section p-5 rounded-xl border space-y-4" style={cardStyle}>
+              <div className="settings-anchor-section p-5 rounded-xl border space-y-4 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vaultStreamCache} />
                 <div>
                   <p className="font-mono text-xs uppercase">{t('settings.vault.streamCacheTitle')}</p>
@@ -5256,7 +5353,7 @@ export default function SettingsView({
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                  <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                     {t('settings.vault.streamCacheEnable')}
                   </span>
                   <SandboxSwitch
@@ -5269,7 +5366,7 @@ export default function SettingsView({
                   />
                 </div>
                 <div className="flex justify-between items-center gap-4">
-                  <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                  <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                     {t('settings.vault.streamCacheSizeLimit')}
                   </span>
                   <select
@@ -5282,7 +5379,7 @@ export default function SettingsView({
                     }}
                     className="input-elevated font-mono text-xs px-3 py-1 border rounded-lg"
                     style={{
-                      color: C.text,
+                      color: scopedC.text,
                       borderRadius,
                       opacity: streamCacheEnabled ? 1 : 0.6,
                     }}
@@ -5296,7 +5393,7 @@ export default function SettingsView({
                 </div>
                 <div>
                   <span className="ui-field-label mb-1.5">{t('settings.vault.streamCacheUsed')}</span>
-                  <div className="h-2 w-full rounded overflow-hidden" style={{ backgroundColor: C.bg }}>
+                  <div className="h-2 w-full rounded overflow-hidden" style={{ backgroundColor: scopedC.track }}>
                     <div
                       className="h-full rounded transition-all"
                       style={{
@@ -5320,11 +5417,11 @@ export default function SettingsView({
                     void clearStreamCache().then(refreshStreamCacheUsage);
                   }}
                   className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                  style={{ ...accentBorder, borderColor: C.border }}
+                  style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                 >
                   {t('settings.vault.streamCacheClear')}
                 </button>
-                <div className="pt-3 border-t space-y-4" style={{ borderColor: C.border }}>
+                <div className="pt-3 border-t space-y-4" style={{ borderColor: scopedC.border }}>
                   <div>
                     <p className="font-mono text-xs uppercase">{t('settings.vault.aggressiveCacheTitle')}</p>
                     <p className="ui-hint mt-1">
@@ -5332,7 +5429,7 @@ export default function SettingsView({
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                    <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                       {t('settings.vault.aggressiveCacheToggle')}
                     </span>
                     <SandboxSwitch
@@ -5346,7 +5443,7 @@ export default function SettingsView({
                     />
                   </div>
                   <div className="flex justify-between items-center gap-4">
-                    <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                    <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                       {t('settings.vault.aggressiveCacheMaxSize')}
                     </span>
                     <select
@@ -5359,7 +5456,7 @@ export default function SettingsView({
                       }}
                       className="input-elevated font-mono text-xs px-3 py-1 border rounded-lg"
                       style={{
-                        color: C.text,
+                        color: scopedC.text,
                         borderRadius,
                         opacity: streamCacheEnabled && aggressiveCacheEnabled ? 1 : 0.6,
                       }}
@@ -5374,7 +5471,7 @@ export default function SettingsView({
                 </div>
               </div>
 
-              <div className="settings-anchor-section p-5 rounded-xl border space-y-4" style={cardStyle}>
+              <div className="settings-anchor-section p-5 rounded-xl border space-y-4 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vaultWatchFolder} />
                 <div>
                   <p className="font-mono text-xs uppercase">{t('settings.vault.watchFolderTitle')}</p>
@@ -5385,7 +5482,7 @@ export default function SettingsView({
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                  <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                     {t('settings.vault.watchFolderEnable')}
                   </span>
                   <SandboxSwitch
@@ -5431,7 +5528,7 @@ export default function SettingsView({
                     onChange={(e) => setWatchPathInput(e.target.value)}
                     placeholder="D:\Music or /home/user/Music"
                     className="input-elevated w-full px-4 py-3 font-mono text-xs"
-                    style={{ color: C.text, borderRadius }}
+                    style={{ color: scopedC.text, borderRadius }}
                   />
                   <button
                     type="button"
@@ -5455,7 +5552,7 @@ export default function SettingsView({
                         .finally(() => setWatchSaving(false));
                     }}
                     className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                    style={{ ...accentBorder, borderColor: C.border }}
+                    style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                   >
                     {watchSaving ? 'Saving…' : 'Save path'}
                   </button>
@@ -5464,7 +5561,7 @@ export default function SettingsView({
                   <p className="ui-hint">
                     Status:{' '}
                     {ingestionWatch.watching ? (
-                      <span style={accentStyle}>watching</span>
+                      <span style={operationalAccentStyle}>watching</span>
                     ) : (
                       'stopped'
                     )}
@@ -5477,7 +5574,7 @@ export default function SettingsView({
                   </p>
                 ) : null}
                 {watchStatusMsg ? (
-                  <p className="text-xs font-mono" style={accentStyle}>
+                  <p className="text-xs font-mono" style={operationalAccentStyle}>
                     {watchStatusMsg}
                   </p>
                 ) : null}
@@ -5494,7 +5591,7 @@ export default function SettingsView({
                 </p>
               </div>
 
-              <div className="settings-anchor-section p-5 rounded-xl border space-y-3" style={cardStyle}>
+              <div className="settings-anchor-section p-5 rounded-xl border space-y-3 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vaultLockerSync} />
                 <div>
                   <p className="font-mono text-xs uppercase">{t('settings.vault.syncTitle')}</p>
@@ -5503,7 +5600,7 @@ export default function SettingsView({
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                  <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                     ENABLE LOCKER METADATA SYNC
                   </span>
                   <SandboxSwitch
@@ -5521,7 +5618,7 @@ export default function SettingsView({
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                    <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                       BACKGROUND SYNC
                     </span>
                     <p className="ui-hint text-[10px]">
@@ -5541,7 +5638,7 @@ export default function SettingsView({
                 <LockerSyncConflictsPanel />
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                    <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                       WI-FI ONLY FILE SYNC
                     </span>
                     <p className="ui-hint text-[10px]">Skip cellular sync when Network Information API reports mobile.</p>
@@ -5558,7 +5655,7 @@ export default function SettingsView({
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                    <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                       SELECTIVE ALBUM SYNC
                     </span>
                     <p className="ui-hint text-[10px]">
@@ -5576,7 +5673,7 @@ export default function SettingsView({
                   />
                 </div>
                 <div className="flex justify-between items-center gap-4">
-                  <span className="font-mono text-xs uppercase" style={{ color: C.textMid }}>
+                  <span className="font-mono text-xs uppercase" style={{ color: scopedC.textMid }}>
                     SYNC PROVIDER
                   </span>
                   <select
@@ -5592,7 +5689,7 @@ export default function SettingsView({
                     }}
                     className="input-elevated font-mono text-xs px-3 py-1 border rounded-lg"
                     style={{
-                      color: C.text,
+                      color: scopedC.text,
                       borderRadius,
                       opacity: lockerSync.enabled ? 1 : 0.6,
                     }}
@@ -5626,7 +5723,7 @@ export default function SettingsView({
                       }}
                       placeholder="https://cloud.example.com/remote.php/dav/files/user"
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     />
                   </div>
                 ) : null}
@@ -5649,7 +5746,7 @@ export default function SettingsView({
                         });
                     }}
                     className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                    style={{ ...accentBorder, borderColor: C.border }}
+                    style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                   >
                     Export library list
                   </button>
@@ -5658,7 +5755,7 @@ export default function SettingsView({
                     disabled={!lockerSync.enabled}
                     onClick={() => lockerImportRef.current?.click()}
                     className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                    style={{ ...accentBorder, borderColor: C.border }}
+                    style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                   >
                     Import library list
                   </button>
@@ -5683,7 +5780,7 @@ export default function SettingsView({
                             });
                         }}
                         className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                        style={{ ...accentBorder, borderColor: C.border }}
+                        style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                       >
                         {t('settings.vault.syncPushCloud')}
                       </button>
@@ -5709,7 +5806,7 @@ export default function SettingsView({
                             });
                         }}
                         className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                        style={{ ...accentBorder, borderColor: C.border }}
+                        style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                       >
                         {t('settings.vault.syncPullCloud')}
                       </button>
@@ -5740,7 +5837,7 @@ export default function SettingsView({
                           });
                       }}
                       className="px-3 py-1.5 font-mono text-[10px] uppercase font-bold border rounded-lg touch-manipulation disabled:opacity-40"
-                      style={{ ...accentBorder, borderColor: C.border }}
+                      style={{ ...operationalAccentBorder, borderColor: scopedC.border }}
                     >
                       Sync now
                     </button>
@@ -5790,24 +5887,24 @@ export default function SettingsView({
                 ) : null}
               </div>
 
-              <div className="settings-anchor-section p-5 rounded-xl border space-y-3" style={cardStyle}>
+              <div className="settings-anchor-section p-5 rounded-xl border space-y-3 ov-operational-surface" style={cardStyle}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vaultTasteRecipes} />
                 <TasteRecipePanel stationName="Shared taste station" />
               </div>
 
-              <div className="border-t pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style={{ borderColor: C.border }}>
+              <div className="border-t pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style={{ borderColor: scopedC.border }}>
                 <span className="ui-field-label ui-field-label--inline">
                   DANGER ZONE VAULT ACTIONS
                 </span>
                 <button
                   type="button"
                   onClick={() => setFlushVaultConfirmOpen(true)}
-                  className="px-4 py-2 font-mono text-xs uppercase border touch-manipulation"
+                  className="px-4 py-2 font-mono text-xs uppercase border touch-manipulation ov-operational-danger-action"
                   style={{
                     borderRadius,
-                    color: '#ef4444',
-                    borderColor: 'rgba(239,68,68,0.3)',
-                    backgroundColor: 'rgba(127,29,29,0.2)',
+                    color: 'var(--ov-settings-danger, #ef4444)',
+                    borderColor: 'var(--ov-settings-danger, rgba(239,68,68,0.3))',
+                    backgroundColor: 'var(--ov-settings-danger-surface, rgba(127,29,29,0.2))',
                   }}
                 >
                   Flush Local Locker Databases
@@ -5817,84 +5914,45 @@ export default function SettingsView({
           )}
 
           {activeTab === 'architect' && (
-            <div className="space-y-6">
-              <div className="settings-anchor-section">
-                <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectPresets} />
-                <p className="ui-subsection-title">
-                  {t('settings.architect.panelTitle')}
-                </p>
-                <p className="ui-hint mt-1">
-                  {t('settings.architect.panelHint')}
-                </p>
-              </div>
-              <div className="settings-anchor-section p-4 border rounded-xl" style={cardStyle}>
-                <NavPinTabsSettings />
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {THEME_PRESETS.map((preset) => (
-                  <button
-                    key={preset.toneKey}
-                    type="button"
-                    onClick={() => {
-                      setThemeTone(preset.toneKey);
-                      setBorderRadius(preset.radius);
-                      prefsSetItem(RADIUS_KEY, preset.radius);
-                      const nextFontId = architectFontToPlatformId(preset.font);
-                      setFontId(nextFontId);
-                      applyPlatformTypography(nextFontId, fontSizePx);
-                      const next = applyThemePreset(preset.toneKey, {
-                        h: preset.focusH,
-                        s: preset.focusS,
-                        l: preset.focusL,
-                        hex: preset.focusHex,
-                      });
-                      setAccentHex(preset.focusHex);
-                      setHue(next.h);
-                      setAccentS(next.s);
-                      setAccentL(next.l);
-                      setIntensity(next.intensity);
-                    }}
-                    className="p-3 border text-left touch-manipulation"
-                    style={{
-                      borderRadius,
-                      borderColor: themeTone === preset.toneKey ? 'var(--accent-focus)' : C.border,
-                      ...(themeTone === preset.toneKey ? accentBgSoft : {}),
-                    }}
-                  >
-                    <p className="font-mono text-xs font-bold uppercase truncate">
-                      {t(`settings.architect.presets.${preset.presetKey}`)}
-                    </p>
-                    <p className="ui-card-meta line-clamp-2">
-                      {t(preset.descriptionKey)}
-                    </p>
-                  </button>
-                ))}
-              </div>
-
-              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+            <div className="space-y-6 settings-open-vinyl-appearance">
+              <fieldset disabled={appearanceMode === undefined} className="space-y-2 ov-appearance-mode" aria-describedby="ov-appearance-hint">
+                <legend className="ui-subsection-title">{t('settings.architect.appearanceMode.title')}</legend>
+                <p className="ui-hint" id="ov-appearance-hint">{t(appearanceMode === undefined ? 'settings.architect.appearanceMode.unavailable' : 'settings.architect.appearanceMode.hint')}</p>
+                <div className="flex flex-wrap gap-4 ov-appearance-mode-group">
+                  {(['system', 'light', 'dark'] as const).map(mode => (
+                    <label key={mode} className="inline-flex items-center gap-2 min-h-11 touch-manipulation text-sm text-[var(--text)] ov-appearance-mode-option">
+                      <input type="radio" name="sandbox-open-vinyl-appearance" checked={appearanceMode === mode} onChange={() => chooseAppearance(mode)} />
+                      <span>{t('settings.architect.appearanceMode.' + mode)}</span>
+                    </label>
+                  ))}
+                </div>
+                {appearanceSaveError && <p role="alert" className="ui-hint">{t('settings.architect.appearanceMode.saveFailed')}</p>}
+              </fieldset>
+              <section className="settings-anchor-section ov-display-typography space-y-3">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectTypography} />
-                <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
-                  {t('settings.architect.readability')}
+                <p className="ui-subsection-title">
+                  {t('settings.architect.displayFontTitle')}
                 </p>
                 <p className="ui-hint">
                   {t('settings.architect.readabilityHint')}
                 </p>
-                <div className="p-4 rounded-xl border space-y-4" style={cardStyle}>
+                <div className="space-y-4 ov-display-font-controls">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {(Object.keys(PLATFORM_FONTS) as PlatformFontId[]).map((id) => (
                       <button
                         key={id}
                         type="button"
+                        aria-pressed={fontId === id}
                         onClick={() => {
                           setFontId(id);
                           applyPlatformTypography(id, fontSizePx);
                         }}
-                        className="px-4 py-3 text-left border rounded-xl touch-manipulation"
+                        className="px-4 py-3 text-left border rounded-xl touch-manipulation ov-display-font-option"
                         style={{
                           borderColor:
                             fontId === id
                               ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))'
-                              : C.border,
+                              : scopedC.border,
                           ...(fontId === id ? accentBgSoft : {}),
                           fontFamily: PLATFORM_FONTS[id].stack,
                         }}
@@ -5907,7 +5965,7 @@ export default function SettingsView({
                   </div>
                   <div>
                     <div className="flex justify-between mb-2">
-                      <label className="ui-field-label ui-field-label--inline">
+                      <label htmlFor="ov-display-text-size" className="ui-field-label ui-field-label--inline">
                         {t('settings.architect.textSize')}
                       </label>
                       <span className="font-mono text-sm font-bold" style={accentStyle}>
@@ -5915,6 +5973,7 @@ export default function SettingsView({
                       </span>
                     </div>
                     <input
+                      id="ov-display-text-size"
                       type="range"
                       min={12}
                       max={24}
@@ -5933,51 +5992,28 @@ export default function SettingsView({
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
-                <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectLanguage} />
-                <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
-                  {t('settings.language.title')}
-                </p>
-                <p className="ui-hint">
-                  {t('settings.language.hint')}
-                </p>
-                <div className="p-4 rounded-xl border space-y-3" style={cardStyle}>
-                  <label className="ui-field-label ui-field-label--inline">
-                    {t('settings.language.interfaceLabel')}
-                  </label>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2 max-h-48 overflow-y-auto pr-1">
-                    {LANGUAGE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setLanguage(opt.id);
-                          saveLanguage(opt.id);
-                        }}
-                        className="px-3 py-2 font-mono text-[10px] font-bold border touch-manipulation text-center"
-                        style={{
-                          borderRadius,
-                          borderColor:
-                            language === opt.id
-                              ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))'
-                              : C.border,
-                          ...(language === opt.id ? accentBgSoft : {}),
-                          color: language === opt.id ? C.text : C.textMid,
-                        }}
-                      >
-                        {opt.nativeLabel}
-                      </button>
-                    ))}
+              </section>
+              <details data-settings-disclosure="presets" className="ov-display-disclosure border-b border-[var(--border)]">
+                <summary className="cursor-pointer touch-manipulation min-h-11 py-3 text-sm font-medium text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent-focus)]">
+                  <span>{t('settings.architect.displayDisclosures.presets')}</span>
+                  <span className="ov-display-current">{themeToneDisplayLabel(themeTone, t)}</span>
+                </summary>
+                <div className="ov-display-disclosure-content space-y-4">
+                  <div className="settings-anchor-section">
+                    <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectPresets} />
+                    <p className="ui-hint">{t('settings.architect.panelHint')}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                      {THEME_PRESETS.map(renderThemePreset)}
+                    </div>
                   </div>
-                  <p className="ui-hint">
-                    {t('settings.language.active', { code: language.toUpperCase() })}
-                  </p>
                 </div>
-              </div>
-
-              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+              </details>
+              <details data-settings-disclosure="style" className="ov-display-disclosure border-b border-[var(--border)]">
+                <summary className="cursor-pointer touch-manipulation min-h-11 py-3 text-sm font-medium text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent-focus)]">
+                  <span>{t('settings.architect.displayDisclosures.style')}</span>
+                </summary>
+                <div className="ov-display-disclosure-content space-y-4">
+              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: scopedC.border }}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectEngine} />
                 <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
                   {t('settings.architect.engineTheming')}
@@ -5985,7 +6021,7 @@ export default function SettingsView({
                 <p className="ui-hint">
                   {t('settings.architect.engineHint')}
                 </p>
-                <div className="p-4 rounded-xl border space-y-4" style={cardStyle}>
+                <div className="space-y-4">
                   <div>
                     <div className="flex justify-between mb-2">
                       <label className="ui-field-label ui-field-label--inline">
@@ -6019,9 +6055,9 @@ export default function SettingsView({
                           borderColor:
                             intensity === id
                               ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))'
-                              : C.border,
+                              : scopedC.border,
                           ...(intensity === id ? accentBgSoft : {}),
-                          color: intensity === id ? C.text : C.textMid,
+                          color: intensity === id ? scopedC.text : scopedC.textMid,
                         }}
                       >
                         {t(`settings.architect.intensity.${id}`)}
@@ -6032,13 +6068,13 @@ export default function SettingsView({
                     className="h-10 rounded-lg border"
                     style={{
                       backgroundColor: 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))',
-                      borderColor: C.border,
+                      borderColor: scopedC.border,
                     }}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4" style={{ borderColor: C.border }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4" style={{ borderColor: scopedC.border }}>
                 <div>
                   <label className="ui-field-label">
                     {t('settings.architect.chassisAccent')}
@@ -6053,7 +6089,7 @@ export default function SettingsView({
                         prefsSetItem(ACCENT_HEX_KEY, e.target.value);
                       }}
                       className="w-10 h-8 rounded border cursor-pointer"
-                      style={{ borderColor: C.border }}
+                      style={{ borderColor: scopedC.border }}
                     />
                     <input
                       type="text"
@@ -6064,7 +6100,7 @@ export default function SettingsView({
                         prefsSetItem(ACCENT_HEX_KEY, e.target.value);
                       }}
                       className="flex-1 px-2 font-mono text-xs border"
-                      style={{ ...cardStyle, color: C.text }}
+                      style={{ ...cardStyle, color: scopedC.text }}
                     />
                   </div>
                 </div>
@@ -6079,7 +6115,7 @@ export default function SettingsView({
                       prefsSetItem(RADIUS_KEY, e.target.value);
                     }}
                     className="w-full px-3 py-1.5 font-mono text-xs border"
-                    style={{ ...cardStyle, color: C.text }}
+                    style={{ ...cardStyle, color: scopedC.text }}
                   >
                     {BORDER_RADIUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -6101,7 +6137,7 @@ export default function SettingsView({
                 </div>
               </div>
 
-              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: scopedC.border }}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectHero} />
                 <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
                   {t('settings.architect.heroDisplayTitle')}
@@ -6136,13 +6172,13 @@ export default function SettingsView({
                         borderColor:
                           heroDisplay === opt.id
                             ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))'
-                            : C.border,
+                            : scopedC.border,
                         ...(heroDisplay === opt.id ? accentBgSoft : cardStyle),
                       }}
                     >
                       <p
                         className="font-mono text-xs font-bold uppercase"
-                        style={heroDisplay === opt.id ? accentStyle : { color: C.text }}
+                        style={heroDisplay === opt.id ? accentStyle : { color: scopedC.text }}
                       >
                         {t(opt.labelKey)}
                       </p>
@@ -6152,7 +6188,7 @@ export default function SettingsView({
                 </div>
               </div>
 
-              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: scopedC.border }}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectCardScale} />
                 <div className="flex justify-between mb-2">
                   <label className="ui-field-label ui-field-label--inline">
@@ -6180,13 +6216,79 @@ export default function SettingsView({
                 </p>
               </div>
 
-              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+                </div>
+              </details>
+              <details data-settings-disclosure="navigation" className="ov-display-disclosure border-b border-[var(--border)]">
+                <summary className="cursor-pointer touch-manipulation min-h-11 py-3 text-sm font-medium text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent-focus)]">
+                  <span>{t('settings.navPins.title')}</span>
+                </summary>
+                <div className="ov-display-disclosure-content space-y-4">
+                  <NavPinTabsSettings showTitle={false} />
+                </div>
+              </details>
+              <details data-settings-disclosure="language" className="ov-display-disclosure border-b border-[var(--border)]">
+                <summary className="cursor-pointer touch-manipulation min-h-11 py-3 text-sm font-medium text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent-focus)]">
+                  <span>{t('settings.architect.displayDisclosures.language')}</span>
+                  <span className="ov-display-current">{LANGUAGE_OPTIONS.find(opt => opt.id === language)?.nativeLabel ?? language.toUpperCase()}</span>
+                </summary>
+                <div className="ov-display-disclosure-content space-y-4">
+              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: scopedC.border }}>
+                <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectLanguage} />
+                <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
+                  {t('settings.language.title')}
+                </p>
+                <p className="ui-hint">
+                  {t('settings.language.hint')}
+                </p>
+                <div className="space-y-3 ov-display-language-options">
+                  <label className="ui-field-label ui-field-label--inline">
+                    {t('settings.language.interfaceLabel')}
+                  </label>
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2 max-h-48 overflow-y-auto pr-1">
+                    {LANGUAGE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={language === opt.id}
+                        onClick={() => {
+                          setLanguage(opt.id);
+                          saveLanguage(opt.id);
+                        }}
+                        className="px-3 py-2 font-mono text-[10px] font-bold border touch-manipulation text-center ov-display-language-option"
+                        style={{
+                          borderRadius,
+                          borderColor:
+                            language === opt.id
+                              ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))'
+                              : scopedC.border,
+                          ...(language === opt.id ? accentBgSoft : {}),
+                          color: language === opt.id ? scopedC.text : scopedC.textMid,
+                        }}
+                      >
+                        {opt.nativeLabel}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="ui-hint">
+                    {t('settings.language.active', { code: language.toUpperCase() })}
+                  </p>
+                </div>
+              </div>
+
+                </div>
+              </details>
+              <details data-settings-disclosure="keyboard" className="ov-display-disclosure border-b border-[var(--border)]">
+                <summary className="cursor-pointer touch-manipulation min-h-11 py-3 text-sm font-medium text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent-focus)]">
+                  <span>{t('settings.architect.displayDisclosures.keyboard')}</span>
+                </summary>
+                <div className="ov-display-disclosure-content space-y-4">
+              <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: scopedC.border }}>
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectShortcuts} />
                 <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
                   {t('settings.architect.controlsTitle')}
                 </p>
                 <p className="ui-hint">{t('settings.architect.controlsHint')}</p>
-                <div className="p-4 rounded-xl border space-y-4" style={cardStyle}>
+                <div className="space-y-4">
                   <div className="space-y-3">
                     <div>
                       <p className="font-mono text-xs uppercase">{t('settings.architect.shortcutsTitle')}</p>
@@ -6204,7 +6306,7 @@ export default function SettingsView({
                       ))}
                     </ul>
                   </div>
-                  <div className="settings-anchor-section border-t pt-4 space-y-3" style={{ borderColor: C.border }}>
+                  <div className="settings-anchor-section border-t pt-4 space-y-3" style={{ borderColor: scopedC.border }}>
                     <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.architectSearchSort} />
                     <div>
                       <p className="font-mono text-xs uppercase">{t('settings.architect.searchSortTitle')}</p>
@@ -6218,7 +6320,7 @@ export default function SettingsView({
                         saveSearchSortOrder(next);
                       }}
                       className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent"
-                      style={{ color: C.text }}
+                      style={{ color: scopedC.text }}
                     >
                       <option value="newest">Newest first</option>
                       <option value="oldest">Oldest first</option>
@@ -6226,6 +6328,8 @@ export default function SettingsView({
                   </div>
                 </div>
               </div>
+                </div>
+              </details>
             </div>
           )}
 
@@ -6272,14 +6376,14 @@ export default function SettingsView({
           )}
 
           {activeTab === 'about' && (
-            <div className="space-y-5">
+            <div className="space-y-5 settings-open-vinyl-operational">
               <div className="settings-anchor-section">
                 <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.aboutMain} />
                 <p className="ui-subsection-title">{t('settings.about.title')}</p>
                 <p className="ui-hint ui-hint--desc mt-1">{t('settings.about.hint')}</p>
               </div>
 
-              <div className="p-4 border rounded-xl space-y-2" style={cardStyle}>
+              <div className="p-4 border rounded-xl space-y-2 ov-operational-surface" style={cardStyle}>
                 <p className="font-mono text-sm font-semibold text-[var(--text)]">
                   {t('login.appName')}
                 </p>
@@ -6287,19 +6391,11 @@ export default function SettingsView({
                 <p className="ui-hint ui-hint--desc">{t('settings.about.tagline')}</p>
               </div>
 
-              <div className="p-4 border rounded-xl space-y-3" style={cardStyle}>
-                <p className="font-mono text-sm font-semibold text-[var(--text)]">
-                  {t('settings.about.gettingStartedTitle')}
-                </p>
-                <ul className="ui-hint ui-hint--desc space-y-2 list-disc pl-4">
-                  <li>{t('settings.about.gettingStartedLocker')}</li>
-                  <li>{t('settings.about.gettingStartedServer')}</li>
-                  <li>{t('settings.about.gettingStartedConnect')}</li>
-                  <li>{t('settings.about.gettingStartedCar')}</li>
-                </ul>
+              <div className="p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
+                <GettingStartedGuide />
               </div>
 
-              <div className="p-4 border rounded-xl space-y-3" style={cardStyle}>
+              <div className="p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                 <p className="font-mono text-sm font-semibold text-[var(--text)]">
                   {t('settings.about.addonGuideTitle')}
                 </p>
@@ -6315,13 +6411,13 @@ export default function SettingsView({
                     setShowAddonGuide(true);
                   }}
                   className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation text-accent"
-                  style={accentBorder}
+                  style={operationalAccentBorder}
                 >
                   {t('settings.about.openAddonsPanel')}
                 </button>
               </div>
 
-              <div className="p-4 border rounded-xl space-y-3" style={cardStyle}>
+              <div className="p-4 border rounded-xl space-y-3 ov-operational-surface" style={cardStyle}>
                 <p className="font-mono text-sm font-semibold text-[var(--text)]">
                   {t('settings.about.connectTitle')}
                 </p>
@@ -6333,7 +6429,7 @@ export default function SettingsView({
                     if (isMobileLayout) setMobileDrill('playback');
                   }}
                   className="font-mono text-[10px] uppercase tracking-wider border px-4 py-2 rounded-sm touch-manipulation text-accent"
-                  style={accentBorder}
+                  style={operationalAccentBorder}
                 >
                   {t('settings.about.openPlaybackPanel')}
                 </button>

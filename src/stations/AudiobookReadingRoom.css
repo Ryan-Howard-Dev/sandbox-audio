@@ -1,0 +1,167 @@
+/* Reading Room | scoped to the audiobook/ebook/document station only.
+   A single quiet mineral glass plane; genuine covers and text remain the visual focus. */
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .audiobooks-view.reading-room {
+  --read-ink:var(--ov-heading,#24393a);
+  --read-muted:var(--ov-secondary,#324b49);
+  --read-action:var(--ov-control,#284b4b);
+  --read-line:var(--ov-hairline,color-mix(in srgb,var(--read-muted) 48%,transparent));
+  --read-glass:var(--ov-room-solid,#d6e1d9);
+  --read-paper:color-mix(in srgb,var(--read-glass) 96%,var(--read-ink));
+  --text:var(--read-ink);
+  --text-mid:var(--read-muted);
+  --text-dim:var(--read-muted);
+  --border:var(--read-line);
+  --accent:var(--read-action);
+  --accent-burnt:var(--read-action);
+  --accent-stroke:var(--read-action);
+  --accent-brand:var(--read-action);
+  --accent-soft:rgba(35,87,90,.13);
+  --bg-card:transparent;
+  --bg-surface:var(--read-glass);
+  --surface:var(--read-paper);
+  --surface-2:var(--read-glass);
+  box-sizing:border-box;
+  background:transparent;
+  border-radius:1.2rem;
+  padding-inline:clamp(.875rem,3vw,2rem);
+  color:var(--read-ink);
+  font-family:system-ui,sans-serif;
+  min-inline-size:0;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-station-header { align-items:center; padding-block:.9rem .2rem; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-station-header h1 { font:750 clamp(1.65rem,3vw,2.25rem)/1.16 system-ui,sans-serif; letter-spacing:-.035em; text-transform:none; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .text-accent {color:var(--read-action);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .font-mono {font-family:system-ui,sans-serif; letter-spacing:normal;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .music-segment-bar { display:flex; flex-wrap:wrap; overflow:visible; gap:0 .65rem; align-items:center; padding:0; border:0; border-bottom:1px solid var(--read-line); border-radius:0; background:none; box-shadow:none; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .music-segment-tab, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-segment-acquire {
+  padding:.65rem .45rem; min-height:44px; flex:0 1 auto; white-space:normal; color:var(--read-muted); font:600 .9rem/1.25 system-ui,sans-serif; letter-spacing:normal;
+  text-transform:none; background:transparent; box-shadow:none; border:0; border-radius:0; border-bottom:3px solid transparent;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .music-segment-tab--active, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-segment-acquire { color:var(--read-ink); border-bottom-color:var(--read-action); }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-library-section, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-show-detail, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover { border:0; background:none; box-shadow:none; padding-inline:0; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-library-section > div > p:first-child, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-section-title, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-episodes-label {
+ font:700 1.12rem/1.3 system-ui,sans-serif; color:var(--read-ink); letter-spacing:-.015em; text-transform:none;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-section-head {border-bottom:1px solid var(--read-line); padding-bottom:.5rem; margin-top:1rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:0 1.35rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card--clickable {
+ background:none; box-shadow:none; border:0; border-bottom:1px solid var(--read-line); border-radius:0; padding:.85rem 0; min-width:0; align-items:flex-start;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card:hover, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile:hover { background:color-mix(in srgb,var(--read-glass) 90%,var(--read-ink));}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card-art, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-continue-art,
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-art, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-art, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-book-cover {
+ border-radius:.32rem; border:1px solid var(--read-line); background:var(--read-paper); box-shadow:0 .45rem .85rem rgba(32,61,65,.13); overflow:hidden;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card-art img, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-continue-art img,
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-art img, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-art img, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-book-cover img { object-fit:contain; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card-art { width:5rem;height:7rem;flex:0 0 5rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card-body {min-width:0;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card-title, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-continue-title, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-title {
+ color:var(--read-ink);font-size:1rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card-author,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-card-desc,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-continue-author,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-meta {
+ color:var(--read-muted);font-family:system-ui,sans-serif;font-size:.88rem;line-height:1.45;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-continue-row {gap:1rem;padding:.4rem .15rem .8rem; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-continue-card {width:8rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-continue-art { width:8rem;height:10rem; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-progress-badge,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-badge {color:#fff;background:#203d41;backdrop-filter:none; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,8.7rem),1fr));gap:1.4rem 1rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile {align-items:flex-start;text-align:left;padding:0 0 .5rem;box-shadow:none;background:none;border:0;border-radius:0;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-art {width:100%;height:auto;aspect-ratio:4/5;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-title, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-tile-meta { text-align:left;width:100%; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-tile-play {background:var(--read-paper);color:var(--read-action);border:1px solid var(--read-line);width:44px;height:44px;box-shadow:none;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-book-detail .podcasts-show-detail-head {align-items:flex-start;gap:clamp(.8rem,3vw,2rem);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-art {width:clamp(6rem,23vw,15rem);height:auto;aspect-ratio:4/5;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-title {font:750 clamp(1.45rem,3vw,2.8rem)/1.15 system-ui,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-author {font:500 1.05rem/1.4 system-ui,sans-serif;color:var(--read-muted);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-book-about {border:0;border-top:1px solid var(--read-line);border-radius:0;background:none;padding:1rem 0;box-shadow:none;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-book-about-text {font:400 1rem/1.65 system-ui,sans-serif;max-inline-size:75ch;color:var(--read-ink);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-episode-row {padding:.3rem .4rem; border-radius:0; min-width:0; }
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-episode-title {font:600 1rem/1.4 system-ui,sans-serif;color:var(--read-ink);overflow-wrap:anywhere;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-episode-meta {font:400 .85rem/1.4 system-ui,sans-serif;color:var(--read-muted);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-episode-row.is-active,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-book-chapter.is-active {background:var(--ov-hover,color-mix(in srgb,var(--read-glass) 85%,var(--read-action)));box-shadow:inset 3px 0 var(--read-action);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-episode-copy,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-episode-button,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-book-chapter {min-height:44px;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-hero,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-empty-state,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-manual-subscribe,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-subscribe-card,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-now {
+ background:none;box-shadow:none;border:0;border-top:1px solid var(--read-line);border-radius:0;padding:1rem 0;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-empty-state {text-align:center;padding-block:2.5rem;}
+/* Scan errors retain their warning hue while remaining legible on the mineral plate. */
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-empty-state > [role='alert'].text-red-400 {color:#8a2f25;}
+@media (prefers-color-scheme: dark) {
+ .shell-root[data-open-vinyl='auto'] .reading-room .podcasts-empty-state > [role='alert'].text-red-400 {color:#ffd0c5;}
+}
+/* Explicit Dark is independent of the system colour preference. */
+ .shell-root[data-open-vinyl='dark'] .reading-room .podcasts-empty-state > [role='alert'].text-red-400 {color:#ffd0c5;}
+
+@media (forced-colors:active) {
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-empty-state > [role='alert'].text-red-400 {color:CanvasText;}
+}
+
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-search,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-library-search-input,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-source-filter-select,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-voice-select,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .input-elevated,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-paste {
+ background:var(--read-paper);color:var(--read-ink);border:1px solid var(--read-line);box-shadow:none;border-radius:.4rem;min-height:44px; font-size:1rem;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-search-input {color:var(--read-ink);font-size:1rem;min-height:44px;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-search-input::placeholder,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-library-search-input::placeholder {color:var(--read-muted);opacity:1;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-chip {background:none;border:0;border-radius:0;border-bottom:2px solid transparent;font:600 .9rem system-ui,sans-serif;min-height:44px;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-chip--active {border-bottom-color:var(--read-action);color:var(--read-ink);background:none;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .btn-accent,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-search-btn {background:var(--read-action);color:var(--read-glass);border:1px solid var(--read-action);box-shadow:none;border-radius:.4rem;font:650 .85rem/1.2 system-ui,sans-serif;letter-spacing:normal;text-transform:none;min-height:44px;max-width:100%;white-space:normal;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-import, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-back, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-manual-subscribe-toggle, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .mobile-np-icon-btn, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .shell-downloads-btn, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-library-search-btn,
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-episode-offline-btn, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-episode-play-btn, :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-remove {
+ color:var(--read-action);min-height:44px;min-width:44px;background:none;box-shadow:none;border:0;border-radius:.3rem;font-size:.86rem;text-transform:none;letter-spacing:normal;
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-list {gap:0;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-row {border:0;border-bottom:1px solid var(--read-line);border-radius:0;background:none;min-width:0;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-open {min-height:56px;padding:.8rem .2rem;gap:.85rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-book-cover {width:3.8rem;height:5rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-name {font:650 clamp(1rem,1.7vw,1.2rem)/1.4 system-ui,sans-serif;white-space:normal;overflow-wrap:anywhere;color:var(--read-ink);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-section {font:600 .9rem/1.4 system-ui,sans-serif;white-space:normal;color:var(--read-action);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-meta {font:.9rem/1.5 system-ui,sans-serif;color:var(--read-muted);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-voice {flex-wrap:wrap;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-voice-label,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-source-filter-label {color:var(--read-muted);font:.9rem/1.4 system-ui,sans-serif;text-transform:none;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-voice-select {flex:1 1 12rem;max-width:100%;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-book-chapters {max-height:22rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-book-chapter {font-size:.95rem; border-bottom:1px solid var(--read-line);border-radius:0;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress {display:block;width:100%;max-width:42rem;height:.55rem;margin:.75rem 0;accent-color:var(--read-action);appearance:none;-webkit-appearance:none;border:0;border-radius:999px;overflow:hidden;background:var(--ov-rail-fill, var(--read-paper));color:var(--read-action);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress::-webkit-progress-bar {background:var(--ov-rail-fill, var(--read-paper));border-radius:999px;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress::-webkit-progress-value {background:var(--read-action);border-radius:999px;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress::-moz-progress-bar {background:var(--read-action);border-radius:999px;}
+@media (forced-colors:active) {
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress {appearance:auto;-webkit-appearance:auto;accent-color:Highlight;forced-color-adjust:auto;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress::-webkit-progress-bar {background:Canvas;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress::-webkit-progress-value {background:Highlight;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress::-moz-progress-bar {background:Highlight;}
+}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-narration-excerpt {max-width:70ch;margin:1rem 0;padding:.7rem 0 .7rem .9rem;border-left:2px solid var(--read-line);font:1.12rem/1.75 Georgia,serif;overflow-wrap:anywhere;color:var(--read-ink);}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-sample-chip {color:var(--read-ink);border-color:var(--read-line);font-size:.8rem;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room button:focus-visible,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room input:focus-visible,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room textarea:focus-visible,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room select:focus-visible {outline:3px solid var(--ov-focus,var(--read-action));outline-offset:2px;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room button:disabled {opacity:.65;}
+@media (max-width:480px) {
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .audiobooks-view.reading-room {padding-inline:.8rem;border-radius:0;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem .85rem;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-art {width:6.3rem;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-actions { display:flex;flex-wrap:wrap; }
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-source-filter {flex-wrap:wrap;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-source-filter-select {width:100%;}
+}
+@media (min-width:1440px) and (pointer:coarse) {
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-grid {grid-template-columns:repeat(auto-fit,minmax(25rem,1fr));}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-library-grid {grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room button,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room select,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room input {min-height:52px;}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-show-detail-title {font-size:3rem;}
+}
+@media (prefers-reduced-transparency:reduce) {
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .audiobooks-view.reading-room {background:var(--read-glass);}
+ :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .podcasts-discover-search,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-library-search-input,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobooks-source-filter-select,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-voice-select,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-paste {background:var(--read-paper);}
+}
+@media (prefers-reduced-motion:reduce) {:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room * {transition:none!important;scroll-behavior:auto!important;animation-duration:.01ms!important;}}
+@media (forced-colors:active) {:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .audiobooks-view.reading-room {background:Canvas;color:CanvasText;--read-ink:CanvasText;--read-muted:CanvasText;--read-line:CanvasText;--read-action:LinkText;--read-paper:Canvas;--read-glass:Canvas;} :is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room button:focus-visible{outline-color:Highlight;}}
+
+/* New narration affordances are visible only in the Open Vinyl theme. */
+.reading-room .audiobook-doc-progress,.reading-room .audiobook-narration-excerpt {display:none;}
+:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-doc-progress,:is(.shell-root[data-open-vinyl='day'], .shell-root[data-open-vinyl='auto'], .shell-root[data-open-vinyl='dark']) .reading-room .audiobook-narration-excerpt {display:block;}
+
+/* The existing shell's explicit TV mode is stronger than pointer heuristics. */
+:is(.shell-root--tv[data-open-vinyl]) .reading-room .podcasts-library-grid {grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));}
+:is(.shell-root--tv[data-open-vinyl]) .reading-room .podcasts-discover-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));}
+:is(.shell-root--tv[data-open-vinyl]) .reading-room button,:is(.shell-root--tv[data-open-vinyl]) .reading-room input,:is(.shell-root--tv[data-open-vinyl]) .reading-room select {min-height:52px;}

@@ -109,7 +109,8 @@ export function prefsGetItem(key: string): string | null {
 /** Distinguish a genuinely absent preference from denied access before a read-modify-write. */
 export function prefsReadItemChecked(key: string): { ok: true; value: string | null } | { ok: false; value: null } {
   try {
-    const primary = prefStore();
+    const persistence = localStorage.getItem(DATA_PERSISTENCE_KEY);
+    const primary = persistence === null || persistence === 'true' ? localStorage : sessionStorage;
     const value = primary.getItem(key);
     return { ok: true, value: value ?? otherStore(primary).getItem(key) };
   } catch {
@@ -124,7 +125,7 @@ const FIRST_RUN_EVICTABLE_CACHE_PREFIXES = [
   'sandbox_catalog_cache',
   'sandbox_catalog_search_cache_v1:',
 ];
-const EVICTABLE_KEY_PREFIXES = [...FIRST_RUN_EVICTABLE_CACHE_PREFIXES, 'sandbox_last_queue'];
+const EVICTABLE_KEY_PREFIXES = FIRST_RUN_EVICTABLE_CACHE_PREFIXES;
 
 /** Evict non-essential cache keys when the store is full, so essential writes can proceed. */
 function evictNonEssential(store: Storage, prefixes = EVICTABLE_KEY_PREFIXES): number {
@@ -197,7 +198,7 @@ export function prefsSetItem(key: string, value: string): boolean {
   } catch (err) {
     // Likely QuotaExceededError — evict non-essential caches and retry once so essential
     // state (queue, settings, taste) can still be saved instead of silently failing.
-    if (evictNonEssential(primary) > 0) {
+    if (err instanceof DOMException && err.name === 'QuotaExceededError' && evictNonEssential(primary) > 0) {
       try {
         primary.setItem(key, value);
         return true;
@@ -207,6 +208,57 @@ export function prefsSetItem(key: string, value: string): boolean {
     }
     console.warn('[Sandbox] prefsSetItem failed:', key, err);
     return false;
+  }
+}
+
+/**
+ * Coordinated server preferences: snapshot both stores before mutation, verify
+ * every write/removal, and restore attempted keys on failure. These writes
+ * never evict cache or user data. Web Storage has no multi-key transaction;
+ * callers must fail closed if a rollback itself cannot be verified.
+ */
+export function prefsWriteBatchChecked(changes: Readonly<Record<string, string | null>>): { ok: boolean; rollbackOk: boolean } {
+  type Operation = { store: Storage; key: string; before: string | null; after: string | null };
+  const operations: Operation[] = [];
+  const attempted: Operation[] = [];
+  const write = (store: Storage, key: string, value: string | null) => {
+    if (value === null) store.removeItem(key);
+    else store.setItem(key, value);
+  };
+  try {
+    const persistence = localStorage.getItem(DATA_PERSISTENCE_KEY);
+    const primary = persistence === null || persistence === 'true' ? localStorage : sessionStorage;
+    const secondary = otherStore(primary);
+    for (const [key, after] of Object.entries(changes)) {
+      operations.push({ store: primary, key, before: primary.getItem(key), after });
+      operations.push({ store: secondary, key, before: secondary.getItem(key), after: null });
+    }
+    // Clean up secondary mirrors before committing primary canonical values.
+    // The caller supplies the authoritative mode last, so a failed earlier
+    // removal or derived write cannot emit an uncommitted new mode.
+    const ordered = [...operations.filter(op => op.store === secondary),
+      ...operations.filter(op => op.store === primary)];
+    for (const op of ordered) {
+      if (op.before === op.after) continue;
+      attempted.push(op);
+      write(op.store, op.key, op.after);
+      if (op.store.getItem(op.key) !== op.after) throw new Error('Preference write was not confirmed');
+    }
+    for (const op of operations) {
+      if (op.store.getItem(op.key) !== op.after) throw new Error('Preference batch was not confirmed');
+    }
+    return { ok: true, rollbackOk: true };
+  } catch {
+    let rollbackOk = true;
+    for (const op of attempted.reverse()) {
+      try {
+        let needsRestore = true;
+        try { needsRestore = op.store.getItem(op.key) !== op.before; } catch { /* known preimage can still be restored */ }
+        if (needsRestore) write(op.store, op.key, op.before);
+        if (op.store.getItem(op.key) !== op.before) rollbackOk = false;
+      } catch { rollbackOk = false; }
+    }
+    return { ok: false, rollbackOk };
   }
 }
 

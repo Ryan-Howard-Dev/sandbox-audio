@@ -25,6 +25,24 @@ application**, as **desktop software** for Windows and Linux, and on **Android**
 TV. Media available locally is designed for offline playback; remote catalogues and optional online
 integrations can require a connection.
 
+## Browser development previews
+
+These are actual captures from the private redesign verification, using original synthetic QA content. They show the browser interface during those development runs, not screenshots of a released native app, a physical-device test, or a store listing.
+
+<p align="center">
+  <img src="./docs/screenshots/browser-preview/podcast-playing.jpg" width="440" alt="Podcast player with a generic microphone image and synthetic episode playing">
+  <img src="./docs/screenshots/browser-preview/epub-reading.jpg" width="440" alt="Audiobooks ebook tab showing the original synthetic Quiet Atlas passage and reading controls">
+</p>
+<p align="center"><em>Podcasts and the Audiobooks reading room — distinct spoken-word and reading presentations.</em></p>
+
+<p align="center">
+  <img src="./docs/screenshots/browser-preview/appearance-light.jpg" width="440" alt="Settings with Open Vinyl Light selected and font and text size controls">
+  <img src="./docs/screenshots/browser-preview/appearance-dark.jpg" width="440" alt="Settings with Open Vinyl Dark selected and font and text size controls">
+</p>
+<p align="center"><em>Appearance — explicit Light and Dark preferences, with System mode also available.</em></p>
+
+### Earlier Android beta screenshots
+
 <p align="center">
   <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="230" alt="Sandbox Audio Android beta audiobook playback screen">
   <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="230" alt="Sandbox Audio Android beta audiobook discovery screen">
@@ -272,6 +290,7 @@ APK output directory: `android/app/build/outputs/apk/debug/`. The build emits AB
 | Risk register | [docs/risk-register.md](./docs/risk-register.md) |
 | Repository health | [docs/repository-health.md](./docs/repository-health.md) |
 | Sandbox Server operator guide | [TIER34.md](./TIER34.md) |
+| Setup and everyday controls (desktop, Android and TV) | [docs/desktop-setup.md](./docs/desktop-setup.md) |
 | Architecture (with drift warnings) | [docs/sandbox-architecture.md](./docs/sandbox-architecture.md) |
 | Codebase metrics **[Snapshot: 2026-07-09]** | [CODEBASE_HEALTH.md](./CODEBASE_HEALTH.md) |
 

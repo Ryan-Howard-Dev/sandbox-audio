@@ -25,6 +25,7 @@ export interface PlayerBarMoreMenuProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   displayMode: HeroDisplayMode;
+  allowVinylDisplay?: boolean;
   sleepTimerOpen: boolean;
   sleepTimerLabel: string | null;
   onToggleSleepTimer: () => void;
@@ -79,6 +80,7 @@ export default function PlayerBarMoreMenu({
   open,
   onOpenChange,
   displayMode,
+  allowVinylDisplay = true,
   sleepTimerOpen,
   sleepTimerLabel,
   onToggleSleepTimer,
@@ -385,7 +387,7 @@ export default function PlayerBarMoreMenu({
       divider: true,
       onClick: () => {},
     },
-    ...(!isPodcast
+    ...(!isPodcast && allowVinylDisplay
       ? [
           {
             id: 'album-cover',

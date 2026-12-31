@@ -1,9 +1,9 @@
 ; Sandbox Music — NSIS installer strings (English)
-LangString welcomePageTitle ${LANG_ENGLISH} "Welcome to Sandbox Music Setup"
-LangString welcomePageBody ${LANG_ENGLISH} "This installer sets up Sandbox Music with Sandbox Server — your local-first music console for locker storage, discovery, and playback.$\r$\n$\r$\nIncluded in this install:$\r$\n  • Sandbox Music desktop app$\r$\n  • Sandbox Server (tier34) — bundled Node.js runtime + server$\r$\n$\r$\nOn first launch you'll choose your locker folder. Sandbox Server starts automatically on this PC.$\r$\n$\r$\nInstalls to your user profile (no admin prompt). Re-running setup upgrades in place.$\r$\nClick Next to install."
+LangString welcomePageTitle ${LANG_ENGLISH} "Welcome to Sandbox Audio Setup"
+LangString welcomePageBody ${LANG_ENGLISH} "This installer sets up Sandbox Audio with Sandbox Server — your local-first audio player for music, podcasts and audiobooks, with locker storage, discovery and playback.$\r$\n$\r$\nIncluded in this install:$\r$\n  • Sandbox Audio desktop app$\r$\n  • Sandbox Server (tier34) — bundled Node.js runtime + server$\r$\n$\r$\nOn first launch you'll choose your locker folder. Sandbox Server starts automatically on this PC.$\r$\n$\r$\nInstalls to your user profile (no admin prompt). Re-running setup upgrades in place.$\r$\nClick Next to install."
 
-LangString finishPageTitle ${LANG_ENGLISH} "Sandbox Music installed"
-LangString finishPageBody ${LANG_ENGLISH} "Setup is complete. Sandbox Music and Sandbox Server are installed together on this PC.$\r$\n$\r$\nOpen Sandbox Music from the Start Menu — the server starts automatically. Point phones at this PC's LAN address (Settings → Vault on desktop shows the URL).$\r$\n$\r$\nYou can change locker folder and server options anytime under Settings → Vault."
+LangString finishPageTitle ${LANG_ENGLISH} "Sandbox Audio installed"
+LangString finishPageBody ${LANG_ENGLISH} "Setup is complete. Sandbox Audio and Sandbox Server are installed together on this PC.$\r$\n$\r$\nOpen the existing Sandbox Music Start Menu entry to launch Sandbox Audio — the server starts automatically. Point phones at this PC's LAN address (Settings → Storage on desktop shows the URL).$\r$\n$\r$\nYou can change locker folder and server options anytime under Settings → Storage."
 
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
 LangString alreadyInstalled ${LANG_ENGLISH} "Already Installed"
@@ -13,7 +13,7 @@ LangString appRunningOkKill ${LANG_ENGLISH} "{{product_name}} is running!$\nClic
 LangString chooseMaintenanceOption ${LANG_ENGLISH} "Choose the maintenance option to perform."
 LangString choowHowToInstall ${LANG_ENGLISH} "Choose how you want to install ${PRODUCTNAME}."
 LangString createDesktop ${LANG_ENGLISH} "Create desktop shortcut"
-LangString runApp ${LANG_ENGLISH} "&Run Sandbox Music"
+LangString runApp ${LANG_ENGLISH} "&Run Sandbox Audio"
 LangString dontUninstall ${LANG_ENGLISH} "Do not uninstall"
 LangString dontUninstallDowngrade ${LANG_ENGLISH} "Do not uninstall (Downgrading without uninstall is disabled for this installer)"
 LangString failedToKillApp ${LANG_ENGLISH} "Failed to kill {{product_name}}. Please close it first then try again"

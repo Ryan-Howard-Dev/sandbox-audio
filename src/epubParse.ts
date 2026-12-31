@@ -181,16 +181,59 @@ export function parseEpubSpine(opfXml: string, opfPath: string): string[] {
  * Script and style content is removed rather than flattened — leaving it in means a narrator
  * reading CSS aloud, which is the sort of thing that only shows up once someone listens.
  */
+const XHTML_BLOCKS = new Set([
+  'address', 'article', 'aside', 'blockquote', 'caption', 'dd', 'div', 'dl', 'dt',
+  'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'header', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section',
+  'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
+]);
+
+/** Preserve explicit document boundaries without inventing spaces between inline text nodes. */
+function collectXhtmlText(root: Node): string {
+  const parts: string[] = [];
+  const visit = (node: Node, preformatted = false): void => {
+    if (node.nodeType === 3 || node.nodeType === 4) {
+      const value = node.nodeValue ?? '';
+      parts.push(preformatted ? value : value.replace(/[\t\r\n\f ]+/g, ' '));
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const tag = (node as Element).localName.toLowerCase();
+    if (tag === 'head' || tag === 'script' || tag === 'style') return;
+    if (tag === 'br') {
+      parts.push('\n');
+      return;
+    }
+    const block = XHTML_BLOCKS.has(tag);
+    if (block) parts.push('\n\n');
+    for (const child of Array.from(node.childNodes)) {
+      visit(child, preformatted || tag === 'pre');
+    }
+    if (block) parts.push('\n\n');
+  };
+  visit(root);
+  return parts.join('');
+}
+
 export function stripXhtmlText(xhtml: string): string {
   if (!xhtml.trim()) return '';
   const withoutCode = xhtml
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ');
-  const doc = parseXml(withoutCode) ?? null;
-  const text = doc?.documentElement?.textContent ?? withoutCode.replace(/<[^>]+>/g, ' ');
+  const doc = parseXml(withoutCode.replace(/&nbsp;/gi, '&#160;'));
+  const body = doc?.getElementsByTagNameNS('*', 'body')[0];
+  const root = body ?? doc?.documentElement;
+  // A malformed XHTML fragment still retains readable text and explicit block boundaries.
+  const text = root ? collectXhtmlText(root) : withoutCode
+    .replace(/<(?:[\w.-]+:)?head\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?head\s*>/gi, ' ')
+    .replace(/<[^>]+>/g, (markup) => {
+      const tag = /^<\/?(?:[\w.-]+:)?([a-z][\w-]*)\b/i.exec(markup)?.[1]?.toLowerCase();
+      return tag === 'br' ? '\n' : tag && XHTML_BLOCKS.has(tag) ? '\n\n' : '';
+    });
   return text
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/\s+\n/g, '\n')
+    .replace(/&nbsp;|\u00a0/gi, ' ')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

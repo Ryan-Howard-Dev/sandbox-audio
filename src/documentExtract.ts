@@ -267,6 +267,6 @@ export async function extractDocumentText(
         };
     }
   } catch {
-    return { format, text: '', reason: 'That document could not be read.' };
+    return { format, text: '', reason: format === 'pdf' ? 'That PDF document could not be read.' : 'That document could not be read.' };
   }
 }

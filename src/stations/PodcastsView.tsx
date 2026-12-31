@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import '../components/podcasts/PodcastGlass.css';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
   Download,
   Loader2,
@@ -26,6 +27,7 @@ import {
   loadEpisodesForFeed,
   loadAllEpisodes,
   loadSubscriptions,
+  MAX_EPISODES_PERSISTED_PER_FEED,
   removeSubscription,
   saveEpisodesForFeed,
   subscribePodcasts,
@@ -48,6 +50,7 @@ import {
   type OfflinePodcastEpisode,
 } from '../podcastOfflineEpisodes';
 import { episodeEnvelope } from '../podcastSearch';
+import { loadStreamCacheEnabled } from '../sandboxSettings';
 import {
   isEnvelopeStreamCached,
   subscribeStreamCache,
@@ -105,13 +108,20 @@ export default function PodcastsView({
   const [libraryView, setLibraryView] = useState<'shows' | 'downloaded'>('shows');
   const [librarySearchOpen, setLibrarySearchOpen] = useState(false);
   const [libraryQuery, setLibraryQuery] = useState('');
+  const cacheEnabled = loadStreamCacheEnabled();
+  const observedCacheEnabled = useRef(cacheEnabled);
   const [offlineEpisodes, setOfflineEpisodes] = useState<OfflinePodcastEpisode[]>(
     loadOfflinePodcastEpisodes,
   );
   const [subscriptions, setSubscriptions] = useState(loadSubscriptions);
   const [openFeedId, setOpenFeedId] = useState<string | null>(null);
-  const [episodes, setEpisodes] = useState<PodcastEpisode[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
+  const [freshFeedEpisodes, setFreshFeedEpisodes] = useState<{ feedId: string; episodes: PodcastEpisode[] } | null>(null);
+  const [refreshingFeedIds, setRefreshingFeedIds] = useState<Set<string>>(new Set());
+  const refreshInFlight = useRef(new Set<string>());
+  const selectedFeedRef = useRef<string | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const focusReturnFeed = useRef<string | null>(null);
+  const mirrorStatusGeneration = useRef(0);
   const [error, setError] = useState('');
   const [notifEnabled, setNotifEnabled] = useState(loadPodcastNotifEnabled);
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
@@ -154,8 +164,10 @@ export default function PodcastsView({
         setLibraryMounted(true);
       } else {
         setLibraryMounted(false);
+        selectedFeedRef.current = null;
         setOpenFeedId(null);
       }
+      setError('');
     });
   }, []);
 
@@ -164,8 +176,8 @@ export default function PodcastsView({
       setTab('library');
       setLibraryMounted(true);
       setLibraryView('downloaded');
+      selectedFeedRef.current = null;
       setOpenFeedId(null);
-      setEpisodes([]);
       setEpisodeFilter('all');
       setError('');
     });
@@ -176,6 +188,7 @@ export default function PodcastsView({
       setTab('library');
       setLibraryMounted(true);
       setLibraryView('shows');
+      selectedFeedRef.current = null;
       setOpenFeedId(null);
       setEpisodeFilter('unplayed');
       setError('');
@@ -183,33 +196,44 @@ export default function PodcastsView({
   }, []);
 
   const refreshMirrorStatus = useCallback(async () => {
+    const generation = ++mirrorStatusGeneration.current;
     const [mirror, transcripts] = await Promise.all([
       fetchPodcastMirrorStatus(),
       fetchPodcastTranscriptStatus(),
     ]);
-    setMirrorStatus(mirror);
-    setTranscriptStatus(transcripts);
+    if (generation === mirrorStatusGeneration.current) {
+      setMirrorStatus(mirror);
+      setTranscriptStatus(transcripts);
+    }
   }, []);
 
   useEffect(() => {
     if (tab !== 'library') return;
     const id = window.setTimeout(() => void refreshMirrorStatus(), 150);
-    return () => window.clearTimeout(id);
+    return () => {
+      window.clearTimeout(id);
+      ++mirrorStatusGeneration.current;
+    };
   }, [tab, subscriptions.length, refreshMirrorStatus]);
 
   const pushMirrorSync = useCallback(async (feedId?: string) => {
-    await syncPodcastSubscriptionsToMirror();
-    await requestPodcastMirrorPull(feedId);
+    const synced = await syncPodcastSubscriptionsToMirror();
+    const pulled = synced ? await requestPodcastMirrorPull(feedId) : false;
     await refreshMirrorStatus();
+    return pulled;
   }, [refreshMirrorStatus]);
 
   const sync = useCallback(() => {
     const subs = loadSubscriptions();
-    setSubscriptions(subs);
-    if (openFeedId && !subs.some((s) => s.id === openFeedId)) {
+    // Storage mutates the subscription array in place on add/update. Snapshot
+    // the list so derived counts and episode views observe each storage event.
+    setSubscriptions([...subs]);
+    const selected = selectedFeedRef.current;
+    if (selected && !subs.some((s) => s.id === selected)) {
+      selectedFeedRef.current = null;
       setOpenFeedId(null);
     }
-  }, [openFeedId]);
+  }, []);
 
   useEffect(() => subscribePodcasts(sync), [sync]);
   useEffect(() => subscribePodcasts(() => setPlaybackTick((t) => t + 1)), []);
@@ -220,9 +244,31 @@ export default function PodcastsView({
 
   useEffect(() => subscribeStreamCache(refreshOfflineEpisodes), [refreshOfflineEpisodes]);
 
+  // Enable/disable is saved as a settings event, independently of cache-index
+  // membership changes. Observe only the effective enable flag: quota-only
+  // changes must not rescan until the cache itself reports a committed change.
+  useEffect(() => {
+    const syncCachePolicy = () => {
+      const enabled = loadStreamCacheEnabled();
+      if (enabled === observedCacheEnabled.current) return;
+      observedCacheEnabled.current = enabled;
+      if (enabled) refreshOfflineEpisodes();
+      else setOfflineEpisodes([]);
+    };
+    window.addEventListener('sandbox-settings-change', syncCachePolicy);
+    syncCachePolicy();
+    return () => window.removeEventListener('sandbox-settings-change', syncCachePolicy);
+  }, [refreshOfflineEpisodes]);
+
   useEffect(() => {
     if (tab !== 'library') return;
-    void warmStreamCacheIndex().then(() => refreshOfflineEpisodes());
+    let cancelled = false;
+    void warmStreamCacheIndex().then(() => {
+      if (!cancelled) refreshOfflineEpisodes();
+    }).catch(() => {
+      if (!cancelled) setError('Offline library could not be read. Try reopening Podcasts.');
+    });
+    return () => { cancelled = true; };
   }, [tab, refreshOfflineEpisodes]);
 
   useEffect(() => {
@@ -231,13 +277,22 @@ export default function PodcastsView({
     }
   }, [tab, libraryView, refreshOfflineEpisodes]);
 
-  useEffect(() => {
-    if (!openFeedId) {
-      setEpisodes([]);
-      return;
-    }
-    setEpisodes(loadEpisodesForFeed(openFeedId));
-  }, [openFeedId, subscriptions]);
+  // Derive directly from the currently opened feed, not an async state slot
+  // that can retain a previous feed for a render or a late refresh.
+  const episodes = useMemo(() => {
+    if (!openFeedId) return [];
+    const persisted = loadEpisodesForFeed(openFeedId);
+    if (freshFeedEpisodes?.feedId !== openFeedId) return persisted;
+    // Keep full fetched feeds in this drill-in session, even though storage
+    // intentionally persists only a bounded recent subset. Merge persisted
+    // chapter/metadata updates with the transient remainder by episode ID.
+    const persistedById = new Map(persisted.map((episode) => [episode.id, episode]));
+    const freshIds = new Set(freshFeedEpisodes.episodes.map((episode) => episode.id));
+    return [
+      ...persisted.filter((episode) => !freshIds.has(episode.id)),
+      ...freshFeedEpisodes.episodes.map((episode) => persistedById.get(episode.id) ?? episode),
+    ];
+  }, [openFeedId, subscriptions, freshFeedEpisodes]);
 
   const openFeed = useMemo(
     () => subscriptions.find((s) => s.id === openFeedId) ?? null,
@@ -279,12 +334,17 @@ export default function PodcastsView({
     });
   }, [subscriptions, playbackTick]);
 
-  const downloadedCount = useMemo(() => {
-    if (!openFeed) return 0;
+  // The badge and Downloaded filter describe the same cache snapshot. Do not
+  // rescan the entire show when the filter/pagination or played-state changes.
+  // Cache notifications refresh offlineEpisodes; read the enabled policy too
+  // so a settings change is observed on the next render.
+  const downloadedEpisodes = useMemo(() => {
+    if (!openFeed || !cacheEnabled) return [];
     return episodes.filter((ep) =>
       isEnvelopeStreamCached(episodeEnvelope(ep, openFeed.title, openFeed.artworkUrl)),
-    ).length;
-  }, [episodes, openFeed]);
+    );
+  }, [episodes, openFeed, offlineEpisodes, cacheEnabled]);
+  const downloadedCount = downloadedEpisodes.length;
 
   const offlineEpisodeCount = offlineEpisodes.length;
 
@@ -296,14 +356,9 @@ export default function PodcastsView({
   const visibleEpisodes = useMemo(() => {
     void playbackTick;
     if (episodeFilter === 'all') return episodes;
-    if (episodeFilter === 'downloaded') {
-      if (!openFeed) return [];
-      return episodes.filter((ep) =>
-        isEnvelopeStreamCached(episodeEnvelope(ep, openFeed.title, openFeed.artworkUrl)),
-      );
-    }
+    if (episodeFilter === 'downloaded') return downloadedEpisodes;
     return episodes.filter((ep) => isEpisodeUnplayed(ep.id));
-  }, [episodes, episodeFilter, playbackTick, openFeed]);
+  }, [episodes, episodeFilter, playbackTick, downloadedEpisodes]);
 
   const pagedVisibleEpisodes = useMemo(
     () => visibleEpisodes.slice(0, episodeLimit),
@@ -338,10 +393,15 @@ export default function PodcastsView({
   }, [tab]);
 
   const refreshFeed = useCallback(async (feed: PodcastSubscription) => {
-    setRefreshing(true);
-    setError('');
+    if (refreshInFlight.current.has(feed.id)) return;
+    refreshInFlight.current.add(feed.id);
+    setRefreshingFeedIds(new Set(refreshInFlight.current));
+    if (selectedFeedRef.current === feed.id) setError('');
     try {
       const parsed = await fetchPodcastFeed(feed.feedUrl);
+      // Unsubscribing while a network request is pending must not recreate
+      // orphan episodes or overwrite another show's visible list.
+      if (!loadSubscriptions().some((sub) => sub.id === feed.id)) return;
       updateSubscriptionMeta(feed.id, {
         title: parsed.subscription.title,
         description: parsed.subscription.description,
@@ -352,22 +412,28 @@ export default function PodcastsView({
       saveEpisodesForFeed(feed.id, parsed.episodes);
       onPodcastEpisodesUpdated(feed.id, parsed.episodes);
       sync();
-      void pushMirrorSync(feed.id);
-      if (openFeedId === feed.id) {
-        setEpisodes(parsed.episodes);
+      if (selectedFeedRef.current === feed.id) {
+        setFreshFeedEpisodes(parsed.episodes.length > MAX_EPISODES_PERSISTED_PER_FEED
+          ? { feedId: feed.id, episodes: parsed.episodes }
+          : null);
       }
+      void pushMirrorSync(feed.id).catch(() => { /* optional background LAN mirror */ });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to refresh feed');
+      if (selectedFeedRef.current === feed.id) {
+        setError(e instanceof Error ? e.message : 'Failed to refresh feed');
+      }
     } finally {
-      setRefreshing(false);
+      refreshInFlight.current.delete(feed.id);
+      setRefreshingFeedIds(new Set(refreshInFlight.current));
     }
-  }, [openFeedId, sync, pushMirrorSync]);
+  }, [sync, pushMirrorSync]);
 
   const handleManualSubscribed = useCallback(
     (feedId: string) => {
       sync();
+      selectedFeedRef.current = feedId;
       setOpenFeedId(feedId);
-      setEpisodes(loadEpisodesForFeed(feedId));
+      setLibraryView('shows');
       setError('');
       selectTab('library');
     },
@@ -375,15 +441,33 @@ export default function PodcastsView({
   );
 
   const openShow = useCallback((feedId: string) => {
+    focusReturnFeed.current = feedId;
+    setFreshFeedEpisodes(null);
+    selectedFeedRef.current = feedId;
     setOpenFeedId(feedId);
     setEpisodeFilter('unplayed');
     setError('');
   }, []);
 
+  useEffect(() => {
+    if (tab !== 'library' || libraryView !== 'shows') return;
+    if (openFeedId) {
+      pageRef.current?.querySelector<HTMLButtonElement>('.podcasts-show-detail-back')?.focus();
+    } else if (focusReturnFeed.current) {
+      const previous = focusReturnFeed.current;
+      focusReturnFeed.current = null;
+      const cards = Array.from<HTMLButtonElement>(pageRef.current?.querySelectorAll<HTMLButtonElement>('[data-podcast-feed-id]') ?? []);
+      (cards.find((button) => button.dataset.podcastFeedId === previous)
+        ?? pageRef.current?.querySelector<HTMLButtonElement>('.podcasts-tab--active'))?.focus();
+    }
+  }, [tab, libraryView, openFeedId]);
+
   const closeShow = useCallback(() => {
+    setFreshFeedEpisodes(null);
+    selectedFeedRef.current = null;
     setOpenFeedId(null);
-    setEpisodes([]);
     setEpisodeFilter('all');
+    setError('');
   }, []);
 
   useEffect(() => {
@@ -459,7 +543,7 @@ export default function PodcastsView({
   );
 
   return (
-    <div className="locker-page podcasts-view">
+    <div ref={pageRef} className="locker-page podcasts-view">
       <header className="page-header-row mb-0">
         <div className="min-w-0 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -496,9 +580,11 @@ export default function PodcastsView({
           <button
             type="button"
             className={`podcasts-tab touch-manipulation${tab === 'library' && libraryView === 'shows' ? ' podcasts-tab--active' : ''}${tabPending && tab === 'library' ? ' podcasts-tab--pending' : ''}`}
+            aria-current={tab === 'library' && libraryView === 'shows' ? 'page' : undefined}
             onClick={() => {
               selectTab('library');
               setLibraryView('shows');
+              selectedFeedRef.current = null;
               setOpenFeedId(null);
             }}
           >
@@ -507,6 +593,7 @@ export default function PodcastsView({
           <button
             type="button"
             className={`podcasts-tab touch-manipulation${tab === 'discover' ? ' podcasts-tab--active' : ''}`}
+            aria-current={tab === 'discover' ? 'page' : undefined}
             onClick={() => selectTab('discover')}
           >
             Discover
@@ -564,7 +651,7 @@ export default function PodcastsView({
       {tab === 'discover' ? (
         <>
           {error ? (
-            <p className="mt-3 font-mono text-[10px] text-red-400 uppercase">{error}</p>
+            <p role="alert" className="mt-3 font-mono text-[10px] text-red-400 uppercase">{error}</p>
           ) : null}
           <PodcastDiscoverPanel
             onPlay={onPlay}
@@ -591,15 +678,21 @@ export default function PodcastsView({
         <>
       {mirrorStatus?.enabled && subscriptions.length > 0 ? (
         <div className="podcasts-mirror-banner font-mono text-[10px] text-[var(--text-dim)] flex flex-wrap items-center gap-3 mb-3 px-1">
-          <span>
+          <span role="status" aria-live="polite">
             LAN feed mirror: {mirrorStatus.mirroredEpisodeCount} episode
             {mirrorStatus.mirroredEpisodeCount === 1 ? '' : 's'} on NAS
             {mirrorStatus.pendingEpisodeCount > 0
               ? ` · ${mirrorStatus.pendingEpisodeCount} pending`
               : ''}
-            {transcriptStatus?.transcriptCount
-              ? ` · ${transcriptStatus.transcriptCount} transcribed`
-              : ''}
+            {' · '}
+            {!transcriptStatus ? 'Transcript status unavailable'
+              : !transcriptStatus.enabled ? 'Transcription off'
+              : !transcriptStatus.whisperAvailable ? 'Transcription engine unavailable'
+              : `${transcriptStatus.transcriptCount} transcribed`}
+            {transcriptStatus && transcriptStatus.pendingCount > 0
+              ? ` · ${transcriptStatus.pendingCount} transcription pending` : ''}
+            {transcriptStatus && transcriptStatus.failedCount > 0
+              ? ` · ${transcriptStatus.failedCount} transcription failed` : ''}
           </span>
           <button
             type="button"
@@ -607,8 +700,10 @@ export default function PodcastsView({
             disabled={mirrorPulling}
             onClick={() => {
               setMirrorPulling(true);
+              setError('');
               void pushMirrorSync()
-                .catch(() => setError('Mirror pull failed'))
+                .then((ok) => { if (!ok) setError('Mirror pull failed. Check the Sandbox Server connection.'); })
+                .catch(() => setError('Mirror pull failed. Check the Sandbox Server connection.'))
                 .finally(() => setMirrorPulling(false));
             }}
           >
@@ -632,7 +727,7 @@ export default function PodcastsView({
             </p>
           </header>
           {error ? (
-            <p className="mb-4 font-mono text-[10px] text-red-400 uppercase">{error}</p>
+            <p role="alert" className="mb-4 font-mono text-[10px] text-red-400 uppercase">{error}</p>
           ) : null}
           {offlineEpisodes.length === 0 ? (
             <div className="podcasts-empty-state podcasts-empty-state--compact">
@@ -664,7 +759,7 @@ export default function PodcastsView({
       ) : (
         <>
           {error ? (
-            <p className="mt-3 font-mono text-[10px] text-red-400 uppercase">{error}</p>
+            <p role="alert" className="mt-3 font-mono text-[10px] text-red-400 uppercase">{error}</p>
           ) : null}
 
           {subscriptions.length === 0 ? (
@@ -691,7 +786,7 @@ export default function PodcastsView({
               episodeFilter={episodeFilter}
               unplayedCount={unplayedCount}
               downloadedCount={downloadedCount}
-              refreshing={refreshing}
+              refreshing={refreshingFeedIds.has(openFeed.id)}
               activeEnvelopeId={activeEnvelopeId}
               onBack={closeShow}
               onPlay={onPlay}
@@ -719,7 +814,7 @@ export default function PodcastsView({
                   <h2 className="podcasts-section-title">New episodes</h2>
                   <ul className="podcasts-new-episodes-list">
                     {newEpisodes.map(({ episode, showTitle, showArtworkUrl }) => (
-                      <li key={episode.id}>
+                      <li key={`${episode.feedId}:${episode.id}`}>
                         <button
                           type="button"
                           className="podcasts-new-episode touch-manipulation"

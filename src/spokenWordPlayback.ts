@@ -30,3 +30,23 @@ export function usesIntervalSeekTransport(envelopeId: string | null | undefined)
   if (!id) return false;
   return id.startsWith(PODCAST_PREFIX) || isAnyAudiobookEnvelopeId(id);
 }
+
+/** UI-only classification. It must not alter playback/session preemption or cache identity. */
+export type PlaybackVisualKind = 'music' | 'podcast' | 'audiobook' | 'unknown';
+
+export function resolvePlaybackVisualKind(
+  identity?: { envelopeId?: string | null; contentType?: unknown; kind?: unknown; mediaKind?: unknown } | null,
+  authoritativeKind?: unknown,
+): PlaybackVisualKind {
+  const id = identity?.envelopeId?.trim() ?? '';
+  // Canonical spoken-word IDs are authoritative even if an older display schema
+  // reports the book as "music". Explicit spoken kind covers remote/opaque IDs.
+  if (isAnyAudiobookEnvelopeId(id)) return 'audiobook';
+  if (id.startsWith(PODCAST_PREFIX)) return 'podcast';
+  const candidates = [authoritativeKind, identity?.contentType, identity?.mediaKind, identity?.kind];
+  for (const candidate of candidates) {
+    if (candidate === 'podcast' || candidate === 'audiobook') return candidate;
+  }
+  if (candidates.includes('music') || candidates.includes('radio') || id) return 'music';
+  return 'unknown';
+}

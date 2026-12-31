@@ -2,6 +2,8 @@
  * Embeddable vinyl now-playing widget — OBS / home dashboard second screen.
  */
 
+import type { PlaybackVisualKind } from './spokenWordPlayback';
+
 export type VinylWidgetSize = 'compact' | 'home' | 'tv' | 'full';
 export type VinylWidgetTheme = 'dark' | 'light' | 'transparent';
 
@@ -62,6 +64,10 @@ export type VinylWidgetPayload = {
   title: string;
   artist: string;
   artworkUrl?: string;
+  /** Optional for legacy senders; unknown legacy media never gets a record. */
+  envelopeId?: string;
+  mediaKind?: PlaybackVisualKind;
+  album?: string;
   playing: boolean;
   currentTimeSeconds: number;
   durationSeconds: number;

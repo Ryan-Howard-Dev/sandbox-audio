@@ -18,7 +18,7 @@ import {
   loadSandboxServerRemoteUrl,
   SANDBOX_SERVER_ANCHOR_URL,
   saveSandboxServerAutoStart,
-  saveSandboxServerMode,
+  saveSandboxServerConfiguration,
   saveSandboxServerRemoteUrl,
   syncTier34BackendUrlFromServerMode,
   type SandboxServerMode,
@@ -110,6 +110,7 @@ export default function ServerDiscovery({
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [serverBusy, setServerBusy] = useState(false);
   const [serverMsg, setServerMsg] = useState<string | null>(null);
+  const [serverSaveError, setServerSaveError] = useState(false);
   const [copiedLan, setCopiedLan] = useState(false);
   const [autoStart, setAutoStart] = useState(loadSandboxServerAutoStart);
 
@@ -131,22 +132,23 @@ export default function ServerDiscovery({
 
   const applyMode = useCallback(
     (mode: ServerDiscoveryMode, url?: string) => {
-      setDiscoveryMode(mode);
       const sandboxMode = modeToSandboxServerMode(mode);
-      saveSandboxServerMode(sandboxMode);
-      if (mode === 'remote' || mode === 'local-network') {
-        const nextUrl = (url ?? manualUrl).trim();
-        if (nextUrl) {
-          saveSandboxServerRemoteUrl(nextUrl);
-          setManualUrl(nextUrl);
-          rememberRecentServerUrl(nextUrl);
-          setRecentUrls(loadRecentServerUrls());
-        }
+      const remoteMode = mode === 'remote' || mode === 'local-network';
+      const nextUrl = remoteMode ? (url ?? manualUrl).trim() : undefined;
+      if (!saveSandboxServerConfiguration(sandboxMode, nextUrl)) {
+        setServerSaveError(true);
+        return false;
       }
-      if (remoteToken.trim()) setOAuthToken(remoteToken.trim());
-      syncTier34BackendUrlFromServerMode();
+      setServerSaveError(false);
+      setDiscoveryMode(mode);
+      if (nextUrl) {
+        setManualUrl(nextUrl);
+        try { rememberRecentServerUrl(nextUrl); setRecentUrls(loadRecentServerUrls()); } catch { /* recents are optional */ }
+      }
+      if (remoteMode && remoteToken.trim()) setOAuthToken(remoteToken.trim());
       onModeApplied?.(sandboxMode);
       void refreshHealth();
+      return true;
     },
     [manualUrl, onModeApplied, refreshHealth, remoteToken],
   );
@@ -157,10 +159,8 @@ export default function ServerDiscovery({
     try {
       const result = await probeTier34ServerUrl(manualUrl);
       setProbeMessage(result.message);
-      if (result.ok) {
-        rememberRecentServerUrl(manualUrl);
-        setRecentUrls(loadRecentServerUrls());
-        applyMode(discoveryMode === 'remote' ? 'remote' : 'local-network', manualUrl);
+      if (result.ok && !applyMode(discoveryMode === 'remote' ? 'remote' : 'local-network', manualUrl)) {
+        setProbeMessage(t('onboarding.finish.saveFailed'));
       }
     } finally {
       setProbeBusy(false);
@@ -286,6 +286,7 @@ export default function ServerDiscovery({
   return (
     <div className="server-discovery space-y-5">
       <p className="ui-hint">{getServerCapabilityMessage(capability)}</p>
+      {serverSaveError ? <p className="ui-hint" role="alert">{t('onboarding.finish.saveFailed')}</p> : null}
 
       <Subsection id="server-discovery-mode" title={t('serverDiscovery.subsectionNetwork')}>
         <div className={`grid gap-3 ${canAnchor ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
@@ -366,8 +367,9 @@ export default function ServerDiscovery({
                 type="checkbox"
                 checked={autoStart}
                 onChange={(e) => {
-                  setAutoStart(e.target.checked);
-                  saveSandboxServerAutoStart(e.target.checked);
+                  const saved = saveSandboxServerAutoStart(e.target.checked);
+                  if (saved) setAutoStart(e.target.checked);
+                  setServerSaveError(!saved);
                 }}
                 aria-label={t('settings.vault.sandboxServerAutoStart')}
               />
@@ -399,7 +401,6 @@ export default function ServerDiscovery({
                         <button
                           type="button"
                           onClick={() => {
-                            setManualUrl(url);
                             applyMode('local-network', url);
                           }}
                           className="font-mono text-[10px] text-accent underline touch-manipulation"
@@ -423,7 +424,7 @@ export default function ServerDiscovery({
                 type="url"
                 value={manualUrl}
                 onChange={(e) => setManualUrl(e.target.value)}
-                onBlur={() => saveSandboxServerRemoteUrl(manualUrl)}
+                onBlur={() => setServerSaveError(!saveSandboxServerRemoteUrl(manualUrl))}
                 placeholder={t('settings.vault.sandboxServerRemoteUrlPlaceholder')}
                 className="input-elevated w-full px-4 py-3 font-mono text-xs focus-accent mt-1.5"
               />
@@ -458,7 +459,6 @@ export default function ServerDiscovery({
                       <button
                         type="button"
                         onClick={() => {
-                          setManualUrl(url);
                           applyMode(discoveryMode, url);
                         }}
                         className="px-2 py-1 rounded border font-mono text-[9px] touch-manipulation"

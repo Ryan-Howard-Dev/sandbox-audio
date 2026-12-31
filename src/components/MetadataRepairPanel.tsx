@@ -254,7 +254,7 @@ export default function MetadataRepairPanel({
   if (!open) return null;
 
   return (
-    <ModalOverlay open={open} onClose={onClose ?? (() => undefined)}>
+    <ModalOverlay open={open} onClose={onClose ?? (() => undefined)} overlayClassName="ov-music-modal-overlay" panelClassName="ov-music-modal-panel">
       <div
         className="metadata-repair-modal w-full max-w-lg rounded-xl border p-5 shadow-xl"
         style={{ backgroundColor: C.card, borderColor: C.border }}

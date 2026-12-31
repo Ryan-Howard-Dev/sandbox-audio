@@ -1,4 +1,6 @@
 import React, { Component, type ReactNode } from 'react';
+import { readSupportingOpenVinylTone } from '../stations/useSupportingOpenVinylTone';
+import './RecoveryOpenVinyl.css';
 
 interface Props {
   children: ReactNode;
@@ -27,8 +29,8 @@ export default class AppErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       const scope = this.props.label ?? 'app';
       return (
-        <div className="min-h-[12rem] flex flex-col items-center justify-center gap-4 p-8 bg-[var(--bg-void)] text-[var(--text)]">
-          <p className="font-display text-xl font-bold text-accent">Sandbox Music</p>
+        <div className="ov-recovery-surface min-h-[12rem] flex flex-col items-center justify-center gap-4 p-8 bg-[var(--bg-void)] text-[var(--text)]" data-ov-recovery-tone={readSupportingOpenVinylTone()}>
+          <p className="font-display text-xl font-bold text-accent">Sandbox Audio</p>
           <p className="text-sm text-[var(--text-mid)] max-w-md text-center">
             Something went wrong in {scope}. Refresh the page or go back and try again.
           </p>

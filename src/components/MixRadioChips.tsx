@@ -8,6 +8,8 @@ export interface MixRadioChipsProps {
   onArtistMix?: () => void;
   onAddToPlaylist?: () => void;
   className?: string;
+  /** Optional ref for music-only actions, never the general playlist action. */
+  musicActionRef?: React.Ref<HTMLButtonElement>;
 }
 
 /**
@@ -24,6 +26,7 @@ export default function MixRadioChips({
   onArtistMix,
   onAddToPlaylist,
   className = '',
+  musicActionRef,
 }: MixRadioChipsProps) {
   const { t } = useTranslation();
   const showRadio = enabled && (Boolean(onTrackRadio) || Boolean(onArtistMix));
@@ -39,6 +42,7 @@ export default function MixRadioChips({
         <button
           type="button"
           className="player-chip touch-manipulation"
+          ref={musicActionRef}
           onClick={onTrackRadio}
         >
           <Radio className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
@@ -49,6 +53,7 @@ export default function MixRadioChips({
         <button
           type="button"
           className="player-chip touch-manipulation"
+          ref={musicActionRef}
           onClick={onArtistMix}
         >
           <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />

@@ -1,9 +1,12 @@
-import React from 'react';
+import './OnboardingOpenVinyl.css';
+import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import ServerDiscovery from './ServerDiscovery';
 import { useTranslation } from '../i18n';
+import { useSupportingOpenVinylTone } from '../stations/useSupportingOpenVinylTone';
 import {
-  loadSandboxServerMode,
+  readSandboxServerModeChecked,
+  loadServerSetupComplete,
   loadSandboxServerRemoteUrl,
   saveSandboxServerMode,
   saveServerSetupComplete,
@@ -15,27 +18,34 @@ export interface ServerSetupProps {
 
 export default function ServerSetup({ onComplete }: ServerSetupProps) {
   const { t } = useTranslation();
+  const openVinylTone = useSupportingOpenVinylTone();
+  const [saveError, setSaveError] = useState(false);
 
-  const skipLockerOnly = () => {
-    saveSandboxServerMode('off');
+  const completeSetup = () => {
     saveServerSetupComplete(true);
+    if (!loadServerSetupComplete()) { setSaveError(true); return; }
+    setSaveError(false);
     onComplete();
+  };
+  const skipLockerOnly = () => {
+    if (!saveSandboxServerMode('off')) { setSaveError(true); return; }
+    completeSetup();
   };
 
   const finish = () => {
-    const mode = loadSandboxServerMode();
+    const mode = readSandboxServerModeChecked();
+    if (mode === null) { setSaveError(true); return; }
     const hasUrl = loadSandboxServerRemoteUrl().trim().length > 0;
     if (mode === 'off' || mode === 'anchor' || hasUrl) {
-      saveServerSetupComplete(true);
-      onComplete();
+      completeSetup();
     }
   };
 
   return (
-    <div className="onboarding-root" role="dialog" aria-modal="true" aria-label={t('serverSetup.title')}>
+    <div className="onboarding-root" data-ov-onboarding-tone={openVinylTone} role="dialog" aria-modal="true" aria-label={t('serverSetup.title')}>
       <div className="onboarding-shell music-scrollbar">
         <header className="onboarding-header">
-          <p className="onboarding-brand">{t('login.appName')}</p>
+          <p className="onboarding-brand">Sandbox Audio</p>
           <p className="onboarding-step-label">{t('serverSetup.stepLabel')}</p>
         </header>
 
@@ -44,6 +54,7 @@ export default function ServerSetup({ onComplete }: ServerSetupProps) {
             <h2 className="onboarding-title">{t('serverSetup.title')}</h2>
             <p className="onboarding-hint">{t('serverSetup.hint')}</p>
             <ServerDiscovery variant="setup" showSubsections={false} onModeApplied={() => undefined} />
+            {saveError ? <p role="alert" className="onboarding-hint">{t('onboarding.finish.saveFailed')}</p> : null}
           </div>
         </div>
 

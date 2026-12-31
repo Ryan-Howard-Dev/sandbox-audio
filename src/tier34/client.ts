@@ -9,6 +9,12 @@ import { isCapacitorNative, isTauri } from '../platformEnv';
 import { prefsGetItem, prefsSetItem } from '../prefsStorage';
 import {
   loadSandboxServerMode,
+  readSandboxServerModeChecked,
+  getSandboxServerEndpointChecked,
+  getSandboxServerSelectionEpoch,
+  advanceSandboxServerSelectionEpoch,
+  saveSandboxServerConfiguration,
+  saveSandboxServerRemoteUrl,
   loadSandboxServerRemoteUrl,
   SANDBOX_SERVER_ANCHOR_URL,
 } from '../sandboxSettings';
@@ -24,11 +30,24 @@ export const TIER34_DEFAULT_URL = 'http://localhost:3001';
 const TIER34_REACHABLE_TTL_MS = 30_000;
 const TIER34_HEALTH_TIMEOUT_MS = 3_000;
 
-let tier34ReachableCache: { ok: boolean; at: number } | null = null;
+type ServerSelection = { base: string; epoch: number };
+let tier34ReachableCache: { ok: boolean; at: number; selection: ServerSelection } | null = null;
 
-/** Cache last /health probe — used for catalog preview vs tier-3/4 resolve on desktop. */
+function captureServerSelection(): ServerSelection {
+  return { base: getTier34BaseUrl().replace(/\/$/, ''), epoch: getSandboxServerSelectionEpoch() };
+}
+function isSameServerSelection(selection: ServerSelection, current = captureServerSelection()): boolean {
+  return selection.base === current.base && selection.epoch === current.epoch;
+}
+
+/** Cache last /health probe only for the selection that authorised it. */
 export function noteTier34Reachable(ok: boolean): void {
-  tier34ReachableCache = { ok, at: Date.now() };
+  recordTier34Reachable(ok, captureServerSelection());
+}
+function recordTier34Reachable(ok: boolean, selection: ServerSelection): boolean {
+  if (!isSameServerSelection(selection)) return false;
+  tier34ReachableCache = { ok, at: Date.now(), selection };
+  return ok;
 }
 
 /** True when a recent health probe succeeded and a backend URL is configured. */
@@ -38,8 +57,9 @@ export function isTier34ReachableCached(): boolean {
 
 /** Alias — hybrid resolution uses Sandbox Server terminology. */
 export function isServerReachableCached(): boolean {
-  if (!getTier34BaseUrl().trim()) return false;
-  if (!tier34ReachableCache) return false;
+  const current = captureServerSelection();
+  if (!current.base.trim()) return false;
+  if (!tier34ReachableCache || !isSameServerSelection(tier34ReachableCache.selection, current)) return false;
   if (Date.now() - tier34ReachableCache.at > TIER34_REACHABLE_TTL_MS) return false;
   return tier34ReachableCache.ok;
 }
@@ -51,14 +71,8 @@ export async function isServerReachable(): Promise<boolean> {
 
 /** Probe /health and refresh reachability cache (fire-and-forget safe). */
 export async function refreshTier34Reachability(): Promise<boolean> {
-  const base = getTier34BaseUrl().replace(/\/$/, '');
-  if (!base) {
-    noteTier34Reachable(false);
-    return false;
-  }
-  const ok = await tier34HealthOk();
-  noteTier34Reachable(ok);
-  return ok;
+  // tier34HealthOk owns the captured selection and cache write.
+  return tier34HealthOk();
 }
 
 export const OAUTH_TOKEN_KEY = 'sandbox_oauth_token';
@@ -106,6 +120,7 @@ function standaloneShellWithoutBundledServer(): boolean {
 
 export function getTier34BaseUrl(): string {
   try {
+    if (isTauri()) return getSandboxServerEndpointChecked() ?? '';
     const explicit = prefsGetItem(TIER34_BACKEND_KEY)?.trim();
     if (explicit) return explicit;
 
@@ -126,9 +141,25 @@ export function getTier34BaseUrl(): string {
 }
 
 /** Persist Sandbox Server URL and notify listeners (device secret pull, health checks). */
-export function saveTier34BackendUrl(url: string): void {
-  prefsSetItem(TIER34_BACKEND_KEY, url.trim());
+export function saveTier34BackendUrl(url: string): boolean {
+  const trimmed = url.trim();
+  // An explicit desktop advanced URL edit is a new canonical selection, not an
+  // override that silently defeats an existing locker-only or unreadable mode.
+  if (isTauri()) {
+    const mode = readSandboxServerModeChecked();
+    if (mode === null) return false;
+    if (!trimmed) {
+      return mode === 'remote' ? saveSandboxServerRemoteUrl('') : saveSandboxServerConfiguration(mode);
+    }
+    const localAnchor = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):3001\/?$/i.test(trimmed);
+    return localAnchor
+      ? saveSandboxServerConfiguration('anchor')
+      : saveSandboxServerConfiguration('remote', trimmed);
+  }
+  if (!prefsSetItem(TIER34_BACKEND_KEY, trimmed) || prefsGetItem(TIER34_BACKEND_KEY) !== trimmed) return false;
+  advanceSandboxServerSelectionEpoch();
   window.dispatchEvent(new Event('sandbox-settings-change'));
+  return true;
 }
 
 /** LAN-reachable tier34 base — swaps localhost for the page hostname for speaker pulls. */
@@ -286,15 +317,10 @@ async function tier34Fetch<T>(
 }
 
 export async function tier34HealthOk(): Promise<boolean> {
-  const base = getTier34BaseUrl().replace(/\/$/, '');
-  if (!base) {
-    noteTier34Reachable(false);
-    return false;
-  }
+  const selection = captureServerSelection();
+  if (!selection.base) return recordTier34Reachable(false, selection);
   const data = await tier34Fetch<{ ok?: boolean }>('/health', undefined, TIER34_HEALTH_TIMEOUT_MS);
-  const ok = Boolean(data?.ok);
-  noteTier34Reachable(ok);
-  return ok;
+  return recordTier34Reachable(Boolean(data?.ok), selection);
 }
 
 export type Tier34HealthStatus = {
@@ -304,9 +330,9 @@ export type Tier34HealthStatus = {
 };
 
 export async function tier34HealthStatus(): Promise<Tier34HealthStatus> {
-  const base = getTier34BaseUrl().replace(/\/$/, '');
-  if (!base) {
-    noteTier34Reachable(false);
+  const selection = captureServerSelection();
+  if (!selection.base) {
+    recordTier34Reachable(false, selection);
     return { ok: false };
   }
   const data = await tier34Fetch<{ ok?: boolean; meilisearch?: boolean; ytdlp?: boolean }>(
@@ -314,8 +340,9 @@ export async function tier34HealthStatus(): Promise<Tier34HealthStatus> {
     undefined,
     TIER34_HEALTH_TIMEOUT_MS,
   );
+  if (!isSameServerSelection(selection)) return { ok: false };
   const ok = Boolean(data?.ok);
-  noteTier34Reachable(ok);
+  recordTier34Reachable(ok, selection);
   return {
     ok,
     meilisearch: data?.meilisearch,

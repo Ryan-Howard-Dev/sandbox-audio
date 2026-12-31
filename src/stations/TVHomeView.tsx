@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import '../styles/TVOpenVinyl.css';
 import { Play, ListMusic, Disc3 } from 'lucide-react';
 import { proxiedArtworkUrl } from '../displaySanitize';
 import { seedGradient } from '../seedGradient';
@@ -20,9 +21,13 @@ export interface TVHomeViewProps {
   onOpenPlayback?: () => void;
   nowPlaying?: TVCardItem | null;
   isPlaying?: boolean;
+  /** One-shot return target when the exclusive TV playback view closes. */
+  returnFocus?: TVHomeFocusTarget | null;
+  onReturnFocusHandled?: () => void;
 }
 
 export type TVRowId = 'continue' | 'recent' | 'playlists' | 'collections';
+export type TVHomeFocusTarget = { kind: 'now-playing' } | { kind: 'card'; row: TVRowId; id: string };
 
 const ROW_META: Array<{ id: TVRowId; label: string; icon: React.ElementType }> = [
   { id: 'continue', label: 'Continue Listening', icon: Play },
@@ -40,7 +45,7 @@ function TVCard({
   item: TVCardItem;
   row: TVRowId;
   onSelect: (id: string, row: TVRowId) => void;
-  onFocusNeighbor: (direction: 'left' | 'right') => void;
+  onFocusNeighbor: (direction: 'left' | 'right') => boolean;
 }) {
   const art =
     proxiedArtworkUrl(item.artworkUrl) ?? item.artworkUrl ?? '';
@@ -55,11 +60,15 @@ function TVCard({
       onClick={() => onSelect(item.id, row)}
       onKeyDown={(e) => {
         if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          onFocusNeighbor('left');
+          if (onFocusNeighbor('left')) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
         } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          onFocusNeighbor('right');
+          if (onFocusNeighbor('right')) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
         }
       }}
       className="tv-card shrink-0 w-52 h-64 rounded-2xl border-2 border-transparent bg-[#0d0f16] overflow-hidden text-left transition-all duration-200 outline-none focus:border-[#C2410C] focus:ring-4 focus:ring-[#C2410C]/30 focus:scale-[1.04] hover:border-[#C2410C]/50"
@@ -73,11 +82,11 @@ function TVCard({
         }}
         aria-hidden
       />
-      <div className="p-4 flex flex-col gap-1 min-w-0">
+      <div className="tv-card-copy p-4 flex flex-col gap-1 min-w-0">
         <p className="font-display text-lg font-bold text-text-heading truncate">{item.title}</p>
         <p className="text-sm text-[#9aa3bc] truncate">{item.subtitle}</p>
         {item.badge ? (
-          <span className="mt-1 inline-flex self-start px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider border border-[#C2410C]/40 text-[#C2410C]">
+          <span className="tv-card-badge mt-1 inline-flex self-start px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider border border-[#C2410C]/40 text-[#C2410C]">
             {item.badge}
           </span>
         ) : null}
@@ -105,11 +114,13 @@ function TVRow({
 
   const focusCardAt = useCallback((index: number) => {
     const scroller = scrollerRef.current;
-    if (!scroller) return;
+    if (!scroller) return false;
     const cards = scroller.querySelectorAll<HTMLButtonElement>('[data-tv-card]');
-    const card = cards[Math.max(0, Math.min(index, cards.length - 1))];
-    card?.focus();
-    card?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    const card = cards[index];
+    if (!card) return false;
+    card.focus({ preventScroll: true });
+    card.scrollIntoView?.({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+    return true;
   }, []);
 
   if (items.length === 0) return null;
@@ -125,7 +136,8 @@ function TVRow({
       <div
         ref={scrollerRef}
         className="tv-row-scroller flex gap-5 overflow-x-auto px-10 pb-2 music-scrollbar"
-        role="list"
+        role="group"
+        aria-label={label}
       >
         {items.map((item, index) => (
           <React.Fragment key={`${rowId}-${item.id}`}>
@@ -133,9 +145,7 @@ function TVRow({
               item={item}
               row={rowId}
               onSelect={onSelect}
-              onFocusNeighbor={(dir) => {
-                focusCardAt(dir === 'left' ? index - 1 : index + 1);
-              }}
+              onFocusNeighbor={(dir) => focusCardAt(dir === 'left' ? index - 1 : index + 1)}
             />
           </React.Fragment>
         ))}
@@ -153,7 +163,12 @@ export default function TVHomeView({
   onOpenPlayback,
   nowPlaying,
   isPlaying,
+  returnFocus = null,
+  onReturnFocusHandled,
 }: TVHomeViewProps) {
+  const homeRef = useRef<HTMLDivElement>(null);
+  const pendingReturnFocusRef = useRef(returnFocus);
+  const nowPlayingRef = useRef<HTMLButtonElement>(null);
   const rowRefs = useRef<Partial<Record<TVRowId, HTMLDivElement | null>>>({});
   const rowOrder = ROW_META.map((r) => r.id).filter((id) => {
     const map: Record<TVRowId, TVCardItem[]> = {
@@ -165,36 +180,55 @@ export default function TVHomeView({
     return map[id].length > 0;
   });
 
+  const rowSignature = rowOrder.join('|');
   useEffect(() => {
-    const firstCard = document.querySelector<HTMLButtonElement>('[data-tv-card]');
-    firstCard?.focus();
-  }, [rowOrder]);
+    const active = document.activeElement;
+    // Initial entry or removal of the focused row; playback ticks must never steal focus.
+    const origin = pendingReturnFocusRef.current;
+    pendingReturnFocusRef.current = null;
+    if (origin) onReturnFocusHandled?.();
+    if (active && active !== document.body && active !== document.documentElement) return;
+    const cards = Array.from<HTMLButtonElement>(homeRef.current?.querySelectorAll<HTMLButtonElement>('[data-tv-card]') ?? []);
+    const previous = origin?.kind === 'now-playing' ? nowPlayingRef.current
+      : origin?.kind === 'card' ? cards.find(card => card.dataset.row === origin.row && card.dataset.id === origin.id)
+      : null;
+    const target = previous ?? cards[0] ?? nowPlayingRef.current;
+    if (previous) {
+      previous.focus({ preventScroll: true });
+      previous.scrollIntoView?.({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+    } else {
+      target?.focus();
+    }
+  }, [rowSignature, Boolean(nowPlaying)]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const active = document.activeElement as HTMLElement | null;
-      const card = active?.closest?.('[data-tv-card]') as HTMLElement | null;
-      if (!card) return;
-
-      const row = card.dataset.row as TVRowId | undefined;
-      if (!row) return;
-
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        const idx = rowOrder.indexOf(row);
-        if (idx < 0) return;
-        const nextIdx = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
-        const nextRow = rowOrder[nextIdx];
-        if (!nextRow) return;
-        const rowEl = rowRefs.current[nextRow];
-        const firstCard = rowEl?.querySelector<HTMLButtonElement>('[data-tv-card]');
-        firstCard?.focus();
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [rowOrder]);
+  const handleVerticalMove = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active === nowPlayingRef.current && e.key === 'ArrowDown') {
+      const first = homeRef.current?.querySelector<HTMLButtonElement>('[data-tv-card]');
+      if (first) { e.preventDefault(); e.stopPropagation(); first.focus(); }
+      return;
+    }
+    const card = active?.closest<HTMLElement>('[data-tv-card]');
+    const row = card?.dataset.row as TVRowId | undefined;
+    if (!card || !row) return;
+    const idx = rowOrder.indexOf(row);
+    if (idx < 0) return;
+    const nextRow = rowOrder[idx + (e.key === 'ArrowUp' ? -1 : 1)];
+    let target: HTMLButtonElement | null | undefined;
+    if (!nextRow && e.key === 'ArrowUp') target = nowPlayingRef.current;
+    else if (nextRow) {
+      const currentCards = Array.from(rowRefs.current[row]?.querySelectorAll('[data-tv-card]') ?? []);
+      const cards = rowRefs.current[nextRow]?.querySelectorAll<HTMLButtonElement>('[data-tv-card]');
+      if (cards?.length) target = cards[Math.min(Math.max(0, currentCards.indexOf(card)), cards.length - 1)];
+    }
+    if (target) {
+      e.preventDefault();
+      e.stopPropagation();
+      target.focus({ preventScroll: true });
+      target.scrollIntoView?.({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+    }
+  };
 
   const rowsData: Record<TVRowId, TVCardItem[]> = {
     continue: continueListening,
@@ -204,7 +238,7 @@ export default function TVHomeView({
   };
 
   return (
-    <div className="tv-home flex flex-col min-h-0 flex-1 overflow-y-auto music-scrollbar py-8">
+    <div ref={homeRef} onKeyDown={handleVerticalMove} className="tv-home flex flex-col min-h-0 flex-1 overflow-y-auto music-scrollbar py-8">
       <header className="px-10 mb-8 flex items-end justify-between gap-6">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.35em] text-[#6e758c] mb-2">
@@ -216,6 +250,7 @@ export default function TVHomeView({
         </div>
         {nowPlaying ? (
           <button
+            ref={nowPlayingRef}
             type="button"
             onClick={onOpenPlayback}
             className="tv-now-playing-pill flex items-center gap-4 px-5 py-3 rounded-2xl border-2 border-transparent bg-[#111420] outline-none focus:border-[#C2410C] focus:ring-4 focus:ring-[#C2410C]/30 transition-all"
@@ -258,7 +293,7 @@ export default function TVHomeView({
         <div className="px-10 py-16 text-center">
           <p className="font-display text-2xl font-bold text-text-heading mb-2">Your library is empty</p>
           <p className="text-[#9aa3bc] text-lg">
-            Open Local Library from the left menu to upload tracks.
+            Open Local Library from the left menu to add audio.
           </p>
         </div>
       ) : null}

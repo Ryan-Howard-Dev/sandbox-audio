@@ -179,7 +179,7 @@ export default function PlaylistShareDialog({
     : t('playlists.share.importTitle');
 
   return (
-    <ModalOverlay open={open} onClose={onClose} title={title} maxWidth="max-w-md">
+    <ModalOverlay open={open} onClose={onClose} title={title} maxWidth="max-w-md" overlayClassName="ov-music-modal-overlay" panelClassName="ov-music-modal-panel">
       <div className="playlist-share-dialog space-y-4 font-mono text-[11px]">
         {playlist && !isSmart ? (
           <section className="space-y-2">

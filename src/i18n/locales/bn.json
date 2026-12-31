@@ -37,7 +37,7 @@
     "navBadge": "{label}, {count} new"
   },
   "login": {
-    "appName": "Sandbox Music",
+    "appName": "Sandbox Audio",
     "title": "সিস্টেম লগইন",
     "placeholder": "প্রোফাইল নাম",
     "enterStation": "স্টেশনে প্রবেশ"
@@ -55,7 +55,7 @@
       "finish": "Done"
     },
     "welcome": {
-      "headline": "Welcome to Sandbox Music",
+      "headline": "Welcome to Sandbox Audio",
       "body": "Your local-first music console. Personalize your station in a few quick steps — or skip anytime.",
       "desktopBody": "Your music, on your device. Store files in your locker, play your library, and optionally connect Sandbox Server on your network. A few quick steps — or skip anytime."
     },
@@ -78,13 +78,13 @@
       "pathAria": "Music storage folder",
       "browse": "Choose folder",
       "browseDesktopOnly": "Folder picking requires the desktop app",
-      "desktopFootnote": "Suggested path shown — edit or browse to change. Leave blank for default app storage. Change anytime in Settings → Vault.",
-      "mobileNote": "Music is saved to private app storage on this device — not in your browser. Sync across devices in Settings → Vault.",
+      "desktopFootnote": "Suggested path shown — edit or browse to change. Leave blank for default app storage. Change anytime in Settings → Storage.",
+      "mobileNote": "Music is saved to private app storage on this device — not in your browser. Sync across devices in Settings → Storage.",
       "mobilePathDefault": "App storage on this device",
       "webNote": "In the browser, music stays in this profile's local storage — not a folder on disk.",
       "webPathDefault": "Browser profile storage",
       "webDesktopCta": "Use the desktop app to choose a folder on disk.",
-      "settingsLater": "Skip if unsure — you can change this anytime in Settings → Vault."
+      "settingsLater": "Skip if unsure — you can change this anytime in Settings → Storage."
     },
     "server": {
       "title": "Do you want Sandbox Server running somewhere?",
@@ -110,7 +110,7 @@
       "dlnaTitle": "Sonos & network speakers — in this app",
       "dlnaHint": "With Sandbox Server running on your network, use the Cast button on the player and tap Scan network to find Sonos or UPnP speakers. Playback stays in the desktop app — no browser needed.",
       "chromecastTitle": "Chromecast & TV receivers",
-      "chromecastHint": "Cast audio or the visualizer to Chromecast, Android TV, or NVIDIA Shield. Open Sandbox Music in Chrome or Edge on this PC (same Wi‑Fi as your TV).",
+      "chromecastHint": "Cast audio or the visualizer to Chromecast, Android TV, or NVIDIA Shield. Open Sandbox Audio in Chrome or Edge on this PC (same Wi‑Fi as your TV).",
       "openBrowser": "Use browser for Chromecast",
       "settingsLater": "Skip if you do not cast yet — find Sonos/UPnP scan in the player Cast menu and Chromecast under Settings → Fidelity."
     },
@@ -220,7 +220,7 @@
   },
   "home": {
     "searchPrompt": "শুরু করতে উপরে খুঁজুন",
-    "welcomeTagline": "Welcome To Sandbox Music",
+    "welcomeTagline": "Welcome To Sandbox Audio",
     "tabRecent": "Recent",
     "tabTop": "Top",
     "tabQueue": "Queue",
@@ -297,10 +297,10 @@
       "about": "About & Help"
     },
     "about": {
-      "title": "About Sandbox Music",
+      "title": "About Sandbox Audio",
       "hint": "Quick reference for optional features — no popups on launch; open panels here when you need them.",
       "version": "Version {version}",
-      "tagline": "Local-first music console — locker, playback, and optional home-server integrations.",
+      "tagline": "Local-first player and library for music, podcasts and audiobooks — with optional home-server integrations.",
       "gettingStartedTitle": "Getting started",
       "gettingStartedLocker": "Add music in Locker — upload tracks or folders from your device.",
       "gettingStartedServer": "Optional Sandbox Server (Settings → Add-ons) unlocks downloads, locker search, and feed releases.",

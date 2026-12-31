@@ -8,6 +8,7 @@ import {
 } from '../playlistStorage';
 import { formatPlaylistStatus } from '../importPlatforms';
 import ModalOverlay from '../stations/ModalOverlay';
+import '../stations/MusicOpenVinylPortals.css';
 
 interface AddToPlaylistPickerProps {
   open: boolean;
@@ -44,7 +45,7 @@ export default function AddToPlaylistPicker({
   };
 
   return (
-    <ModalOverlay open={open} onClose={onClose} title="Add to playlist" maxWidth="max-w-sm">
+    <ModalOverlay open={open} onClose={onClose} title="Add to playlist" maxWidth="max-w-sm" overlayClassName="ov-music-modal-overlay" panelClassName="ov-music-modal-panel">
       <div className="space-y-4">
         <p className="text-sm text-[var(--text-mid)]">
           {tracks.length === 1

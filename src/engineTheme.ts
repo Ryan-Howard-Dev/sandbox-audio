@@ -3,6 +3,7 @@
  */
 
 import { prefsGetItem, prefsSetItem } from './prefsStorage';
+import { syncOpenVinylPaletteMarker } from './openVinylAppearance';
 import {
   ACCENT_BRAND,
   CUSTOM_THEME_TONES,
@@ -85,6 +86,11 @@ function applyShellTokens(shell: ThemeShellTokens): void {
   root.style.setProperty('--input-focus', shell.accentFocus);
 }
 
+/** Read the selected theme without triggering legacy migrations or preference writes. */
+export function readThemeTone(): string {
+  return normalizeThemeTone(prefsGetItem(THEME_TONE_KEY) ?? DEFAULT_THEME_TONE);
+}
+
 export function resolveThemeTone(): string {
   const raw = prefsGetItem(THEME_TONE_KEY);
   const tone = normalizeThemeTone(raw ?? DEFAULT_THEME_TONE);
@@ -98,6 +104,7 @@ export function resolveThemeTone(): string {
 
 export function applyThemeShell(tone?: string): void {
   const t = tone ?? resolveThemeTone();
+  syncOpenVinylPaletteMarker(t);
   applyShellTokens(getBaseShellForTone(t));
 }
 
@@ -177,6 +184,7 @@ function defaultEngineStateForTone(tone: string): EngineThemeState {
 
 export function applyEngineTheme(h: number, s: string, l: string): void {
   const tone = resolveThemeTone();
+  syncOpenVinylPaletteMarker(tone);
   const preset = getThemePreset(tone);
   const isCustom = CUSTOM_THEME_TONES.has(tone);
   const vivid = tone === 'Blood Moon';

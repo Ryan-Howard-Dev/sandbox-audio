@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { NativeExoPlayback } from './androidNativePlayback';
 import { podcastPlaybackUrl, unwrapPodcastEnclosureUrl } from './podcastRss';
 import { getStreamCacheEnvelope } from './streamCache';
-import { getTier34BaseUrl, isTier34ReachableCached } from './tier34/client';
+import { getTier34BaseUrl, getTier34LanBaseUrl, isTier34ReachableCached } from './tier34/client';
 
 /** Extract the original enclosure URL from a Sandbox proxy wrapper. */
 export function unwrapPodcastProxyUrl(url: string): string {
@@ -26,6 +26,13 @@ export function hasPlayablePodcastStreamUrl(env: MediaEnvelope): boolean {
   const raw = env.url?.trim() ?? '';
   if (!raw) return false;
   if (raw.startsWith('blob:')) return true;
+  if (raw.includes('/api/locker/blob/')) {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const validated = checkedPodcastUrl(raw, origin);
+      return /^https?:\/\//i.test(validated);
+    } catch { return false; }
+  }
   const enclosure = unwrapPodcastEnclosureUrl(raw);
   return /^https?:\/\//i.test(enclosure);
 }
@@ -84,16 +91,84 @@ export async function resolvePodcastWebAudioStreamUrl(rawUrl: string): Promise<s
   return enclosure;
 }
 
+const PODCAST_PROXY_PATHS = new Set(['/api/podcast-audio-proxy', '/api/proxy/stream', '/audio-proxy']);
+
+function invalidPodcastStream(): never {
+  throw new PodcastPlaybackError('Podcast playback requires a valid HTTP(S) enclosure or local cached audio', 'invalid-url');
+}
+
+function parsePodcastHttpUrl(raw: string): URL {
+  if (!/^https?:\/\//i.test(raw)) return invalidPodcastStream();
+  let parsed: URL;
+  try { parsed = new URL(raw); } catch { return invalidPodcastStream(); }
+  if (!parsed.hostname || parsed.username || parsed.password || !['http:', 'https:'].includes(parsed.protocol)) {
+    return invalidPodcastStream();
+  }
+  return parsed;
+}
+
+const LOCKER_BLOB_PATH = /^\/api\/locker\/blob\/[a-f0-9]{64}$/i;
+
+function trustedConfiguredOrigin(raw: string | undefined): string | undefined {
+  try { return raw?.trim() ? parsePodcastHttpUrl(raw.trim()).origin : undefined; }
+  catch { return undefined; }
+}
+
+/** Validate exact proxy/mirror paths, never arbitrary relative URLs or untrusted redirects. */
+function checkedPodcastUrl(raw: string, pageOrigin: string | undefined): string {
+  if (raw.startsWith('blob:')) return raw;
+  const relative = raw.startsWith('/');
+  if (relative && raw.startsWith('//')) return invalidPodcastStream();
+  const configuredOrigin = trustedConfiguredOrigin(getTier34BaseUrl());
+  const lanOrigin = trustedConfiguredOrigin(getTier34LanBaseUrl());
+  const trustedOrigins = new Set([pageOrigin, configuredOrigin, lanOrigin].filter(Boolean));
+  // A legacy mirrored episode can contain only a relative SHA-256 locker blob path.
+  // The backend emits this exact route; resolve it on the configured LAN/server,
+  // not on an arbitrary host or on a non-HTTP Capacitor page origin.
+  const relativeMirror = relative && raw.startsWith('/api/locker/blob/');
+  const relativeBase = relativeMirror ? lanOrigin || configuredOrigin || pageOrigin : pageOrigin;
+  if (relative && !relativeBase) return invalidPodcastStream();
+  const nativeLocalProxy = isCapacitorNative() && pageOrigin &&
+    !/^https?:\/\//i.test(pageOrigin) &&
+    !relativeMirror && (relative || raw.startsWith(pageOrigin + '/'));
+  let parsed: URL;
+  try {
+    parsed = nativeLocalProxy
+      ? new URL(relative ? pageOrigin + raw : raw)
+      : parsePodcastHttpUrl(relative ? new URL(raw, relativeBase).href : raw);
+  } catch { return invalidPodcastStream(); }
+  const knownProxy = PODCAST_PROXY_PATHS.has(parsed.pathname);
+  const resemblesProxy = [...PODCAST_PROXY_PATHS].some((prefix) => parsed.pathname.includes(prefix));
+  const knownMirror = LOCKER_BLOB_PATH.test(parsed.pathname);
+  const resemblesMirror = parsed.pathname.includes('/api/locker/blob/');
+  if (resemblesMirror) {
+    if (!knownMirror || nativeLocalProxy || !trustedOrigins.has(parsed.origin)) return invalidPodcastStream();
+    return relative ? parsed.href : raw;
+  }
+  if ((relative || resemblesProxy || nativeLocalProxy) && !knownProxy) return invalidPodcastStream();
+  if (knownProxy) {
+    if (!nativeLocalProxy && !trustedOrigins.has(parsed.origin)) return invalidPodcastStream();
+    const targets = parsed.searchParams.getAll('url');
+    if (targets.length !== 1) return invalidPodcastStream();
+    const target = parsePodcastHttpUrl(targets[0]);
+    if ([...PODCAST_PROXY_PATHS].some((prefix) => target.pathname.includes(prefix))) return invalidPodcastStream();
+  }
+  // Preserve the actual native local proxy wrapper until the existing native
+  // resolver unwraps it to the validated HTTP(S) enclosure.
+  return relative && !nativeLocalProxy ? parsed.href : raw;
+}
+
 export function ensureAbsolutePodcastStreamUrl(url: string): string {
-  let trimmed = url.trim();
+  const trimmed = url.trim();
   if (!trimmed) return trimmed;
-  if (trimmed.startsWith('/api/') && typeof window !== 'undefined') {
-    trimmed = `${window.location.origin}${trimmed}`;
-  }
-  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('blob:')) {
-    return resolvePlayablePodcastStreamUrl(trimmed);
-  }
-  return resolvePlayablePodcastStreamUrl(trimmed);
+  const pageOrigin = typeof window !== 'undefined' ? window.location.origin : undefined;
+  const validated = checkedPodcastUrl(trimmed, pageOrigin);
+  // Preserve the native /audio-proxy unwrap and offline direct fallback.
+  const input = trimmed.startsWith('/audio-proxy') ? trimmed : validated;
+  const resolved = resolvePlayablePodcastStreamUrl(input);
+  // Web resolution can itself return a fresh relative same-origin proxy. Validate and
+  // absolutize the RESULT, not merely the input, before the player validates/attaches it.
+  return checkedPodcastUrl(resolved, pageOrigin);
 }
 
 /** Prefer offline cache; ensure ExoPlayer gets an absolute stream URL on mobile. */

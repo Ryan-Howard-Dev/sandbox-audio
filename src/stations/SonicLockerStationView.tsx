@@ -1,3 +1,5 @@
+import './SupportingOpenVinyl.css';
+import { useSupportingOpenVinylTone } from './useSupportingOpenVinylTone';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Play, Radio, RefreshCw } from 'lucide-react';
 import TasteRecipePanel from '../components/TasteRecipePanel';
@@ -32,6 +34,7 @@ export default function SonicLockerStationView({
   onSaveMix,
   onStartDiscoveryStation,
 }: SonicLockerStationViewProps) {
+  const openVinylTone = useSupportingOpenVinylTone();
   const [picks, setPicks] = useState<SonicLockerPick[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -70,7 +73,7 @@ export default function SonicLockerStationView({
   };
 
   return (
-    <div className="sonic-locker-station p-4 sm:p-6 max-w-5xl mx-auto w-full min-h-0 flex flex-col gap-6">
+    <div data-ov-support-tone={openVinylTone} className="ov-support-station sonic-locker-station p-4 sm:p-6 max-w-5xl mx-auto w-full min-h-0 flex flex-col gap-6">
       <header className="space-y-2 shrink-0">
         <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-accent">
           Smart station
@@ -139,7 +142,7 @@ export default function SonicLockerStationView({
       </header>
 
       {lockerTracks.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-xl p-10 space-y-2">
+        <div className="ov-sonic-empty flex-1 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-xl p-10 space-y-2">
           <p className="font-mono text-xs uppercase text-[var(--text-mid)]">
             Add tracks to your locker first
           </p>
@@ -163,6 +166,7 @@ export default function SonicLockerStationView({
                     <button
                       type="button"
                       onClick={() => setSelectedId(id)}
+                      aria-pressed={isSelected}
                       onDoubleClick={() => onPlayTrack(pick.envelope)}
                       className={`w-full text-left px-4 py-3 flex items-center gap-3 touch-manipulation transition-colors ${
                         isSelected ? 'bg-accent/10' : 'hover:bg-[var(--bg-void)]/40'

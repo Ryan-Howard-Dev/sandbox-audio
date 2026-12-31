@@ -544,8 +544,12 @@ export async function nativeExoEnqueueNext(
 /** Internal acknowledgement-aware prebuffer path; the historical API above remains void. */
 export async function nativeExoEnqueueNextAccepted(
   url: string,
-  options?: { replayGainDb?: number; resolvedReplayGainDb?: number; replayGainToken?: string; queueEpoch?: string } & NativeExoPlayMetadata,
+  options?: { replayGainDb?: number; resolvedReplayGainDb?: number; replayGainToken?: string; queueEpoch?: string; stillCurrent?: () => boolean } & NativeExoPlayMetadata,
 ): Promise<boolean> {
+  const epoch = options?.queueEpoch;
+  const stillCurrent = () => options?.stillCurrent?.() !== false;
+  if (!stillCurrent() || (epoch !== undefined && (typeof epoch !== 'string' || !epoch.trim())) ||
+      (options?.stillCurrent && !epoch)) return false;
   const trimmed = url?.trim() ?? '';
   if (!trimmed || !isNativeExoPlayableUrl(trimmed)) return false;
   const proxied = wrapGoogleStreamForExo(trimmed);
@@ -568,15 +572,10 @@ export async function nativeExoEnqueueNextAccepted(
       artworkUrl = undefined;
     }
   }
-  const epoch = options?.queueEpoch;
-  if (epoch && queueAdmission.canAdopt(epoch)) {
-    // Start the wait immediately; a new local play may register while status is in flight.
-    void Promise.resolve().then(() => NativeExoPlayback.getStatus()).then((status) => {
-      if (status.queueEpoch === epoch) queueAdmission.adoptCommitted(epoch);
-    }).catch(() => undefined);
-  }
+  // No status-only adoption: a tagged queue must be acknowledged by its matching local play.
+  if (!stillCurrent()) return false;
   const ticket = epoch ? await queueAdmission.wait(epoch) : null;
-  if (epoch && (ticket == null || !queueAdmission.isAdmitted(epoch, ticket))) return false;
+  if (!stillCurrent() || (epoch && (ticket == null || !queueAdmission.isAdmitted(epoch, ticket)))) return false;
   try {
     const result = await NativeExoPlayback.enqueueNext({
       url: playUrl,
@@ -593,7 +592,7 @@ export async function nativeExoEnqueueNextAccepted(
       album: options?.album,
       artworkUrl,
     });
-    return result.ok === true && (!epoch || (ticket != null && queueAdmission.isAdmitted(epoch, ticket)));
+    return stillCurrent() && result.ok === true && (!epoch || (ticket != null && queueAdmission.isAdmitted(epoch, ticket)));
   } catch {
     return false;
   }
@@ -659,6 +658,12 @@ export async function nativeExoStop(): Promise<void> {
   } catch {
     /* optional */
   }
+}
+
+/** Restart-only IPC admission: unlike ordinary seek, propagate unavailable/rejected bridge calls. */
+export async function nativeExoSeekStrict(seconds: number): Promise<void> {
+  if (!isAndroidNativePlaybackPlatform()) throw new Error('Native Exo seek unavailable');
+  await NativeExoPlayback.seek({ seconds });
 }
 
 export async function nativeExoSeek(seconds: number): Promise<void> {

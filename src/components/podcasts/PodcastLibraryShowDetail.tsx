@@ -155,6 +155,7 @@ export default function PodcastLibraryShowDetail({
         <div className="podcasts-show-detail-filter-bar flex items-center rounded-lg border border-[var(--border)] overflow-hidden w-full max-w-full">
           <button
             type="button"
+            aria-pressed={episodeFilter === 'all'}
             onClick={() => onEpisodeFilterChange('all')}
             className={`flex-1 min-w-0 h-10 px-3 font-mono text-[10px] uppercase touch-manipulation transition-colors ${
               episodeFilter === 'all'
@@ -166,6 +167,7 @@ export default function PodcastLibraryShowDetail({
           </button>
           <button
             type="button"
+            aria-pressed={episodeFilter === 'unplayed'}
             onClick={() => onEpisodeFilterChange('unplayed')}
             className={`flex-1 min-w-0 h-10 px-3 font-mono text-[10px] uppercase touch-manipulation border-l border-[var(--border)] transition-colors ${
               episodeFilter === 'unplayed'
@@ -182,6 +184,7 @@ export default function PodcastLibraryShowDetail({
           </button>
           <button
             type="button"
+            aria-pressed={episodeFilter === 'downloaded'}
             onClick={() => onEpisodeFilterChange('downloaded')}
             className={`flex-1 min-w-0 h-10 px-3 font-mono text-[10px] uppercase touch-manipulation border-l border-[var(--border)] transition-colors inline-flex items-center justify-center gap-1 ${
               episodeFilter === 'downloaded'
@@ -224,6 +227,7 @@ export default function PodcastLibraryShowDetail({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              aria-pressed={!!feed.autoDownload}
               onClick={() => onToggleAutoDownload(feed)}
               className={`h-8 px-3 rounded-lg border font-mono text-[10px] uppercase touch-manipulation ${
                 feed.autoDownload

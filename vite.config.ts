@@ -33,8 +33,8 @@ export default defineConfig(() => {
           name: 'Sandbox Audio',
           short_name: 'Sandbox Audio',
           description: 'Self-hosted player and library for music, podcasts and audiobooks',
-          theme_color: '#07080c',
-          background_color: '#07080c',
+          theme_color: '#d6e1d9',
+          background_color: '#d6e1d9',
           display: 'standalone',
           orientation: 'any',
           start_url: '/',
@@ -77,11 +77,9 @@ export default defineConfig(() => {
                   !/\/(?:zh|es|pt|ar|ru|de|fr|ja|ko|hi|id|tr|it|nl|pl|vi|th|bn)-[A-Za-z0-9_-]+\.js$/.test(
                     entry.url,
                   ) &&
-                  // pdfExtract is pdfjs-dist, the single largest chunk in the build at ~537 kB.
-                  // It is only reached when someone opens a PDF, so precaching it charged every
-                  // install for a feature most users never touch — and it is what pushed the
-                  // precache over its 3.5 MiB budget. Cached on first use below instead, so
-                  // offline PDF reading still works once the feature has been opened once.
+                  // PDF extraction and its separately emitted legacy .mjs worker are loaded
+                  // on demand. Precaching the pair would exceed the 3.5 MiB install budget.
+                  // Both hashed assets have bounded same-origin runtime caches below.
                   !/\/pdfExtract-[A-Za-z0-9_-]+\.js$/.test(entry.url),
               ),
               warnings: [],
@@ -93,12 +91,26 @@ export default defineConfig(() => {
               // CacheFirst, not StaleWhileRevalidate: the filename is content-hashed, so a given
               // URL never changes contents and revalidating it only costs a request. A new build
               // produces a new hash and misses the cache on its own.
-              urlPattern: /\/pdfExtract-[A-Za-z0-9_-]+\.js$/i,
+              urlPattern: ({url, sameOrigin}) =>
+                sameOrigin && !url.href.split('#', 1)[0].includes('?') && /^\/assets\/pdfExtract-[A-Za-z0-9_-]+\.js$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'pdf-extract-cache',
                 expiration: {maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 30},
-                cacheableResponse: {statuses: [0, 200]},
+                cacheableResponse: {statuses: [200]},
+              },
+            },
+            {
+              // The ?url import emits the legacy worker separately as a hashed .mjs asset.
+              // Without this route a completed online extraction does not cache its worker.
+              // Separate two-entry caches retain up to two build versions of each asset.
+              urlPattern: ({url, sameOrigin}) =>
+                sameOrigin && !url.href.split('#', 1)[0].includes('?') && /^\/assets\/pdf\.worker\.min-[A-Za-z0-9_-]+\.mjs$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'pdf-worker-cache',
+                expiration: {maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 30},
+                cacheableResponse: {statuses: [200]},
               },
             },
             {

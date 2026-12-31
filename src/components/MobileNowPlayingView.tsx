@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Cast,
   ChevronDown,
@@ -31,12 +31,14 @@ import {
 } from '../heroDisplaySettings';
 import { useTrackUniverseStyle } from '../hooks/useTrackUniverseStyle';
 import { useVinylVisualStyle } from '../vinylVisualSettings';
+import { resolvePlaybackVisualKind, type PlaybackVisualKind } from '../spokenWordPlayback';
 import { getGenreBucketForTrack } from '../vinylGenreThemes';
 import {
   shouldCollapseFromDownwardPan,
   verticalPanVelocity,
 } from '../mobile/verticalPanGesture';
 import HomeHeroPlayer from './HomeHeroPlayer';
+import {resolveSpokenWordArtwork} from './SpokenWordArtwork';
 import MixRadioChips from './MixRadioChips';
 import PlayerQueueSheet from './PlayerQueueSheet';
 import { useQueueSheetSwipe } from '../mobile/useQueueSheetSwipe';
@@ -55,6 +57,7 @@ export interface MobileNowPlayingViewProps {
   albumArt: string;
   explicit?: boolean;
   envelope: MediaEnvelope | null;
+  mediaKind?: PlaybackVisualKind;
   currentTimeSeconds: number;
   durationSeconds: number;
   isPlaying: boolean;
@@ -73,6 +76,8 @@ export interface MobileNowPlayingViewProps {
   onOpenLyrics: () => void;
   onOpenCast: () => void;
   onOpenQueue?: () => void;
+  /** Optional shell-owned hardware Back port for the mounted embedded queue only. */
+  embeddedQueueBackRef?: React.RefObject<(() => boolean) | null>;
   /**
    * Queue rendered as a sheet over a collapsed player instead of the separate drawer. Absent (or a
    * podcast) falls back to onOpenQueue, so the queue button never becomes a dead control.
@@ -142,6 +147,7 @@ export default function MobileNowPlayingView({
   album,
   albumArt,
   envelope,
+  mediaKind,
   currentTimeSeconds,
   durationSeconds,
   isPlaying,
@@ -160,6 +166,7 @@ export default function MobileNowPlayingView({
   onOpenLyrics,
   onOpenCast,
   onOpenQueue,
+  embeddedQueueBackRef,
   queueSheet,
   castState,
   playingFromLabel,
@@ -186,7 +193,7 @@ export default function MobileNowPlayingView({
   audioState = 'Idle',
   resolvingNextTrack = false,
   stemSliders,
-  isPodcast = false,
+  isPodcast: podcastHint = false,
   podcastPlaybackSpeed = 1,
   onCyclePodcastSpeed,
   podcastSmartSpeedEnabled = false,
@@ -207,9 +214,16 @@ export default function MobileNowPlayingView({
   onThumbDown,
 }: MobileNowPlayingViewProps) {
   const { t } = useTranslation();
+  const visualKind = resolvePlaybackVisualKind(envelope, mediaKind ?? (podcastHint ? 'podcast' : undefined));
+  const isPodcast = visualKind === 'podcast';
+  const spokenWord = isPodcast || visualKind === 'audiobook';
+  const musicVisual = visualKind === 'music';
+
 
   const [vinylSettingsOpen, setVinylSettingsOpen] = useState(false);
   const [queueSheetOpen, setQueueSheetOpen] = useState(false);
+  const queueSheetOpenRef = useRef(false);
+  useEffect(() => { if (!musicVisual) setVinylSettingsOpen(false); }, [musicVisual]);
 
   /*
    * The sheet is only offered when there is a queue to put in it and this is not a podcast, which
@@ -217,34 +231,59 @@ export default function MobileNowPlayingView({
    * control that does nothing — the failure this replaces was a button that opened an empty view.
    */
   const canShowQueueSheet = !isPodcast && !!queueSheet && queueSheet.playQueue.length > 0;
+  // Admission follows the committed player/queue lifetime, not an animated DOM class.
+  // Update the ref synchronously so consecutive hardware Back events cannot consume a closed queue.
+  const openEmbeddedQueue = useCallback(() => {
+    if (!open || !canShowQueueSheet) return;
+    queueSheetOpenRef.current = true;
+    setQueueSheetOpen(true);
+  }, [open, canShowQueueSheet]);
+  const closeEmbeddedQueue = useCallback((): boolean => {
+    if (!queueSheetOpenRef.current) return false;
+    queueSheetOpenRef.current = false;
+    setQueueSheetOpen(false);
+    return true;
+  }, []);
+  useLayoutEffect(() => {
+    if (!open || !canShowQueueSheet) {
+      closeEmbeddedQueue();
+      return;
+    }
+    if (!embeddedQueueBackRef) return;
+    embeddedQueueBackRef.current = closeEmbeddedQueue;
+    return () => {
+      // A stale cleanup must never unregister a newly mounted owner.
+      if (embeddedQueueBackRef.current === closeEmbeddedQueue) embeddedQueueBackRef.current = null;
+    };
+  }, [open, canShowQueueSheet, embeddedQueueBackRef, closeEmbeddedQueue]);
   const queueOpenSwipe = useQueueSheetSwipe({
     direction: 'up',
     enabled: open && canShowQueueSheet && !queueSheetOpen,
-    onTrigger: () => setQueueSheetOpen(true),
-    onTap: canShowQueueSheet ? () => setQueueSheetOpen(true) : onOpenQueue,
+    onTrigger: openEmbeddedQueue,
+    onTap: canShowQueueSheet ? openEmbeddedQueue : onOpenQueue,
   });
   const [heroDisplay, setHeroDisplay] = useState(loadHeroDisplayMode);
-  const displayArt = resolvePlaybackCoverArt(albumArt, envelope);
+  const displayArt = musicVisual ? resolvePlaybackCoverArt(albumArt, envelope) : resolveSpokenWordArtwork(envelope,albumArt);
   const gradientSeed = title?.trim() || album?.trim() || 'Sandbox';
   const hasArt = Boolean(displayArt?.trim());
   const hasTrack = Boolean(title?.trim());
   const trueIdle = !hasTrack;
-  const showShades = resolveHeroShowShades(heroDisplay, hasArt);
+  const showShades = musicVisual && resolveHeroShowShades(heroDisplay, hasArt);
   const { cssVars: vinylCssVars, vinylClass } = useVinylVisualStyle(envelope);
   const { universeStyle, isArtDriven, isMonochrome } = useTrackUniverseStyle(
-    hasArt ? displayArt : undefined,
+    musicVisual && hasTrack && hasArt ? displayArt : undefined,
     gradientSeed,
   );
-  const trackGlowStyle = hasTrack
+  const trackGlowStyle = musicVisual && hasTrack
     ? { ...universeStyle, ...vinylCssVars }
     : undefined;
   const artUniverseClass =
-    hasTrack && isArtDriven
+    musicVisual && hasTrack && isArtDriven
       ? ` home-vinyl-universe--art-driven${isMonochrome ? ' home-vinyl-universe--art-monochrome' : ''}`
       : '';
   const genreBucket = useMemo(
-    () => (hasTrack ? getGenreBucketForTrack(envelope) : null),
-    [hasTrack, envelope?.envelopeId, envelope?.title, envelope?.artist],
+    () => (musicVisual && hasTrack ? getGenreBucketForTrack(envelope) : null),
+    [musicVisual, hasTrack, envelope?.envelopeId, envelope?.title, envelope?.artist],
   );
 
   const resolveElapsedSeconds = usePlaybackResolveElapsed(audioState, envelope?.envelopeId);
@@ -273,7 +312,7 @@ export default function MobileNowPlayingView({
     : null;
   const contentPresentation = resolveMobileNowPlayingContent(
     envelope?.envelopeId,
-    isPodcast,
+    spokenWord,
     streamLabel,
   );
   const qualityLabel =
@@ -410,16 +449,17 @@ export default function MobileNowPlayingView({
       />
       <div
         ref={sheetRef}
-        className={`mobile-now-playing mobile-now-playing--sheet mobile-now-playing--unified home-view home-view--stack home-view--active home-view--track-glow home-view--hypnotic-lite home-view--expanded${
+        className={`mobile-now-playing mobile-now-playing--sheet mobile-now-playing--unified home-view home-view--stack home-view--active home-view--expanded${musicVisual ? " home-view--track-glow home-view--hypnotic-lite" : " home-view--spoken-word"}${
           sheetActive ? ' mobile-now-playing--sheet-open' : ''
         }${sheetDragging ? ' mobile-now-playing--sheet-dragging' : ''}${
-          !isPodcast && vinylSettingsOpen ? ' mobile-now-playing--vinyl-settings-open' : ''
-        }${!isPodcast && showShades ? ' home-view--shades' : ''}${
-          !isPodcast && genreBucket ? ` home-genre-${genreBucket}` : ''
-        }${!isPodcast && vinylClass ? ` ${vinylClass}` : ''}${
-          !isPodcast ? artUniverseClass : ''
+          musicVisual && vinylSettingsOpen ? ' mobile-now-playing--vinyl-settings-open' : ''
+        }${musicVisual && showShades ? ' home-view--shades' : ''}${
+          musicVisual && genreBucket ? ` home-genre-${genreBucket}` : ''
+        }${musicVisual && vinylClass ? ` ${vinylClass}` : ''}${
+          musicVisual ? artUniverseClass : ''
         }${isPodcast ? ' mobile-now-playing--podcast' : ''}`}
-        style={isPodcast ? undefined : trackGlowStyle}
+        style={trackGlowStyle}
+        data-playback-kind={visualKind}
         role="dialog"
         aria-modal="true"
         aria-label={t('nowPlaying.title')}
@@ -516,9 +556,10 @@ export default function MobileNowPlayingView({
             onGoToArtist={onGoToArtist}
             onGoToAlbum={onGoToAlbum}
             envelope={envelope}
+            mediaKind={visualKind}
             showMobileShell={showMobileShell}
             inlineVinylSettings={false}
-            flipOnArtworkTap={!isPodcast}
+            flipOnArtworkTap={musicVisual}
             heroDisplayMode={heroDisplay}
             onHeroDisplayModeChange={setHeroDisplay}
             onSkipBack={onSkipBack}
@@ -550,6 +591,7 @@ export default function MobileNowPlayingView({
               downloadEnabled,
               onDownloadTrack,
               isPodcast,
+              allowVinylDisplay: musicVisual,
               podcastPlaybackSpeed,
               onCyclePodcastSpeed,
               podcastSmartSpeedEnabled,
@@ -562,7 +604,7 @@ export default function MobileNowPlayingView({
               onTogglePodcastSkipAdChapters,
             }}
           />
-          {stemSliders && !stemSliders.blocked ? (
+          {musicVisual && stemSliders && !stemSliders.blocked && (stemSliders.enabled || stemSliders.stemsAvailable) ? (
             <div className="px-4 pb-2">
               <StemSlidersPanel {...stemSliders} />
             </div>
@@ -619,7 +661,7 @@ export default function MobileNowPlayingView({
                 {t('nowPlaying.lyrics')}
               </button>
             ) : null}
-            {!isPodcast ? (
+            {musicVisual ? (
               <button
                 type="button"
                 className="mobile-np-icon-btn touch-manipulation"
@@ -682,10 +724,11 @@ export default function MobileNowPlayingView({
         {canShowQueueSheet ? (
           <PlayerQueueSheet
             open={queueSheetOpen}
-            onClose={() => setQueueSheetOpen(false)}
+            onClose={closeEmbeddedQueue}
             playQueue={queueSheet.playQueue}
             queueIndex={queueSheet.queueIndex}
             activeEnvelope={envelope}
+            mediaKind={visualKind}
             mixRadioSession={mixRadioSession}
             playingFromLabel={playingFromLabel}
             title={title}
@@ -706,7 +749,7 @@ export default function MobileNowPlayingView({
           />
         ) : null}
 
-        {!isPodcast ? (
+        {musicVisual ? (
           <MobileHomeVinylSettingsSheet
             open={vinylSettingsOpen}
             onClose={() => setVinylSettingsOpen(false)}

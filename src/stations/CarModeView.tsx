@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, RotateCcw, RotateCw, Volume2, VolumeX, Loader2, Mic2, BookOpen, Headphones } from 'lucide-react';
 import type { AudioFsmState } from '../sandboxLayer1';
 import type { SyncStatePayload } from '../tier34/connectProtocol';
 import { proxiedArtworkUrl } from '../displaySanitize';
 import { seedGradient } from '../seedGradient';
+import { resolvePlaybackVisualKind, usesIntervalSeekTransport, type PlaybackVisualKind } from '../spokenWordPlayback';
+import '../components/SpokenWordArtwork.css';
 
 export interface CarModeViewProps {
   title: string;
+  mediaKind?: PlaybackVisualKind;
+  /** Live transport identity, deliberately separate from held presentation metadata. */
+  transportEnvelopeId: string | null;
   artist: string;
   albumArt: string;
   state: AudioFsmState;
@@ -27,6 +32,8 @@ const EXIT_CONFIRM_MS = 2500;
 
 export default function CarModeView({
   title,
+  mediaKind,
+  transportEnvelopeId,
   artist,
   albumArt,
   state,
@@ -46,21 +53,35 @@ export default function CarModeView({
   const exitTapRef = useRef(0);
   const [exitArmed, setExitArmed] = useState(false);
 
-  const track = connectRemote && remoteMirror
-    ? remoteMirror.playQueue[remoteMirror.queueIndex] ?? null
+  const remoteTrackId = remoteMirror?.currentTrackId ?? null;
+  const hasRemoteTrack = Boolean(remoteTrackId?.trim());
+  // A mirror queue index can lag the host's current identity. Never show a
+  // different episode/track (or local fallback) as the remote current item.
+  const track = connectRemote && hasRemoteTrack
+    ? remoteMirror?.playQueue.find((item) => item.envelopeId === remoteTrackId) ?? null
     : null;
-  const displayTitle = connectRemote && track ? track.title : title;
-  const displayArtist = connectRemote && track ? track.artist : artist;
+  const visualKind = connectRemote
+    ? resolvePlaybackVisualKind({ envelopeId: remoteTrackId })
+    : resolvePlaybackVisualKind(null, mediaKind);
+  // Both local and Connect host skip callbacks branch on the live envelope ID,
+  // not the display kind, which can intentionally hold earlier metadata.
+  const intervalSeek = usesIntervalSeekTransport(connectRemote ? remoteTrackId : transportEnvelopeId);
+  const skipDisabled = connectRemote && !hasRemoteTrack;
+  const BackIcon = intervalSeek ? RotateCcw : SkipBack;
+  const ForwardIcon = intervalSeek ? RotateCw : SkipForward;
+  const ArtIcon = visualKind === "podcast" ? Mic2 : visualKind === "audiobook" ? BookOpen : Headphones;
+  const displayTitle = connectRemote ? track?.title ?? (hasRemoteTrack ? 'Current audio' : 'No Track') : title;
+  const displayArtist = connectRemote ? track?.artist ?? '' : artist;
   const displayVolume = connectRemote && remoteMirror ? remoteMirror.volume : volume;
   const showMuted = connectRemote ? displayVolume === 0 : isMuted || volume === 0;
   const displayPlaying = connectRemote && remoteMirror ? remoteMirror.isPlaying : isPlaying;
   const isBusy = !connectRemote && (state === 'Resolving' || state === 'Connecting');
   const hasTrack = connectRemote
-    ? Boolean(remoteMirror?.currentTrackId)
+    ? hasRemoteTrack
     : state !== 'Idle';
 
-  const art = connectRemote && track
-    ? proxiedArtworkUrl(track.artworkUrl) ?? track.artworkUrl ?? ''
+  const art = connectRemote
+    ? proxiedArtworkUrl(track?.artworkUrl) ?? track?.artworkUrl ?? ''
     : proxiedArtworkUrl(albumArt) ?? albumArt;
   const gradient = seedGradient(displayTitle || displayArtist || 'Car');
 
@@ -111,14 +132,17 @@ export default function CarModeView({
       <div className="car-mode-body">
         <div
           className="car-mode-art"
+          data-playback-kind={visualKind}
           style={{
             background: art
               ? `url(${art}) center/cover no-repeat, ${gradient}`
-              : gradient,
+              : visualKind === 'music' ? gradient : undefined,
           }}
           role="img"
-          aria-label={displayTitle ? `${displayTitle} album art` : 'Album art'}
-        />
+          aria-label={`${visualKind === 'podcast' ? 'Podcast episode artwork' : visualKind === 'audiobook' ? 'Audiobook cover' : 'Audio artwork'}: ${displayTitle || ''}`}
+        >
+          {!art && visualKind !== 'music' ? <ArtIcon aria-hidden="true" strokeWidth={1.5}/> : null}
+        </div>
 
         <div className="car-mode-meta">
           <h1 className="car-mode-title">{displayTitle || 'No Track'}</h1>
@@ -130,10 +154,11 @@ export default function CarModeView({
         <button
           type="button"
           onClick={onSkipBack}
+          disabled={skipDisabled}
           className="car-mode-btn car-mode-btn--secondary"
-          aria-label="Previous track"
+          aria-label={intervalSeek ? 'Seek backward' : 'Previous track'}
         >
-          <SkipBack className="car-mode-icon" strokeWidth={2.25} />
+          <BackIcon className="car-mode-icon" strokeWidth={2.25} aria-hidden="true" />
         </button>
         <button
           ref={playBtnRef}
@@ -154,10 +179,11 @@ export default function CarModeView({
         <button
           type="button"
           onClick={onSkipForward}
+          disabled={skipDisabled}
           className="car-mode-btn car-mode-btn--secondary"
-          aria-label="Next track"
+          aria-label={intervalSeek ? 'Seek forward' : 'Next track'}
         >
-          <SkipForward className="car-mode-icon" strokeWidth={2.25} />
+          <ForwardIcon className="car-mode-icon" strokeWidth={2.25} aria-hidden="true" />
         </button>
       </div>
 

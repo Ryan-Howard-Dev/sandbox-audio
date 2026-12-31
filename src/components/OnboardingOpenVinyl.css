@@ -1,0 +1,299 @@
+/* Open Vinyl first-run surface. No step, identity, persistence, or submission paths changed. */
+#root > .onboarding-root[data-ov-onboarding-tone],
+.onboarding-root[data-ov-onboarding-tone] {
+  --ov-onboarding-room: #f3f1ec;
+  --ov-onboarding-edge: #f8f6f1;
+  --ov-onboarding-centre: #e8e5df;
+  --ov-onboarding-heading: #293238;
+  --ov-onboarding-secondary: #49565c;
+  --ov-onboarding-action: #386166;
+  --ov-onboarding-focus: #315d66;
+  --ov-onboarding-line: #657378;
+  --ov-onboarding-selected: rgb(101 115 120 / .16);
+  --ov-onboarding-action-text: #ffffff;
+  /* Pre-shell descendants must not fall back to the legacy orange/dark shell. */
+  --accent-h: 176;
+  --accent-s: 36%;
+  --accent-l: 24%;
+  --accent-brand: var(--ov-onboarding-action);
+  --accent-focus: var(--ov-onboarding-focus);
+  --accent-stroke: var(--ov-onboarding-action);
+  --text-primary: var(--ov-onboarding-heading);
+  --text-heading: var(--ov-onboarding-heading);
+  --text: var(--ov-onboarding-heading);
+  --text-mid: var(--ov-onboarding-secondary);
+  --text-dim: var(--ov-onboarding-secondary);
+  --text-on-accent: var(--ov-onboarding-action-text);
+  --bg-void: var(--ov-onboarding-room);
+  --bg-surface: var(--ov-onboarding-edge);
+  --bg-card: var(--ov-onboarding-edge);
+  --bg-hover: var(--ov-onboarding-selected);
+  --border: var(--ov-onboarding-line);
+  --border-hi: var(--ov-onboarding-line);
+  --ob-orange: var(--ov-onboarding-action);
+  --ob-orange-deep: var(--ov-onboarding-action);
+  --ob-bg-edge: var(--ov-onboarding-edge);
+  --ob-bg-center: var(--ov-onboarding-centre);
+  --ob-text: var(--ov-onboarding-heading);
+  --ob-text-mid: var(--ov-onboarding-secondary);
+  --ob-text-dim: var(--ov-onboarding-secondary);
+  --ob-border: var(--ov-onboarding-line);
+  --onboarding-outline: transparent;
+  --ob-surface: transparent;
+  --ob-card: transparent;
+  background: linear-gradient(135deg,var(--ov-onboarding-edge),var(--ov-onboarding-centre));
+}
+@media (prefers-color-scheme: dark) {
+  #root > .onboarding-root[data-ov-onboarding-tone="auto"],
+  .onboarding-root[data-ov-onboarding-tone="auto"] {
+    --ov-onboarding-room: #252b30;
+    --ov-onboarding-edge: #3b444b;
+    --ov-onboarding-centre: #31383e;
+    --ov-onboarding-heading: #f1f0eb;
+    --ov-onboarding-secondary: #c6cdd0;
+    --ov-onboarding-action: #b2d1d1;
+    --ov-onboarding-focus: #b2d1d1;
+    --ov-onboarding-line: #a9b9bc;
+    --ov-onboarding-selected: rgb(169 185 188 / .14);
+    --ov-onboarding-action-text: #253035;
+    --accent-h: 153;
+    --accent-s: 32%;
+    --accent-l: 85%;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  #root > .onboarding-root[data-ov-onboarding-tone="dark"],
+  .onboarding-root[data-ov-onboarding-tone="dark"] {
+    --ov-onboarding-room: #252b30;
+    --ov-onboarding-edge: #3b444b;
+    --ov-onboarding-centre: #31383e;
+    --ov-onboarding-heading: #f1f0eb;
+    --ov-onboarding-secondary: #c6cdd0;
+    --ov-onboarding-action: #b2d1d1;
+    --ov-onboarding-focus: #b2d1d1;
+    --ov-onboarding-line: #a9b9bc;
+    --ov-onboarding-selected: rgb(169 185 188 / .14);
+    --ov-onboarding-action-text: #253035;
+    --accent-h: 153;
+    --accent-s: 32%;
+    --accent-l: 85%;
+  }
+
+.onboarding-root[data-ov-onboarding-tone]::before { content: none; }
+.onboarding-root[data-ov-onboarding-tone] :is(.onboarding-brand,.onboarding-hero-icon,.onboarding-progress-dot--active) { box-shadow: none; text-shadow: none; }
+.onboarding-root[data-ov-onboarding-tone] .onboarding-brand,
+.onboarding-root.profile-entry-root .onboarding-brand {
+  color: var(--ov-onboarding-heading, var(--text));
+  font-weight: 650;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  letter-spacing: .03em;
+  text-transform: none;
+  text-shadow: none;
+}
+.onboarding-root[data-ov-onboarding-tone] .onboarding-progress-dot { background: var(--ov-onboarding-line); }
+.onboarding-root[data-ov-onboarding-tone] :is(.onboarding-progress-dot--active,.onboarding-progress-dot--done) { background: var(--ov-onboarding-action); }
+.onboarding-root[data-ov-onboarding-tone] :is(.onboarding-headline,.onboarding-title) {
+  font-family: var(--font-display,system-ui,sans-serif);
+  color: var(--ov-onboarding-heading);
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: -.02em;
+}
+.onboarding-root[data-ov-onboarding-tone] .onboarding-headline { font-size: clamp(1.75rem, 4vw, 2.75rem); }
+.onboarding-root[data-ov-onboarding-tone] .onboarding-title { font-size: clamp(1.25rem, 3vw, 1.875rem); }
+.onboarding-root[data-ov-onboarding-tone] :is(.onboarding-body-text,.onboarding-hint,.onboarding-option-hint) { color: var(--ov-onboarding-secondary); line-height: 1.5; font-size: clamp(.95rem, 1.6vw, 1.1rem); }
+.onboarding-root[data-ov-onboarding-tone] .onboarding-input {
+  font-family: var(--font-display,system-ui,sans-serif);
+  font-size: 1rem;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--ov-onboarding-line);
+  box-shadow: none;
+  background: transparent;
+}
+.onboarding-root[data-ov-onboarding-tone] .onboarding-input::placeholder { color: var(--ov-onboarding-secondary); opacity: 1; }
+.onboarding-root[data-ov-onboarding-tone] :is(.onboarding-chip,.onboarding-option,.onboarding-identity-card,.onboarding-copy-btn,.onboarding-btn--ghost) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--ov-onboarding-line);
+  box-shadow: none;
+}
+.onboarding-root[data-ov-onboarding-tone] :is(.onboarding-chip--selected,.onboarding-option--selected) {
+  background: var(--ov-onboarding-selected);
+  border-bottom: 3px solid var(--ov-onboarding-action);
+  color: var(--ov-onboarding-action);
+}
+.onboarding-root[data-ov-onboarding-tone] :is(.onboarding-chip,.onboarding-btn,.onboarding-copy-btn) {
+  min-height: 44px;
+  font-family: var(--font-display,system-ui,sans-serif);
+  font-size: .875rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.onboarding-root[data-ov-onboarding-tone] .onboarding-btn--primary {
+  background: var(--ov-onboarding-action);
+  color: var(--ov-onboarding-action-text);
+  border-radius: .375rem;
+  box-shadow: none;
+}
+.onboarding-root[data-ov-onboarding-tone] [role="alert"] { color: var(--ov-onboarding-heading); font-weight: 700; border-inline-start: 3px solid var(--ov-onboarding-heading); padding-inline-start: .75rem; }
+.onboarding-root[data-ov-onboarding-tone] :is(button,input,select,textarea):focus-visible { outline: 3px solid var(--ov-onboarding-focus); outline-offset: 2px; box-shadow: none; }
+/* Profile geometry is independent of palette; explicit alternate skins retain
+ * existing shell tokens rather than being forced into the default sage room. */
+.onboarding-root.profile-entry-root {
+  padding: clamp(1rem, 4vw, 3rem) !important;
+}
+.onboarding-root.profile-entry-root:not([data-ov-onboarding-tone]) {
+  --ov-onboarding-heading: var(--text);
+  --ov-onboarding-secondary: var(--text-mid);
+  --ov-onboarding-line: var(--border);
+  --ov-onboarding-action: var(--accent-stroke);
+  --ov-onboarding-action-text: var(--text-on-accent);
+  --ov-onboarding-focus: var(--accent-focus);
+  --ov-onboarding-selected: var(--bg-hover);
+  --ob-text: var(--ov-onboarding-heading);
+  --ob-text-mid: var(--ov-onboarding-secondary);
+  --ob-orange: var(--ov-onboarding-action);
+  --ob-border: var(--ov-onboarding-line);
+  --onboarding-outline: transparent;
+  background: var(--bg-void);
+  color: var(--ov-onboarding-heading);
+}
+.onboarding-root.profile-entry-root::before { content: none; }
+.profile-entry-root .profile-entry-shell {
+  width: min(100%, 31rem);
+  max-height: 100%;
+  min-width: 0;
+  overflow: auto;
+  padding: .25rem;
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  align-content: start;
+}
+.profile-entry-header { display: grid; gap: .5rem; text-align: center; }
+.profile-entry-root .profile-entry-header .onboarding-headline {
+  margin: .25rem 0 0;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  color: var(--ov-onboarding-heading, var(--text));
+  font-weight: 650;
+  letter-spacing: -.02em;
+  text-transform: none;
+}
+.profile-entry-form { display: grid; gap: .75rem; }
+.profile-entry-label {
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--ov-onboarding-heading, var(--text));
+}
+.profile-entry-root .profile-entry-form .onboarding-input {
+  min-height: 3rem;
+  color: var(--ov-onboarding-heading, var(--text));
+  font-size: 1.1rem;
+  font-family: var(--font-display, system-ui, sans-serif);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--ov-onboarding-line, var(--border));
+}
+.profile-entry-root .profile-entry-continue {
+  min-height: 3rem;
+  font-size: 1rem;
+  font-family: var(--font-display, system-ui, sans-serif);
+  letter-spacing: normal;
+  text-transform: none;
+  background: var(--ov-onboarding-action, var(--accent-stroke));
+  color: var(--ov-onboarding-action-text, var(--text-on-accent));
+  box-shadow: none;
+}
+.profile-entry-continue:disabled { opacity: .64; }
+.profile-entry-existing {
+  margin: 0;
+  padding: .25rem 0;
+  list-style: none;
+  max-height: min(32dvh, 18rem);
+  overflow-y: auto;
+}
+.profile-entry-existing-button {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: .75rem .5rem;
+  text-align: start;
+  color: var(--ov-onboarding-heading, var(--text));
+  border: 0;
+  border-bottom: 1px solid var(--ov-onboarding-line, var(--border));
+  background: transparent;
+}
+.profile-entry-existing-button:hover { background: var(--ov-onboarding-selected, var(--bg-hover)); }
+.profile-entry-name { min-width: 0; overflow-wrap: anywhere; }
+.profile-entry-root :is(button,input):focus-visible {
+  outline: 3px solid var(--ov-onboarding-focus, var(--accent-focus));
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.onboarding-root[data-ov-onboarding-tone] .server-discovery .fidelity-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--ov-onboarding-line);
+  box-shadow: none;
+}
+.onboarding-root[data-ov-onboarding-tone] .server-discovery .fidelity-card--selected {
+  background: var(--ov-onboarding-selected);
+  border-bottom: 3px solid var(--ov-onboarding-action);
+}
+.onboarding-root[data-ov-onboarding-tone] .server-discovery :is(.ui-hint,.ui-field-label) {
+  color: var(--ov-onboarding-secondary);
+  font-size: .95rem;
+}
+.onboarding-root[data-ov-onboarding-tone] .server-discovery button { min-height: 44px; }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .profile-entry-root .profile-entry-shell { width: min(100%, 34rem); }
+  .profile-entry-root .profile-entry-existing-button,
+  .profile-entry-root .profile-entry-continue { min-height: 56px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root > .onboarding-root[data-ov-onboarding-tone],
+  .onboarding-root[data-ov-onboarding-tone] { background: var(--ov-onboarding-room); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-root[data-ov-onboarding-tone] :is(.onboarding-panel,.onboarding-chip,.onboarding-progress-dot,.onboarding-btn,.onboarding-option) { animation: none; transition: none; }
+}
+@media (forced-colors: active) {
+  #root > .onboarding-root[data-ov-onboarding-tone],
+  .onboarding-root[data-ov-onboarding-tone] {
+    --ov-onboarding-room: Canvas;
+    --ov-onboarding-edge: Canvas;
+    --ov-onboarding-centre: Canvas;
+    --ov-onboarding-heading: CanvasText;
+    --ov-onboarding-secondary: CanvasText;
+    --ov-onboarding-action: LinkText;
+    --ov-onboarding-focus: Highlight;
+    --ov-onboarding-line: CanvasText;
+    --ov-onboarding-selected: Canvas;
+    --ov-onboarding-action-text: Canvas;
+    background: Canvas;
+  }
+}
+
+/* Profile entry is outside the shell; keep the existing palette opt-in and geometry. */
+.onboarding-root.profile-entry-root[data-ov-onboarding-tone] .profile-entry-form input.onboarding-input {
+  background: transparent !important;
+  color: var(--ov-onboarding-heading) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ov-onboarding-line) !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+.onboarding-root.profile-entry-root[data-ov-onboarding-tone] .profile-entry-form input.onboarding-input::placeholder {
+  color: var(--ov-onboarding-secondary) !important;
+  opacity: 1 !important;
+}
+.onboarding-root.profile-entry-root[data-ov-onboarding-tone] .profile-entry-form input.onboarding-input:focus {
+  border-bottom-color: var(--ov-onboarding-focus) !important;
+  outline: 2px solid var(--ov-onboarding-focus) !important;
+  outline-offset: 2px;
+}

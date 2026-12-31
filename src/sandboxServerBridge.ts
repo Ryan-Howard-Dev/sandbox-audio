@@ -8,6 +8,9 @@ import { canHostSandboxServerAnchor } from './platformEnv';
 import {
   loadSandboxServerAutoStart,
   loadSandboxServerMode,
+  getSandboxServerSelectionEpoch,
+  getSandboxServerEndpointChecked,
+  SANDBOX_SERVER_ANCHOR_URL,
   syncTier34BackendUrlFromServerMode,
 } from './sandboxSettings';
 
@@ -38,23 +41,42 @@ export async function isLocalSandboxServerManaged(): Promise<boolean> {
 }
 
 export async function waitForTier34Health(timeoutMs = 20_000): Promise<boolean> {
-  syncTier34BackendUrlFromServerMode();
+  if (loadSandboxServerMode() !== 'anchor' || syncTier34BackendUrlFromServerMode() !== SANDBOX_SERVER_ANCHOR_URL) return false;
+  const epoch = getSandboxServerSelectionEpoch();
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (await tier34HealthOk()) return true;
+    if (!anchorSelectionCurrent(epoch)) return false;
+    const healthy = await tier34HealthOk();
+    if (!anchorSelectionCurrent(epoch)) return false;
+    if (healthy) return true;
     await new Promise((r) => window.setTimeout(r, 400));
   }
   return false;
 }
 
-export async function startLocalSandboxServer(): Promise<void> {
+function anchorSelectionCurrent(epoch: number): boolean {
+  return getSandboxServerSelectionEpoch() === epoch &&
+    loadSandboxServerMode() === 'anchor' &&
+    getSandboxServerEndpointChecked() === SANDBOX_SERVER_ANCHOR_URL;
+}
+
+export async function startLocalSandboxServer(requireAutoStart = false): Promise<void> {
   if (!isSandboxServerDesktop()) {
     throw new Error('desktop-only');
   }
-  syncTier34BackendUrlFromServerMode();
+  if (loadSandboxServerMode() !== 'anchor' || syncTier34BackendUrlFromServerMode() !== SANDBOX_SERVER_ANCHOR_URL) {
+    throw new Error('Sandbox Server settings could not be confirmed');
+  }
+  const epoch = getSandboxServerSelectionEpoch();
   lastTier34StartError = null;
   try {
-    await invoke('start_local_server');
+    const { invoke: tauriInvoke } = await import('@tauri-apps/api/core');
+    // Dynamic import yields. Revalidate the exact committed selection at the
+    // actual IPC call boundary, not merely before loading the bridge.
+    if (!anchorSelectionCurrent(epoch) || (requireAutoStart && !loadSandboxServerAutoStart())) {
+      throw new Error('Sandbox Server settings changed before start');
+    }
+    await tauriInvoke('start_local_server', undefined);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     lastTier34StartError = msg;
@@ -74,11 +96,14 @@ export async function maybeAutoStartLocalSandboxServer(): Promise<boolean> {
   if (!isSandboxServerDesktop()) return false;
   if (!loadSandboxServerAutoStart()) return false;
   if (loadSandboxServerMode() !== 'anchor') return false;
-  syncTier34BackendUrlFromServerMode();
-  if (await tier34HealthOk()) return true;
+  if (syncTier34BackendUrlFromServerMode() !== SANDBOX_SERVER_ANCHOR_URL) return false;
+  const epoch = getSandboxServerSelectionEpoch();
+  const healthy = await tier34HealthOk();
+  if (!anchorSelectionCurrent(epoch) || !loadSandboxServerAutoStart()) return false;
+  if (healthy) return true;
   try {
-    await startLocalSandboxServer();
-    return await waitForTier34Health();
+    await startLocalSandboxServer(true);
+    return anchorSelectionCurrent(epoch) && await waitForTier34Health();
   } catch {
     return false;
   }
@@ -88,18 +113,24 @@ export async function maybeAutoStartLocalSandboxServer(): Promise<boolean> {
 export async function ensureTier34ForPlayback(options?: {
   onPhase?: (phase: Tier34StartPhase) => void;
 }): Promise<boolean> {
-  syncTier34BackendUrlFromServerMode();
-  if (await tier34HealthOk()) {
+  const synced = syncTier34BackendUrlFromServerMode();
+  if (isSandboxServerDesktop() && !synced) return false;
+  const epoch = getSandboxServerSelectionEpoch();
+  const healthy = await tier34HealthOk();
+  if (getSandboxServerSelectionEpoch() !== epoch) return false;
+  if (healthy) {
     options?.onPhase?.('ready');
     return true;
   }
   if (!isSandboxServerDesktop()) return false;
-  if (loadSandboxServerMode() !== 'anchor') return false;
+  if (!anchorSelectionCurrent(epoch)) return false;
   try {
     options?.onPhase?.('starting');
+    if (!anchorSelectionCurrent(epoch)) return false;
     await startLocalSandboxServer();
+    if (!anchorSelectionCurrent(epoch)) return false;
     options?.onPhase?.('waiting');
-    const ok = await waitForTier34Health();
+    const ok = anchorSelectionCurrent(epoch) && await waitForTier34Health();
     options?.onPhase?.(ok ? 'ready' : 'failed');
     return ok;
   } catch {

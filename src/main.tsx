@@ -86,7 +86,7 @@ const rootEl = document.getElementById('root');
 
 if (!rootEl) {
   document.body.innerHTML =
-    '<p style="font-family:system-ui;padding:2rem;color:#f87171">Sandbox Music: missing #root element.</p>';
+    '<p role="alert" style="font-family:system-ui;padding:2rem;color:inherit">Sandbox Audio: missing #root element.</p>';
 } else {
   createRoot(rootEl).render(
     <StrictMode>
@@ -105,7 +105,7 @@ if (!rootEl) {
 /** Heavy storage / network warm-up after the shell can paint. */
 function runDeferredBootTasks(): void {
   safeBoot('preloadLocale', () => preloadLocale(bootLanguage));
-  ensureDesktopSandboxDefaults();
+  safeBoot('ensureDesktopSandboxDefaults', () => ensureDesktopSandboxDefaults());
   ensureStreamCacheSmartDefaults();
   migrateLegacyResponseCaches();
   initPlatformTypography();

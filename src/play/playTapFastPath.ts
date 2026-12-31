@@ -3,10 +3,7 @@ import { isCatalogPreviewUrl } from '../displaySanitize';
 import { isOfflineUnplayableStreamUrl } from '../nativeExoStreamResolver';
 import { isPodcastEnvelopeId } from '../podcastStorage';
 import { getSyncCachedPlayable } from '../trackPrefetch';
-import {
-  resolveQueueTrackSeekTarget,
-  shouldSeekQueueTrackInPlace,
-} from '../queueNavigation';
+import { resolveQueueInPlaceTrackSeekTarget } from '../queueNavigation';
 
 export { isImmediateLocalPlayable } from './ensureLockerPlayable';
 
@@ -41,23 +38,18 @@ export type QueueInPlaceSeekInput = {
   queueIndex: number;
   targetQueueIdx: number;
   currentUrl: string;
+  activeEnvelope: MediaEnvelope | null;
   streamDurationSeconds: number;
   envelopeDurationSeconds: number;
 };
 
 export function tryQueueInPlaceSeek(input: QueueInPlaceSeekInput): number | null {
-  if (input.targetQueueIdx < 0) return null;
-  if (
-    !shouldSeekQueueTrackInPlace(
-      input.playQueue,
-      input.queueIndex,
-      input.targetQueueIdx,
-      input.currentUrl,
-      input.streamDurationSeconds,
-      input.envelopeDurationSeconds,
-    )
-  ) {
-    return null;
-  }
-  return resolveQueueTrackSeekTarget(input.playQueue, input.targetQueueIdx);
+  return resolveQueueInPlaceTrackSeekTarget(
+    input.playQueue,
+    input.queueIndex,
+    input.targetQueueIdx,
+    input.activeEnvelope,
+    input.currentUrl,
+    input.streamDurationSeconds,
+  );
 }

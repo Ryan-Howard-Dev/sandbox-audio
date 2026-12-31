@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import './MusicOpenVinyl.css';
 import { createPortal } from 'react-dom';
 import LockerAlbumAmbientWash from '../components/LockerAlbumAmbientWash';
 import {
@@ -4001,6 +4002,8 @@ export default function LocalView({
         open={uploadOpen}
         onClose={() => !uploading && closeUpload()}
         title={t('locker.uploadModalTitle')}
+        overlayClassName="ov-music-modal-overlay"
+        panelClassName="ov-music-modal-panel"
         maxWidth="max-w-[560px]"
         borderAccent
       >

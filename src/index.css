@@ -750,7 +750,7 @@ body {
 }
 
 .player-bar-volume-slider:focus-visible {
-  outline: 2px solid #e8500a;
+  outline: 2px solid var(--ov-ui-focus, #e8500a);
   outline-offset: 2px;
 }
 
@@ -772,7 +772,7 @@ body {
 }
 
 .player-bar-volume-btn:focus-visible {
-  outline: 2px solid #e8500a;
+  outline: 2px solid var(--ov-ui-focus, #e8500a);
   outline-offset: 2px;
 }
 
@@ -1550,7 +1550,7 @@ body {
 }
 
 .home-featured-label {
-  color: #e8500a;
+  color: var(--ov-ui-action, #e8500a);
   font-family: 'IBM Plex Mono', var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.15em;
@@ -1565,7 +1565,7 @@ body {
   font-family: 'Barlow Condensed', var(--font-display);
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   font-weight: 700;
-  color: #e8500a;
+  color: var(--ov-ui-action, #e8500a);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   text-align: center;
@@ -1761,7 +1761,7 @@ body {
 }
 
 .player-artist-menu-panel {
-  border: 1px solid var(--panel-glass-border, rgba(255, 180, 120, 0.12));
+  border: 1px solid var(--panel-glass-border, rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.12));
   background: rgba(6, 8, 15, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -1857,9 +1857,9 @@ body {
 }
 
 .home-console-restart {
-  border: 1px solid #e8500a;
+  border: 1px solid var(--ov-ui-rail, #e8500a);
   background: transparent;
-  color: #e8500a;
+  color: var(--ov-ui-action, #e8500a);
   border-radius: 50%;
   width: 38px;
   height: 38px;
@@ -2337,7 +2337,7 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
     .locker-cover-file-input
   ):not(.shell-search)::placeholder,
 textarea::placeholder {
-  color: #475569;
+  color: var(--ov-locker-placeholder, #475569);
 }
 
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not(
@@ -2346,7 +2346,7 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 textarea:focus,
 select:focus,
 .input-elevated:focus {
-  border-color: var(--input-focus) !important;
+  border-color: var(--ov-locker-inner-focus-border, var(--input-focus)) !important;
   outline: none;
   box-shadow: 0 0 0 1px var(--input-focus);
 }
@@ -2715,7 +2715,7 @@ input.shell-search.shell-search--has-value {
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(196, 165, 140, 0.72);
+  color: var(--ov-ui-secondary, rgba(196, 165, 140, 0.72));
 }
 
 .search-browse-quick-row {
@@ -2728,9 +2728,9 @@ input.shell-search.shell-search--has-value {
   flex: 0 0 auto;
   padding: 0.45rem 0.9rem;
   border-radius: 999px;
-  border: 1px solid rgba(194, 65, 12, 0.28);
-  background: rgba(194, 65, 12, 0.08);
-  color: rgba(255, 200, 160, 0.92);
+  border: 1px solid rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.28);
+  background: rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.08);
+  color: var(--ov-ui-heading, rgba(255, 200, 160, 0.92));
   font-family: 'IBM Plex Mono', var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -2744,10 +2744,10 @@ input.shell-search.shell-search--has-value {
 }
 
 .search-browse-quick-chip:hover {
-  background: rgba(194, 65, 12, 0.16);
-  border-color: rgba(194, 65, 12, 0.45);
-  color: #ffd4b8;
-  box-shadow: 0 0 20px rgba(194, 65, 12, 0.12);
+  background: rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.16);
+  border-color: rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.45);
+  color: var(--ov-ui-heading, #ffd4b8);
+  box-shadow: 0 0 20px rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.12);
 }
 
 .search-browse-chip-grid {
@@ -2778,7 +2778,7 @@ input.shell-search.shell-search--has-value {
   background: rgba(255, 255, 255, 0.03);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: rgba(220, 215, 205, 0.88);
+  color: var(--ov-ui-secondary, rgba(220, 215, 205, 0.88));
   font-size: 0.8125rem;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -2791,10 +2791,10 @@ input.shell-search.shell-search--has-value {
 }
 
 .search-browse-chip:hover {
-  border-color: rgba(194, 65, 12, 0.35);
-  background: rgba(194, 65, 12, 0.1);
-  color: #ffe8d6;
-  box-shadow: 0 0 16px rgba(194, 65, 12, 0.1);
+  border-color: rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.35);
+  background: rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.1);
+  color: var(--ov-ui-heading, #ffe8d6);
+  box-shadow: 0 0 16px rgb(var(--ov-ui-action-rgb, 194 65 12) / 0.1);
 }
 
 @media (max-width: 767px) {
@@ -4234,8 +4234,8 @@ body > header.windows-titlebar {
   z-index: 54;
   border: none;
   background: rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: var(--ov-menu-backdrop-filter, blur(2px));
+  -webkit-backdrop-filter: var(--ov-menu-backdrop-filter, blur(2px));
   cursor: default;
   pointer-events: auto;
 }
@@ -4254,8 +4254,8 @@ body > header.windows-titlebar {
   border-radius: 1rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(7, 8, 12, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: var(--ov-station-panel-filter, blur(16px));
+  -webkit-backdrop-filter: var(--ov-station-panel-filter, blur(16px));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 12px 40px rgba(0, 0, 0, 0.42);
@@ -8694,7 +8694,7 @@ button.artist-track-title--tap:focus-visible {
   padding: 0;
   margin: 0;
   background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(3px);
+  backdrop-filter: var(--ov-menu-backdrop-filter, blur(3px));
   cursor: default;
 }
 
@@ -10721,10 +10721,10 @@ button.artist-track-title--tap:focus-visible {
 .settings-page {
   --settings-glass-bg: rgba(7, 8, 12, 0.72);
   --settings-glass-bg-solid: rgba(17, 20, 28, 0.94);
-  --settings-glass-border: rgba(255, 180, 120, 0.1);
+  --settings-glass-border: rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.1);
   --settings-glass-inner: rgba(255, 255, 255, 0.06);
   --settings-glass-hover: rgba(255, 200, 150, 0.07);
-  --settings-glass-active: rgba(255, 180, 120, 0.1);
+  --settings-glass-active: rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.1);
   --settings-glow-orange: hsl(23 78% 38% / 0.16);
   --settings-glow-burgundy: hsl(320 45% 28% / 0.14);
   --settings-glow-olive: hsl(35 28% 24% / 0.08);
@@ -10853,13 +10853,13 @@ button.artist-track-title--tap:focus-visible {
 .settings-tab:hover {
   color: var(--text);
   background: var(--settings-glass-hover);
-  border-color: rgba(255, 180, 120, 0.06);
+  border-color: rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.06);
 }
 
 .settings-tab-active {
   color: var(--accent-stroke);
   background: var(--settings-glass-active);
-  border-color: rgba(255, 180, 120, 0.12);
+  border-color: rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.12);
   box-shadow: inset 0 1px 0 var(--settings-glass-inner);
 }
 
@@ -11178,7 +11178,7 @@ button.artist-track-title--tap:focus-visible {
 .settings-mobile-back:hover,
 .settings-mobile-back:active {
   background: var(--settings-glass-hover);
-  border-color: rgba(255, 180, 120, 0.1);
+  border-color: rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.1);
 }
 
 .settings-mobile-toolbar-title {
@@ -12406,7 +12406,7 @@ body:has(#root > .onboarding-root) {
 }
 
 .settings-group-card > * + * {
-  border-top: 1px solid rgba(255, 180, 120, 0.06);
+  border-top: 1px solid rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.06);
 }
 
 .settings-row {
@@ -12631,7 +12631,7 @@ body:has(#root > .onboarding-root) {
 .settings-content--mobile-detail .flex.items-center.justify-between.p-4.border.rounded-xl {
   border-radius: 0;
   border-width: 0;
-  border-bottom: 1px solid rgba(255, 180, 120, 0.06);
+  border-bottom: 1px solid rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.06);
   background: var(--settings-glass-bg-solid);
   padding: 0.625rem 1rem;
   min-height: 52px;
@@ -15449,8 +15449,8 @@ body:has(#root > .onboarding-root) {
 
 .mobile-shell-back:hover,
 .mobile-shell-back:active {
-  background: var(--settings-glass-hover, rgba(255, 180, 120, 0.08));
-  border-color: rgba(255, 180, 120, 0.1);
+  background: var(--settings-glass-hover, rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.08));
+  border-color: rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.1);
 }
 
 .mobile-shell-toolbar {
@@ -16883,9 +16883,9 @@ body:has(#root > .onboarding-root) {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 180, 120, 0.14) 25%,
-    rgba(255, 180, 120, 0.22) 50%,
-    rgba(255, 180, 120, 0.14) 75%,
+    rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.14) 25%,
+    rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.22) 50%,
+    rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.14) 75%,
     transparent
   );
   pointer-events: none;
@@ -19361,7 +19361,7 @@ select:focus-visible,
 }
 
 input.shell-search:focus-visible {
-  outline: 1px solid rgba(255, 180, 120, 0.16);
+  outline: 1px solid rgb(var(--ov-ui-action-rgb, 255 180 120) / 0.16);
   outline-offset: 1px;
 }
 
@@ -23044,4 +23044,300 @@ input.shell-search:focus-visible {
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
   color: var(--text);
+}
+
+/* Central Open Vinyl presentation only; saved theme and vinyl values are unchanged. */
+:root[data-ov-theme-palette] {
+  --ov-ui-room: #f3f1ec;
+  --ov-ui-surface: #f8f6f1;
+  --ov-ui-hover: #e8e5df;
+  --ov-ui-heading: #293238;
+  --ov-ui-secondary: #49565c;
+  --ov-ui-control: #344e54;
+  --ov-ui-action: #386166;
+  --ov-ui-action-rgb: 56 97 102;
+  --ov-ui-focus: #315d66;
+  --ov-ui-rail: #657378;
+  --ov-ui-track: #c7cecc;
+  --ov-ui-hairline: rgb(101 115 120 / .40);
+  --ov-ui-on-action: #ffffff;
+  --ov-ui-h: 186.5217;
+  --ov-ui-s: 29.1139%;
+  --ov-ui-l: 30.9804%;
+  --ov-ui-record-base: #07080c;
+  --ov-ui-record-brand: #647676;
+  --bg-void: var(--ov-ui-room) !important;
+  --bg-surface: var(--ov-ui-surface) !important;
+  --bg-card: var(--ov-ui-surface) !important;
+  --bg-hover: var(--ov-ui-hover) !important;
+  --bg-input: var(--ov-ui-room) !important;
+  --bg-input-elevated: var(--ov-ui-surface) !important;
+  --border: var(--ov-ui-hairline) !important;
+  --border-hi: var(--ov-ui-rail) !important;
+  --border-input: var(--ov-ui-rail) !important;
+  --text: var(--ov-ui-heading) !important;
+  --text-primary: var(--ov-ui-heading) !important;
+  --text-heading: var(--ov-ui-heading) !important;
+  --text-mid: var(--ov-ui-secondary) !important;
+  --text-label: var(--ov-ui-secondary) !important;
+  --text-dim: var(--ov-ui-secondary) !important;
+  --text-on-accent: var(--ov-ui-on-action) !important;
+  --control-ink: var(--ov-ui-control) !important;
+  --control-ink-strong: var(--ov-ui-heading) !important;
+  --accent-brand: var(--ov-ui-action) !important;
+  --accent-focus: var(--ov-ui-focus) !important;
+  --accent-stroke: var(--ov-ui-focus) !important;
+  --input-focus: var(--ov-ui-focus) !important;
+  --orange: var(--ov-ui-focus) !important;
+  --orange-dim: var(--ov-ui-rail) !important;
+  --accent-h: var(--ov-ui-h) !important;
+  --accent-s: var(--ov-ui-s) !important;
+  --accent-l: var(--ov-ui-l) !important;
+  --rail-outline: var(--ov-ui-rail) !important;
+  --rail-bg: var(--ov-ui-track) !important;
+  --shell-glow-a: rgb(35 93 97 / .07) !important;
+  --shell-glow-b: rgb(35 93 97 / .03) !important;
+  --shell-grid: rgb(35 93 97 / .03) !important;
+  --bg: var(--ov-ui-room);
+  --surface: var(--ov-ui-surface);
+  --surface-2: var(--ov-ui-room);
+  --icon-bg: var(--ov-ui-surface);
+}
+:root[data-ov-theme-palette="day"] { color-scheme: light; --ov-ui-record-base: #e5e7eb; }
+:root[data-ov-theme-palette="auto"] { color-scheme: light dark; }
+:root[data-ov-theme-palette="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root[data-ov-theme-palette="auto"] {
+    --ov-ui-room: #252b30;
+    --ov-ui-surface: #31383e;
+    --ov-ui-hover: #3b444b;
+    --ov-ui-heading: #f1f0eb;
+    --ov-ui-secondary: #c6cdd0;
+    --ov-ui-control: #e0e5e4;
+    --ov-ui-action: #b2d1d1;
+    --ov-ui-action-rgb: 178 209 209;
+    --ov-ui-focus: #b2d1d1;
+    --ov-ui-rail: #a9b9bc;
+    --ov-ui-track: #536168;
+    --ov-ui-hairline: rgb(169 185 188 / .40);
+    --ov-ui-on-action: #253035;
+    --ov-ui-h: 180.0000;
+    --ov-ui-s: 25.2033%;
+    --ov-ui-l: 75.8824%;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  :root[data-ov-theme-palette="dark"] {
+    --ov-ui-room: #252b30;
+    --ov-ui-surface: #31383e;
+    --ov-ui-hover: #3b444b;
+    --ov-ui-heading: #f1f0eb;
+    --ov-ui-secondary: #c6cdd0;
+    --ov-ui-control: #e0e5e4;
+    --ov-ui-action: #b2d1d1;
+    --ov-ui-action-rgb: 178 209 209;
+    --ov-ui-focus: #b2d1d1;
+    --ov-ui-rail: #a9b9bc;
+    --ov-ui-track: #536168;
+    --ov-ui-hairline: rgb(169 185 188 / .40);
+    --ov-ui-on-action: #253035;
+    --ov-ui-h: 180.0000;
+    --ov-ui-s: 25.2033%;
+    --ov-ui-l: 75.8824%;
+  }
+
+/* Preserve the original record fallback independently of the new shell colour. */
+:root[data-ov-theme-palette] .home-vinyl-disc.vinyl-disc {
+  --bg-void: var(--ov-ui-record-base);
+  --accent-brand: var(--ov-ui-record-brand);
+}
+:root[data-ov-theme-palette] .ov-playlist-ready {
+  border-color: var(--ov-ui-focus);
+  --tw-ring-color: var(--ov-ui-focus);
+}
+
+/* One reading plane per floating overlay; bars are translucent without continuous blur. */
+:root[data-ov-theme-palette] {
+  --ov-glass-plate: rgb(243 241 236 / .94);
+  --ov-glass-shadow: 0 10px 26px rgb(39 46 50 / .17);
+  --ov-glass-scrim: rgb(39 46 50 / .28);
+  --ov-glass-blur: blur(6px);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-ov-theme-palette="auto"] {
+    --ov-glass-plate: rgb(37 43 48 / .96);
+    --ov-glass-shadow: 0 10px 26px rgb(9 20 21 / .28);
+    --ov-glass-scrim: rgb(9 20 21 / .55);
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  :root[data-ov-theme-palette="dark"] {
+    --ov-glass-plate: rgb(37 43 48 / .96);
+    --ov-glass-shadow: 0 10px 26px rgb(9 20 21 / .28);
+    --ov-glass-scrim: rgb(9 20 21 / .55);
+  }
+
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.shell-header,.player-bar.player-bar--glass,.mobile-combined-dock-pill) {
+  background: var(--ov-glass-plate) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-ov-theme-palette] :is(.sandbox-menu-panel,.player-artist-menu-panel,.queue-drawer-panel,.mobile-browse-sheet-panel,.download-activity-sheet-panel,.lyrics-drawer-panel,.mobile-track-sheet-panel,.mobile-home-vinyl-sheet-panel,.playlists-mobile-modal-panel,.search-dropdown,.ov-modal-panel) {
+  background: var(--ov-glass-plate) !important;
+  color: var(--ov-ui-heading);
+  border-color: var(--ov-ui-rail) !important;
+  box-shadow: var(--ov-glass-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-ov-theme-palette] :is(.sandbox-menu-backdrop,.queue-drawer-backdrop,.mobile-browse-sheet-backdrop,.download-activity-sheet-backdrop,.lyrics-drawer-backdrop,.mobile-track-sheet-backdrop,.ov-modal-backdrop) {
+  background: var(--ov-glass-scrim) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-ov-theme-palette] .onboarding-root[data-ov-onboarding-tone] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Unsupported or limited engines get translucent reading plates with no blur.
+ * Only small menus or the active modal may gain one restrained blur, never the backdrop. */
+@supports selector(:has(*)) {
+  :root[data-ov-theme-palette]:has(.shell-root--battery-saver) {
+    --ov-glass-plate: var(--ov-ui-room);
+    --ov-glass-shadow: none;
+  }
+  @media (prefers-reduced-transparency: no-preference) {
+    :root[data-ov-theme-palette]:not(:has(.shell-root--battery-saver)) .ov-modal-panel,
+    :root[data-ov-theme-palette]:not(:has(.shell-root--battery-saver,.ov-modal-panel)) :is(.sandbox-menu-panel,.player-artist-menu-panel) {
+      backdrop-filter: var(--ov-glass-blur) !important;
+      -webkit-backdrop-filter: var(--ov-glass-blur) !important;
+    }
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-ov-theme-palette] {
+    --ov-glass-plate: var(--ov-ui-room);
+    --ov-glass-shadow: none;
+    --ov-glass-blur: none;
+  }
+}
+@media (forced-colors: active) {
+  :root[data-ov-theme-palette] {
+    --ov-glass-plate: Canvas;
+    --ov-glass-shadow: none;
+    --ov-glass-blur: none;
+  }
+}
+
+/* Single-plane Locker search and restrained desktop station navigation. */
+:root[data-ov-theme-palette] {
+  --ov-menu-backdrop-filter: none;
+  --ov-station-panel-filter: none;
+}
+:root[data-ov-theme-palette] .locker-header-search {
+  background: transparent;
+  border-color: var(--ov-ui-rail);
+  min-height: 44px;
+  padding-block: 0;
+}
+:root[data-ov-theme-palette] .locker-header-search > input.locker-header-search-input,
+:root[data-ov-theme-palette] .locker-header-search > input.locker-header-search-input:focus {
+  --ov-locker-placeholder: var(--ov-ui-secondary);
+  --ov-locker-inner-focus-border: transparent;
+  min-height: 44px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1rem;
+  line-height: 1.4;
+  background: transparent !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+:root[data-ov-theme-palette] .locker-header-search:focus-within {
+  outline: 2px solid var(--ov-ui-focus);
+  outline-offset: -1px;
+}
+@supports selector(:has(*)) {
+  :root[data-ov-theme-palette] .locker-header-search:focus-within:not(:has(> input:focus)) {
+    outline: none;
+  }
+}
+:root[data-ov-theme-palette] .locker-header-search > input::placeholder {
+  color: var(--ov-locker-placeholder, var(--ov-ui-secondary));
+  opacity: 1;
+}
+:root[data-ov-theme-palette] .locker-header-search-clear {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+/* Home uses the chosen UI font and one readable search boundary. */
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl].shell-root--home-idle input.shell-search {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1rem;
+  letter-spacing: normal;
+  color: var(--ov-ui-heading);
+  min-height: 44px;
+  background: transparent !important;
+  border-color: var(--ov-ui-rail) !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl].shell-root--home-idle input.shell-search::placeholder {
+  color: var(--ov-ui-secondary);
+  opacity: 1 !important;
+}
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl].shell-root--home-idle input.shell-search:focus-visible {
+  outline: 2px solid var(--ov-ui-focus);
+  outline-offset: 2px;
+}
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] .home-view--idle .home-idle-welcome {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.4;
+  color: var(--ov-ui-heading);
+  text-shadow: none;
+}
+@media (forced-colors: active) {
+  :root[data-ov-theme-palette] .shell-root[data-open-vinyl].shell-root--home-idle input.shell-search:focus-visible { outline-color: Highlight; }
+}
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv) .station-dock-zone .station-dock-expanded {
+  background: var(--ov-glass-plate);
+  border-color: var(--ov-ui-rail);
+  box-shadow: var(--ov-glass-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-ov-theme-palette] .station-dock-expanded-nav {
+  scrollbar-color: var(--ov-ui-rail) transparent;
+}
+:root[data-ov-theme-palette] .station-dock-expanded-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+:root[data-ov-theme-palette] .station-dock-expanded-nav::-webkit-scrollbar-thumb {
+  background: var(--ov-ui-rail);
+}
+:root[data-ov-theme-palette] .station-dock-expanded-nav::-webkit-scrollbar-thumb:hover {
+  background: var(--ov-ui-focus);
+}
+@media (forced-colors: active) {
+  :root[data-ov-theme-palette] .locker-header-search:focus-within {
+    outline-color: Highlight;
+  }
+  :root[data-ov-theme-palette] .station-dock-expanded-nav {
+    scrollbar-color: auto;
+  }
+}
+
+/* Active Open Vinyl search uses the selected application face, not a legacy mono font. */
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(input.shell-search,input.podcasts-discover-search-input,input.podcasts-library-search-input,input.audiobooks-library-search-input) {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1rem;
+  letter-spacing: normal;
+}
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(input.shell-search,input.podcasts-discover-search-input,input.podcasts-library-search-input,input.audiobooks-library-search-input)::placeholder {
+  color: var(--ov-ui-secondary) !important;
+  opacity: 1 !important;
 }

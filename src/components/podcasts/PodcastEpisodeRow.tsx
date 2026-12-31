@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useId, useState } from 'react';
 import {
   Check,
   HardDriveDownload,
@@ -25,6 +25,7 @@ import {
   isEnvelopeStreamCached,
   removeEnvelopeFromStreamCache,
   subscribeStreamCache,
+  warmStreamCacheIndex,
 } from '../../streamCache';
 import { proxiedArtworkUrl } from '../../displaySanitize';
 import { formatTime } from '../../stations/theme';
@@ -74,6 +75,8 @@ function PodcastEpisodeRow({
     active ??
     (activeEnvelopeId != null && envelope.envelopeId === activeEnvelopeId);
   const [downloading, setDownloading] = useState(false);
+  const downloadBusy = useRef(false);
+  const metadataId = useId();
   const [cached, setCached] = useState(() => isEnvelopeStreamCached(envelope));
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
   const [showNotesOpen, setShowNotesOpen] = useState(false);
@@ -83,12 +86,20 @@ function PodcastEpisodeRow({
 
   const menuKey = `podcast-ep:${episode.id}`;
 
-  useEffect(() => subscribeStreamCache(() => setCached(isEnvelopeStreamCached(envelope))), [envelope]);
+  useEffect(() => {
+    setCached(isEnvelopeStreamCached(envelope));
+    return subscribeStreamCache(() => setCached(isEnvelopeStreamCached(envelope)));
+  }, [envelope]);
   useEffect(() => subscribePodcasts(() => setPlaybackTick((n) => n + 1)), []);
 
   useEffect(() => {
     if (isActive) setTapPending(false);
-  }, [isActive]);
+    // Playback admission is owned by the shared engine. If no active envelope
+    // arrives, relinquish the optimistic spinner instead of showing it forever.
+    if (!tapPending || isActive) return;
+    const timer = window.setTimeout(() => setTapPending(false), 12000);
+    return () => window.clearTimeout(timer);
+  }, [isActive, tapPending]);
 
   const played = isEpisodePlayed(episode.id);
   void playbackTick;
@@ -98,38 +109,42 @@ function PodcastEpisodeRow({
   const showActive = isActive || tapPending;
 
   const handlePlay = useCallback(() => {
-    setTapPending(true);
+    setTapPending(!isActive);
     tapHaptic();
-    onPrimePlay?.(envelope);
-    onPlay(envelope);
-  }, [envelope, onPlay, onPrimePlay]);
+    try {
+      onPrimePlay?.(envelope);
+      onPlay(envelope);
+    } catch (e) {
+      setTapPending(false);
+      onError?.(e instanceof Error ? e.message : 'Could not play episode');
+    }
+  }, [envelope, onPlay, onPrimePlay, onError, isActive]);
 
-  const handleDownload = useCallback(async () => {
+  const handleOfflineIntent = useCallback(async (save: boolean) => {
+    if (downloadBusy.current) return;
+    downloadBusy.current = true;
     setDownloading(true);
     onError?.('');
     try {
-      await cacheEnvelopeForOffline(envelope);
-      setCached(true);
-      onOfflineChange?.();
+      if (save) await cacheEnvelopeForOffline(envelope);
+      else await removeEnvelopeFromStreamCache(envelope);
+      // Manual save can resolve early for an already-existing DB row while the
+      // index is cold; read the index after warming only if it disagrees.
+      if (isEnvelopeStreamCached(envelope) !== save) await warmStreamCacheIndex();
+      const verified = isEnvelopeStreamCached(envelope);
+      setCached(verified);
+      if (verified !== save) throw new Error(save ? 'Offline save could not be verified' : 'Offline removal could not be verified');
     } catch (e) {
-      onError?.(e instanceof Error ? e.message : 'Save offline failed');
+      setCached(isEnvelopeStreamCached(envelope));
+      onError?.(e instanceof Error ? e.message : save ? 'Save offline failed' : 'Remove offline save failed');
     } finally {
+      downloadBusy.current = false;
       setDownloading(false);
+      onOfflineChange?.();
     }
   }, [envelope, onError, onOfflineChange]);
-
-  const handleRemoveDownload = useCallback(async () => {
-    setDownloading(true);
-    try {
-      await removeEnvelopeFromStreamCache(envelope);
-      setCached(false);
-      onOfflineChange?.();
-    } catch (e) {
-      onError?.(e instanceof Error ? e.message : 'Remove offline save failed');
-    } finally {
-      setDownloading(false);
-    }
-  }, [envelope, onError, onOfflineChange]);
+  const handleDownload = useCallback(() => handleOfflineIntent(true), [handleOfflineIntent]);
+  const handleRemoveDownload = useCallback(() => handleOfflineIntent(false), [handleOfflineIntent]);
 
   const handleShare = useCallback(async () => {
     const text = `${episode.title} — ${feedTitle}`;
@@ -251,6 +266,9 @@ function PodcastEpisodeRow({
         <button
           type="button"
           onClick={handlePlay}
+          aria-label={`Play episode: ${episode.title}`}
+          aria-describedby={metadataId}
+          aria-current={isActive ? 'true' : undefined}
           className={
             useCardLayout
               ? 'podcasts-library-episode-main min-w-0 text-left touch-manipulation'
@@ -258,7 +276,7 @@ function PodcastEpisodeRow({
           }
         >
           <span className="podcasts-show-episode-title">{episode.title}</span>
-          <span className="podcasts-show-episode-meta">{metaParts.join(' · ')}</span>
+          <span id={metadataId} className="podcasts-show-episode-meta">{metaParts.join(' · ')}</span>
           {/* Shown in the library card too. Hiding it there left the row with a title and a
               play button and no way to tell what the episode is about without opening the ⋮. */}
           {descriptionPreview ? (
@@ -280,7 +298,7 @@ function PodcastEpisodeRow({
               handlePlay();
             }}
             className={`search-results-action search-results-action--play touch-manipulation podcasts-episode-play-btn${tapPending ? ' is-tap-pending' : ''}`}
-            aria-label={tapPending ? 'Connecting episode' : 'Play episode'}
+            aria-label={tapPending ? `Connecting episode: ${episode.title}` : `Play episode: ${episode.title}`}
             aria-busy={tapPending}
           >
             {tapPending ? (
@@ -293,6 +311,8 @@ function PodcastEpisodeRow({
             type="button"
             onClick={() => void (cached ? handleRemoveDownload() : handleDownload())}
             disabled={downloading}
+            aria-busy={downloading}
+            aria-describedby={metadataId}
             className="search-results-action touch-manipulation disabled:opacity-40"
             aria-label={cached ? 'Remove offline save' : 'Save offline'}
           >
@@ -322,6 +342,7 @@ function PodcastEpisodeRow({
             type="button"
             onClick={handlePlay}
             className="podcasts-library-episode-desc-btn touch-manipulation"
+            aria-label={`Play episode: ${episode.title}`}
           >
             <span className="podcasts-show-episode-desc podcasts-library-episode-desc">
               {descriptionPreview}

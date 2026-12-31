@@ -163,10 +163,15 @@ export function useOfflineStatus(pollMs = OFFLINE_STATUS_POLL_MS): OfflineStatus
 
   useEffect(() => {
     let cancelled = false;
+    let latestRequest = 0;
 
     const refresh = () => {
+      if (cancelled) return;
+      // Air-gap, network events and periodic polls all share one observation
+      // order. A response may only update the view for the newest refresh.
+      const request = ++latestRequest;
       void pollOfflineStatus().then((next) => {
-        if (!cancelled) setStatus(next);
+        if (!cancelled && request === latestRequest) setStatus(next);
       });
     };
 

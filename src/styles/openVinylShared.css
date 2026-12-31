@@ -1,0 +1,411 @@
+/* Open Vinyl shared shell (R9 integration candidate).
+   Deliberately limited to existing shared chrome. Pillar-specific surfaces and R8 hero remain independent. */
+.shell-root[data-open-vinyl] {
+  --ov-room-solid: #f3f1ec;
+  --ov-room-glass: linear-gradient(135deg, rgb(248 246 241 / .96), rgb(233 231 226 / .96));
+  --ov-heading: #293238;
+  --ov-secondary: #49565c;
+  --ov-control: #344e54;
+  --ov-action: #386166;
+  --ov-focus: #315d66;
+  --ov-rail: #657378;
+  --ov-rail-fill: #c7cecc;
+  --ov-thumb: #386166;
+  --ov-hairline: rgb(101 115 120 / .40);
+  --ov-shadow: rgb(18 35 36 / .22);
+  --ov-hover: rgb(49 93 102 / .07);
+  color: var(--ov-heading);
+  background-color: var(--ov-room-solid);
+  background-image: var(--ov-room-glass);
+}
+@media (prefers-color-scheme: dark) {
+  .shell-root[data-open-vinyl="auto"] {
+    --ov-room-solid: #252b30;
+    --ov-room-glass: linear-gradient(135deg, rgb(43 49 54 / .96), rgb(33 39 44 / .96));
+    --ov-heading: #f1f0eb;
+    --ov-secondary: #c6cdd0;
+    --ov-control: #e0e5e4;
+    --ov-action: #b2d1d1;
+    --ov-focus: #b2d1d1;
+    --ov-rail: #a9b9bc;
+    --ov-rail-fill: #536168;
+    --ov-thumb: #b2d1d1;
+    --ov-hairline: rgb(169 185 188 / .40);
+    --ov-shadow: rgb(9 20 21 / .34);
+    --ov-hover: rgb(178 209 209 / .10);
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .shell-root[data-open-vinyl="dark"] {
+    --ov-room-solid: #252b30;
+    --ov-room-glass: linear-gradient(135deg, rgb(43 49 54 / .96), rgb(33 39 44 / .96));
+    --ov-heading: #f1f0eb;
+    --ov-secondary: #c6cdd0;
+    --ov-control: #e0e5e4;
+    --ov-action: #b2d1d1;
+    --ov-focus: #b2d1d1;
+    --ov-rail: #a9b9bc;
+    --ov-rail-fill: #536168;
+    --ov-thumb: #b2d1d1;
+    --ov-hairline: rgb(169 185 188 / .40);
+    --ov-shadow: rgb(9 20 21 / .34);
+    --ov-hover: rgb(178 209 209 / .10);
+  }
+
+/* One reading plate per shared overlay, not one blur per row. Keep safe-area, positions, transitions and gestures in existing CSS. */
+.shell-root[data-open-vinyl] :is(.shell-header, .station-dock-zone, .music-segment-bar, .player-bar, .mobile-combined-dock-pill, .queue-drawer-panel, .mobile-browse-sheet-panel, .mobile-now-playing--unified) {
+  --text: var(--ov-heading);
+  --text-primary: var(--ov-heading);
+  --text-heading: var(--ov-heading);
+  --text-mid: var(--ov-secondary);
+  --text-label: var(--ov-secondary);
+  --text-dim: var(--ov-secondary);
+  --control-ink: var(--ov-control);
+  --control-ink-strong: var(--ov-heading);
+  --border: var(--ov-hairline);
+  --border-hi: var(--ov-rail);
+  --accent-focus: var(--ov-focus);
+  --accent-stroke: var(--ov-focus);
+  --input-focus: var(--ov-focus);
+  --rail-outline: var(--ov-rail);
+  --rail-bg: var(--ov-rail-fill);
+  color: var(--ov-heading);
+}
+.shell-root[data-open-vinyl] :is(.shell-header, .shell-search-form) {
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] .shell-header:not(.shell-header--mobile-search) {
+  background: transparent;
+  border-bottom: 1px solid var(--ov-hairline);
+  backdrop-filter: none;
+}
+.shell-root[data-open-vinyl] .shell-header--mobile-search {
+  background: var(--ov-room-solid);
+}
+.shell-root[data-open-vinyl] :is(.shell-search-form, .shell-header) input.shell-search {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ov-rail);
+  border-radius: 0;
+  color: var(--ov-heading);
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] input.shell-search::placeholder { color: var(--ov-secondary); opacity: 1; }
+.shell-root[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv) .station-dock-zone .station-dock {
+  border: 0;
+  border-inline-end: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  background: var(--ov-room-solid);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.shell-root[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv) .station-dock-zone .station-dock-expanded {
+  background: var(--ov-room-solid);
+  border-radius: 0;
+  border-color: var(--ov-hairline);
+}
+.shell-root[data-open-vinyl] .station-dock-zone :is(.station-dock-btn,.station-dock-expanded-item,.station-dock-expanded-icon-wrap) {
+  color: var(--ov-control);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] .station-dock-zone :is(.station-dock-btn--active,.station-dock-expanded-item--active) {
+  color: var(--ov-action);
+  box-shadow: inset 3px 0 0 var(--ov-action);
+}
+.shell-root[data-open-vinyl] .station-dock-active-dot { background: var(--ov-action); }
+.shell-root[data-open-vinyl] :is(.music-segment-bar,.queue-drawer-tabs) {
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] :is(.music-segment-tab,.queue-drawer-tab) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--ov-secondary);
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] :is(.music-segment-tab--active,.queue-drawer-tab--active) {
+  color: var(--ov-action);
+  box-shadow: inset 0 -3px var(--ov-action);
+}
+.shell-root[data-open-vinyl] .player-bar.player-bar--glass {
+  background: var(--ov-room-solid) !important;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 0;
+}
+.shell-root[data-open-vinyl] .player-bar.player-bar--glass::before {
+  background: var(--ov-hairline);
+  inset-inline: 0;
+}
+.shell-root[data-open-vinyl] .player-bar :is(.player-bar-btn,.player-bar-mini-btn,.player-bar-mini-play,.player-bar-volume-btn,.player-bar-more-btn,.sandbox-menu-trigger) {
+  border-radius: .25rem;
+  background: transparent;
+  border: 0;
+  color: var(--ov-control);
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] .player-bar :is(.player-bar-btn--play,.player-bar-mini-play) { color: var(--ov-action); }
+.shell-root[data-open-vinyl] .player-bar :is(.text-accent,[aria-pressed="true"]) {
+  color: var(--ov-action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shell-root[data-open-vinyl] .player-bar :is(.player-bar-title,.player-bar-track-title) { color: var(--ov-heading); }
+.shell-root[data-open-vinyl] .player-bar :is(.player-bar-meta,.player-bar-time,.player-bar-track-status,.player-bar-mini-connecting) { color: var(--ov-secondary); }
+.shell-root[data-open-vinyl] .player-bar :is(.player-scrub,.player-bar-volume-slider) { accent-color: var(--ov-thumb); }
+/* Combined mobile dock remains a functional unit, visually unframed. */
+.shell-root[data-open-vinyl] .mobile-combined-dock .mobile-combined-dock-pill {
+  border: 0;
+  border-top: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  background: var(--ov-room-solid);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.shell-root[data-open-vinyl] .mobile-combined-dock-divider { background: var(--ov-hairline); }
+.shell-root[data-open-vinyl] .mobile-combined-dock .mobile-bottom-nav-item { color: var(--ov-secondary); }
+.shell-root[data-open-vinyl] .mobile-combined-dock .mobile-bottom-nav-item--active { color: var(--ov-action); }
+.shell-root[data-open-vinyl] .mobile-combined-dock .mobile-bottom-nav-item--active .mobile-bottom-nav-pill {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -3px var(--ov-action);
+}
+.shell-root[data-open-vinyl] .mobile-browse-sheet-panel {
+  background: var(--ov-room-solid);
+  border-color: var(--ov-hairline);
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] .mobile-browse-sheet-panel :is(.mobile-browse-card,.mobile-browse-card-icon-wrap) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  color: var(--ov-control);
+}
+.shell-root[data-open-vinyl] .mobile-browse-sheet-panel .mobile-browse-card {
+  border-bottom: 1px solid var(--ov-hairline);
+}
+.shell-root[data-open-vinyl] .mobile-browse-sheet-panel .mobile-browse-card-glow { display: none; }
+.shell-root[data-open-vinyl] .queue-drawer-panel {
+  background: var(--ov-room-solid);
+  border-inline-start: 1px solid var(--ov-hairline);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.shell-root[data-open-vinyl] .queue-drawer-panel :is(.queue-drawer-header,.queue-drawer-section--now,.queue-drawer-row,.queue-drawer-resume) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.shell-root[data-open-vinyl] .queue-drawer-panel :is(.queue-drawer-row--active,.queue-drawer-section--now) {
+  box-shadow: inset 3px 0 var(--ov-action);
+}
+.shell-root[data-open-vinyl] .queue-drawer-panel :is(.queue-drawer-heading,.queue-drawer-row-title) { color: var(--ov-heading); }
+.shell-root[data-open-vinyl] .queue-drawer-panel :is(.queue-drawer-row-artist,.queue-drawer-row-label,.queue-drawer-section-title,.queue-drawer-empty) { color: var(--ov-secondary); }
+.shell-root[data-open-vinyl] .queue-drawer-panel :is(.queue-drawer-suggested-btn,.queue-drawer-close,.queue-drawer-clear,.queue-drawer-remove,.queue-drawer-save-btn) {
+  color: var(--ov-control);
+  background: transparent;
+  box-shadow: none;
+}
+/* Now-playing header/footer only: R8 owns the hero itself, preserve podcast and book-specific controls. */
+.shell-root[data-open-vinyl] .mobile-now-playing--unified :is(.mobile-np-header--unified,.mobile-np-footer--unified) {
+  background: transparent;
+  box-shadow: none;
+  border-color: var(--ov-hairline);
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified :is(.mobile-np-header--unified,.mobile-np-footer--unified) :is(.mobile-np-icon-btn,.mobile-np-profile,.mobile-np-lyrics-pill) {
+  color: var(--ov-control);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: .25rem;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified .mobile-np-icon-btn--active { color: var(--ov-action); }
+.shell-root[data-open-vinyl] .mobile-now-playing--unified .mobile-np-footer--unified { border-top: 1px solid var(--ov-hairline); }
+.shell-root[data-open-vinyl] :is(.station-dock-zone,.player-bar,.mobile-combined-dock-pill,.music-segment-bar,.queue-drawer-panel,.mobile-browse-sheet-panel,.shell-header,.mobile-np-header--unified,.mobile-np-footer--unified) :is(button,input,[role="button"]):focus-visible {
+  outline: 3px solid var(--ov-focus);
+  outline-offset: 2px;
+}
+.shell-root[data-open-vinyl] :is(.station-dock-zone,.player-bar,.mobile-combined-dock-pill,.music-segment-bar,.queue-drawer-panel,.mobile-browse-sheet-panel) :is(button,[role="button"]):hover:not(:disabled) {
+  background-color: var(--ov-hover);
+}
+.shell-root[data-open-vinyl].shell-root--battery-saver { background-image: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .shell-root[data-open-vinyl] { background-image: none; }
+}
+@media (forced-colors: active) {
+  .shell-root[data-open-vinyl] {
+    --ov-room-solid: Canvas;
+    --ov-room-glass: none;
+    --ov-heading: CanvasText;
+    --ov-secondary: CanvasText;
+    --ov-control: ButtonText;
+    --ov-action: Highlight;
+    --ov-focus: Highlight;
+    --ov-rail: ButtonText;
+    --ov-rail-fill: Canvas;
+    --ov-thumb: Highlight;
+    --ov-hairline: CanvasText;
+    --ov-hover: Canvas;
+  }
+}
+
+
+/* Car is a distinct solid, low-distraction plate. Only admitted day/auto
+   choices use these colours; no standard shell chrome/layout is enabled. */
+.shell-root--car:is([data-ov-car-tone="day"],[data-ov-car-tone="auto"],[data-ov-car-tone="dark"]) {
+  --car-bg: #f3f1ec;
+  --car-surface: #f8f6f1;
+  --car-text: #293238;
+  --car-text-mid: #49565c;
+  --car-accent: #386166;
+  --car-accent-hover: #315d66;
+  --car-border: #657378;
+  --car-btn-secondary: #f8f6f1;
+  --text-on-accent: #ffffff;
+  --ov-car-focus: #315d66;
+}
+@media (prefers-color-scheme: dark) {
+  .shell-root--car[data-ov-car-tone="auto"] {
+    --car-bg: #31383e;
+    --car-surface: #252b30;
+    --car-text: #f1f0eb;
+    --car-text-mid: #c6cdd0;
+    --car-accent: #b2d1d1;
+    --car-accent-hover: #e0e5e4;
+    --car-border: #a9b9bc;
+    --car-btn-secondary: #252b30;
+    --text-on-accent: #293238;
+    --ov-car-focus: #b2d1d1;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .shell-root--car[data-ov-car-tone="dark"] {
+    --car-bg: #31383e;
+    --car-surface: #252b30;
+    --car-text: #f1f0eb;
+    --car-text-mid: #c6cdd0;
+    --car-accent: #b2d1d1;
+    --car-accent-hover: #e0e5e4;
+    --car-border: #a9b9bc;
+    --car-btn-secondary: #252b30;
+    --text-on-accent: #293238;
+    --ov-car-focus: #b2d1d1;
+  }
+
+.shell-root--car:is([data-ov-car-tone="day"],[data-ov-car-tone="auto"],[data-ov-car-tone="dark"]) :is(button,input):focus-visible {
+  outline: 3px solid var(--ov-car-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .shell-root--car:is([data-ov-car-tone="day"],[data-ov-car-tone="auto"],[data-ov-car-tone="dark"]) {
+    --car-bg: Canvas;
+    --car-surface: Canvas;
+    --car-text: CanvasText;
+    --car-text-mid: CanvasText;
+    --car-accent: Highlight;
+    --car-accent-hover: Highlight;
+    --car-border: ButtonText;
+    --car-btn-secondary: ButtonFace;
+    --text-on-accent: HighlightText;
+    --ov-car-focus: Highlight;
+  }
+}
+
+/* Actual 1509 first-render repair: override only the legacy idle-search paint and
+ * the spoken-word search fields whose generic input selector has greater specificity. */
+.shell-root[data-open-vinyl]:not(.shell-root--mobile-nav) input.shell-search.shell-search--home-idle,
+.shell-root[data-open-vinyl] .shell-home-idle-search input.shell-search.shell-search--home-idle {
+  background: transparent !important;
+  color: var(--ov-heading) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ov-rail) !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+.shell-root[data-open-vinyl]:not(.shell-root--mobile-nav) input.shell-search.shell-search--home-idle::placeholder,
+.shell-root[data-open-vinyl] .shell-home-idle-search input.shell-search.shell-search--home-idle::placeholder {
+  color: var(--ov-secondary) !important;
+  opacity: 1 !important;
+}
+.shell-root[data-open-vinyl]:not(.shell-root--mobile-nav) input.shell-search.shell-search--home-idle:focus,
+.shell-root[data-open-vinyl] .shell-home-idle-search input.shell-search.shell-search--home-idle:focus {
+  border-bottom-color: var(--ov-focus) !important;
+  outline: 2px solid var(--ov-focus) !important;
+  outline-offset: 2px;
+}
+.shell-root[data-open-vinyl] .shell-home-idle-search .shell-search-submit:not(:disabled) {
+  color: var(--ov-control);
+}
+.shell-root[data-open-vinyl] .station-dock-zone .station-dock .station-dock-active-dot {
+  background: var(--ov-action);
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] .podcasts-view .sandbox-menu-trigger {
+  color: var(--ov-control);
+}
+.shell-root[data-open-vinyl] .podcasts-view .sandbox-menu-trigger:is(:hover,:focus-visible,.sandbox-menu-trigger-open) {
+  color: var(--ov-control);
+  background: var(--ov-hover);
+  border-color: var(--ov-rail);
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] .podcasts-view .sandbox-menu-trigger:focus-visible {
+  outline: 2px solid var(--ov-focus);
+  outline-offset: 2px;
+}
+.shell-root[data-open-vinyl] .podcasts-view .podcasts-discover-search {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ov-rail) !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+.shell-root[data-open-vinyl] .podcasts-view :is(input.podcasts-discover-search-input,input.podcasts-library-search-input,input.audiobooks-library-search-input) {
+  background: transparent !important;
+  color: var(--ov-heading) !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+.shell-root[data-open-vinyl] .podcasts-view :is(input.podcasts-library-search-input,input.audiobooks-library-search-input) {
+  border-bottom: 1px solid var(--ov-rail) !important;
+}
+.shell-root[data-open-vinyl] .podcasts-view :is(input.podcasts-discover-search-input,input.podcasts-library-search-input,input.audiobooks-library-search-input)::placeholder {
+  color: var(--ov-secondary) !important;
+  opacity: 1 !important;
+}
+.shell-root[data-open-vinyl] .podcasts-view .podcasts-discover-search:focus-within,
+.shell-root[data-open-vinyl] .podcasts-view :is(input.podcasts-library-search-input,input.audiobooks-library-search-input):focus {
+  outline: 2px solid var(--ov-focus) !important;
+  outline-offset: 2px;
+  border-bottom-color: var(--ov-focus) !important;
+}
+
+/* Neutral station rhythm: existing tabs, one boundary, no nested fills or state changes. */
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-page,.podcasts-view,.reading-room) { font-family: var(--font-ui, system-ui, sans-serif); font-size: 1.0625rem; line-height: 1.5; }
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-station-tabs,.locker-tabs,.music-segment-bar,.podcasts-tabs) { gap: clamp(.45rem, 1.3vw, 1.1rem); padding-block: .25rem; background: transparent; box-shadow: none; border-radius: 0; }
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-station-tab,.locker-tab,.music-segment-tab,.podcasts-tab,.podcasts-library-subtab,.audiobooks-segment-acquire) { min-height: max(44px, 2.75rem); min-width: 44px; padding-block: .55rem; padding-inline: .45rem; font-family: var(--font-ui, system-ui, sans-serif); font-size: 1rem; line-height: 1.35; font-weight: 550; text-transform: none; letter-spacing: normal; color: var(--ov-secondary); background: transparent; box-shadow: none; border-radius: 0; border: 0; border-bottom: 2px solid transparent; }
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-station-tab-active,.locker-tab-active,.music-segment-tab--active,.podcasts-tab--active,.podcasts-library-subtab--active,.audiobooks-segment-acquire) { color: var(--ov-action); border-bottom-color: var(--ov-action); font-weight: 650; }
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-station-tab,.locker-tab,.music-segment-tab,.podcasts-tab,.podcasts-library-subtab,.audiobooks-segment-acquire):focus-visible { outline: 2px solid var(--ov-focus); outline-offset: -2px; }
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.station-dock-expanded-item,.station-dock-btn) { min-height: 44px; }
+:root[data-ov-theme-palette] .shell-root[data-open-vinyl] .station-dock-expanded-item-text { font-family: var(--font-ui, system-ui, sans-serif); font-size: 1rem; line-height: 1.4; text-transform: none; letter-spacing: normal; }
+@media (max-width: 640px) {
+ :root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-station-tabs,.locker-tabs,.music-segment-bar,.podcasts-tabs) { gap: .42rem; }
+ :root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.music-segment-tab,.podcasts-tab) { padding-inline: .25rem; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; font-size: .9375rem; }
+ :root[data-ov-theme-palette] .shell-root[data-open-vinyl] .music-segment-tab { flex: 1 1 0; min-width: 0; }
+ :root[data-ov-theme-palette] .shell-root[data-open-vinyl] .podcasts-tabs { overflow-x: auto; }
+}
+:root[data-ov-theme-palette] .shell-root--tv[data-open-vinyl] :is(.locker-station-tab,.locker-tab,.music-segment-tab,.podcasts-tab) { min-height: 52px; }
+@media (forced-colors: active) {
+ :root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-station-tab,.locker-tab,.music-segment-tab,.podcasts-tab,.podcasts-library-subtab,.audiobooks-segment-acquire):focus-visible { outline-color: Highlight; }
+ :root[data-ov-theme-palette] .shell-root[data-open-vinyl] :is(.locker-station-tab-active,.locker-tab-active,.music-segment-tab--active,.podcasts-tab--active,.podcasts-library-subtab--active,.audiobooks-segment-acquire) { border-bottom-color: Highlight; }
+}

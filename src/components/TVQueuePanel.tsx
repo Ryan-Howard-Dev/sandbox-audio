@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import '../styles/TVOpenVinyl.css';
 import { Trash2, X } from 'lucide-react';
 import type { MediaEnvelope } from '../sandboxLayer1';
 import { proxiedArtworkUrl } from '../displaySanitize';
@@ -32,10 +33,34 @@ export default function TVQueuePanel({
   onGoToAlbum,
 }: TVQueuePanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (open) closeRef.current?.focus();
+    if (open) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+      closeRef.current?.focus();
+    } else {
+      const previous = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (previous?.isConnected && document.activeElement === document.body) previous.focus();
+    }
   }, [open]);
+  const handleQueueKeys = (e: React.KeyboardEvent<HTMLElement>) => {
+    const targets = Array.from<HTMLElement>(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]') ?? []);
+    if (!targets.length) return;
+    const index = targets.indexOf(document.activeElement as HTMLElement);
+    const offset = e.key === 'ArrowUp' || e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey) ? -1
+      : e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'Tab' ? 1 : 0;
+    if (!offset) return;
+    e.preventDefault();
+    e.stopPropagation();
+    targets[(Math.max(0, index) + offset + targets.length) % targets.length]?.focus();
+  };
+  // Removing a focused item or clearing the list cannot strand the remote on the body.
+  useEffect(() => {
+    if (open && !panelRef.current?.contains(document.activeElement)) closeRef.current?.focus();
+  }, [open, playQueue.length]);
 
   const nowPlaying = useMemo(
     () =>
@@ -57,11 +82,13 @@ export default function TVQueuePanel({
   return (
     <>
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[55]"
+        className="tv-queue-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm z-[55]"
         onClick={onClose}
         aria-hidden
       />
       <aside
+        ref={panelRef}
+        onKeyDown={handleQueueKeys}
         className="tv-queue-panel fixed top-0 right-0 bottom-0 w-[28rem] max-w-[90vw] z-[60] flex flex-col"
         role="dialog"
         aria-modal="true"
@@ -159,11 +186,12 @@ function QueueRow({
   const art = proxiedArtworkUrl(env.artworkUrl) ?? env.artworkUrl ?? '';
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-3 rounded-xl border-2 ${
+      className={`tv-queue-row flex items-center gap-3 px-3 py-3 rounded-xl border-2 ${
         active
           ? 'border-[#C2410C] bg-orange-950/20'
           : 'border-transparent bg-[#111420]'
       }`}
+      data-current={active ? "true" : undefined}
     >
       <div
         className="w-12 h-12 rounded-lg shrink-0"

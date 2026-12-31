@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import './MusicOpenVinyl.css';
 import type { MediaEnvelope } from '../sandboxLayer1';
 import type { LockerVm } from './LocalView';
 import LocalView from './LocalView';

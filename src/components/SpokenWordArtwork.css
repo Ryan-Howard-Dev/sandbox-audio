@@ -1,0 +1,93 @@
+/* Spoken word never uses a disc, spinning art, grooves, tonearm or music themes. */
+.spoken-word-hero-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 0;
+  width: 100%;
+}
+.spoken-art {
+  width: min(26rem, 66vw, 42vh);
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .6rem;
+  color: var(--text-heading, #e9e9e9);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.spoken-art-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: .45rem;
+  background: #233f44;
+  color: #e4eee9;
+  box-shadow: 0 8px 22px #0003;
+}
+.spoken-art-cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.spoken-art-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; width: 100%; height: 100%; padding: 1rem; min-width:0; text-align:center; }
+.spoken-art-icon { width: min(36%,7rem); height: auto; flex-shrink:0; }
+.spoken-art-caption { display: flex; justify-content: center; align-items: center; gap: .5rem; font: 650 clamp(.8rem,1.4vw,1rem)/1.3 var(--font-sans,system-ui); color: var(--hero-secondary,var(--ov-secondary,var(--text-mid,#b4c8c2))); }
+.spoken-art-caption svg { width: 1.2rem; height:1.2rem; }
+.spoken-art--podcast .spoken-art-cover { background: linear-gradient(145deg,#243d42,#44635f); color:#eff3e8; }
+.spoken-art--audiobook { width:min(20rem,52vw,34vh); }
+.spoken-art--audiobook .spoken-art-cover {
+  aspect-ratio: 2 / 3;
+  position: relative;
+  border-inline-start: .6rem solid #7a5a42;
+  background: #dbc8ad;
+  color:#392c23;
+  border-radius:.2rem .45rem .45rem .2rem;
+  box-shadow: 4px 6px 0 #a68d70,8px 11px 0 #806b59,0 10px 28px #0003;
+}
+.spoken-art--audiobook .spoken-art-cover > img {
+  object-fit: contain;
+  background: #e5d9c7;
+}
+.spoken-art--audiobook .spoken-art-icon { width: 30%; }
+.spoken-art-fallback-title { font: 650 clamp(.9rem,2vw,1.5rem)/1.25 Georgia,serif; overflow-wrap:anywhere; max-width:100%; }
+.spoken-art-fallback-subtitle { font: 500 clamp(.7rem,1.4vw,1rem)/1.3 var(--font-sans,system-ui); overflow-wrap:anywhere; max-width:100%; }
+.spoken-art--compact { width: min(5rem,20vw); gap:0; }
+.spoken-art--compact.spoken-art--audiobook { width:min(3.8rem,17vw); }
+.spoken-art--compact :is(.spoken-art-caption,.spoken-art-fallback-title,.spoken-art-fallback-subtitle) { display:none; }
+.spoken-art--compact .spoken-art-cover { box-shadow:none; }
+.spoken-art--compact.spoken-art--audiobook .spoken-art-cover { border-inline-start-width:.2rem; }
+.spoken-art--compact .spoken-art-placeholder { padding:.35rem; }
+.spoken-art--tv { width:min(33vw,44vh,28rem); }
+.spoken-art--tv.spoken-art--audiobook { width:min(24vw,33vh,20rem); }
+.spoken-art--tv .spoken-art-caption { font-size:clamp(1.1rem,1.7vw,1.5rem); }
+.tv-spoken-art.spoken-art { display:flex; aspect-ratio:auto; background:transparent; border:0; overflow:visible; box-shadow:none; }
+.tv-spoken-art.spoken-art .spoken-art-cover { width:100%; height:auto; }
+.spoken-art--widget { width:min(60vw,44vh,26rem); }
+.spoken-art--widget.spoken-art--audiobook { width:min(40vw,32vh,20rem); }
+.home-center-column[data-playback-kind="audiobook"] .home-hero-title { font-family:Georgia,var(--font-display,serif); }
+.home-center-column[data-playback-kind="audiobook"] .home-hero-book { font-weight:650; }
+.home-center-column:is([data-playback-kind="podcast"],[data-playback-kind="audiobook"],[data-playback-kind="unknown"]) .home-hero-stage { min-width:0; }
+.player-bar-badge:is([data-playback-kind="podcast"],[data-playback-kind="audiobook"],[data-playback-kind="unknown"]) { border-radius:.25rem; border:0; color:var(--ov-control,var(--text)); }
+.player-bar-badge[data-playback-kind="audiobook"] { border-inline-start:2px solid #a48b6a; }
+.player-bar-badge[data-playback-kind="podcast"] { background:#294a4e; color:#edf2ea; }
+.player-bar-badge[data-playback-kind="audiobook"] { background:#d9c5a8; color:#392c23; }
+.player-bar-badge.spoken-art-badge-no-art > svg { width:65%; height:65%; }
+.car-mode .car-mode-art:is([data-playback-kind="podcast"],[data-playback-kind="audiobook"]) { border-radius:.35rem; }
+@media (max-height:560px) {
+  .spoken-art--home { width:min(19rem,55vw,40vh); }
+  .spoken-art--home.spoken-art--audiobook { width:min(14rem,40vw,29vh); }
+}
+@media (forced-colors:active) {
+  .spoken-art-cover,.spoken-art--audiobook .spoken-art-cover { background:Canvas; color:CanvasText; border:1px solid CanvasText; box-shadow:none; }
+}
+
+.car-mode .car-mode-art:is([data-playback-kind="podcast"],[data-playback-kind="audiobook"],[data-playback-kind="unknown"]) {
+  display:grid; place-items:center; background:#294a4e; color:#edf2ea;
+}
+.car-mode .car-mode-art[data-playback-kind="audiobook"] { background:#d9c5a8; color:#392c23; border-inline-start:5px solid #8c745c; }
+.car-mode .car-mode-art > svg { width:45%; height:45%; }

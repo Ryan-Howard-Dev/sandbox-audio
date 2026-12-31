@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import ModalOverlay from '../stations/ModalOverlay';
 import { C } from '../stations/theme';
-import { prefsSetItem } from '../prefsStorage';
 import {
   getOrCreateConnectDeviceId,
   loadConnectDeviceName,
@@ -17,7 +16,7 @@ import {
   getTier34BaseUrl,
   peerSyncWsUrl,
   pollSelfHostStatus,
-  TIER34_BACKEND_KEY,
+  saveTier34BackendUrl,
   TIER34_DEFAULT_URL,
 } from '../tier34/client';
 import type { ConnectRolePref } from '../tier34/connectProtocol';
@@ -135,7 +134,11 @@ export default function ConnectSetupWizard({
     setUrlError('');
     setTesting(true);
     setTestResult(null);
-    prefsSetItem(TIER34_BACKEND_KEY, backendUrl.trim());
+    if (!saveTier34BackendUrl(backendUrl.trim())) {
+      setUrlError(translate('onboarding.finish.saveFailed', lang));
+      setTesting(false);
+      return;
+    }
     const result = await testTier34Connection(backendUrl, lang);
     setTestResult(result);
     setTesting(false);
@@ -148,7 +151,11 @@ export default function ConnectSetupWizard({
       setStep(0);
       return;
     }
-    prefsSetItem(TIER34_BACKEND_KEY, backendUrl.trim());
+    if (!saveTier34BackendUrl(backendUrl.trim())) {
+      setUrlError(translate('onboarding.finish.saveFailed', lang));
+      setStep(0);
+      return;
+    }
     saveConnectRolePref(role);
     saveConnectDeviceName(deviceName.trim() || loadConnectDeviceName());
     getOrCreateConnectDeviceId();
@@ -166,7 +173,10 @@ export default function ConnectSetupWizard({
         return;
       }
       setUrlError('');
-      prefsSetItem(TIER34_BACKEND_KEY, backendUrl.trim());
+      if (!saveTier34BackendUrl(backendUrl.trim())) {
+        setUrlError(translate('onboarding.finish.saveFailed', lang));
+        return;
+      }
     }
     setStep((s) => Math.min(s + 1, STEP_KEYS.length - 1));
   };
@@ -191,7 +201,7 @@ export default function ConnectSetupWizard({
               style={{
                 borderColor: i === step ? C.accent : C.border,
                 color: i === step ? C.accent : 'var(--text-mid)',
-                backgroundColor: i === step ? 'rgba(232,80,10,0.08)' : 'transparent',
+                backgroundColor: i === step ? 'rgb(var(--ov-ui-action-rgb, 232 80 10) / 0.08)' : 'transparent',
               }}
             >
               {i + 1}. {t(key)}
@@ -244,7 +254,7 @@ export default function ConnectSetupWizard({
                     className="w-full text-left p-3 rounded-lg border transition-colors touch-manipulation"
                     style={{
                       borderColor: selected ? C.accent : C.border,
-                      backgroundColor: selected ? 'rgba(232,80,10,0.08)' : C.card,
+                      backgroundColor: selected ? 'rgb(var(--ov-ui-action-rgb, 232 80 10) / 0.08)' : C.card,
                     }}
                   >
                     <p

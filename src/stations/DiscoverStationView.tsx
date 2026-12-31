@@ -5,6 +5,7 @@ import type { DiscoveryMix } from '../discoveryMixes';
 import { useMobileShell } from '../hooks/useMobileShell';
 import { isNativeCapacitorNonTv } from '../hooks/mobileShellLayout';
 import { useTranslation } from '../i18n';
+import './DiscoverLibraryOpenVinyl.css';
 import type { LockerSectionId } from './CollectionView';
 import {
   DiscoverTabSuspense,

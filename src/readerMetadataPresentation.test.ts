@@ -10,14 +10,15 @@ const mocks=vi.hoisted(()=>{
   const doc={id:'fixture-doc',name:'field-notes.txt',addedAt:1,chunkCount:2,estimatedSeconds:18,text:'Section one.\n\nSection two.'};
   return {doc, options:undefined as any, play:vi.fn(),pause:vi.fn(),stop:vi.fn(),resume:vi.fn()};
 });
-vi.mock('./documentLibrary',()=>({
+vi.mock('./documentLibrary',async (importOriginal)=>({
+  ...await importOriginal<typeof import('./documentLibrary')>(),
   listDocuments:async()=>[mocks.doc],getDocument:async()=>mocks.doc,deleteDocument:vi.fn(),saveDocument:vi.fn(),
   newDocumentId:()=>'',pastedDocumentName:()=>'',documentDisplayName:(name:string)=>name.replace(/\.txt$/,'')
 }));
 vi.mock('./documentExtract',()=>({SUPPORTED_DOCUMENT_ACCEPT:'.txt',supportedDocumentFormatLabels:()=>['TXT'],extractDocumentText:vi.fn()}));
 vi.mock('./nativeTextToSpeech',()=>({isNativeTextToSpeechAvailable:async()=>false,createNativeTextToSpeechPort:vi.fn()}));
 vi.mock('./narrationReader',()=>({
- createWebSpeechPort:()=>({}),isNarrationSpeechAvailable:()=>false,
+ createWebSpeechPort:()=>({}),isNarrationSpeechAvailable:()=>true,
  createNarrationReader:(_chunks:any, _port:any, opts:any)=>{
    mocks.options=opts;
    return {play:()=>{mocks.play();opts.onStateChange('speaking')},pause:()=>{mocks.pause();opts.onStateChange('paused')},stop:mocks.stop,resume:mocks.resume};

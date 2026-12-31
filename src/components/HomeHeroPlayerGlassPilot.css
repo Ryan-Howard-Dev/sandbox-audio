@@ -1,0 +1,773 @@
+/* Open Vinyl R4 — scoped listening-space surface, no card within a card.
+   Outside the two known host shapes, and on engines without :has(), keep the existing player. */
+.home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-glass-tonearm:not(.vinyl-record-tonearm) { display: none; }
+@supports selector(:has(*)) {
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) {
+  --hero-room-solid: #f3f1ec;
+  --hero-room-glass: linear-gradient(135deg, rgb(248 246 241 / .96), rgb(233 231 226 / .96));
+  --hero-heading: #293238;
+  --hero-secondary: #49565c;
+  --hero-control: #344e54;
+  --hero-action: #386166;
+  --hero-focus: #315d66;
+  --hero-rail: #657378;
+  --hero-rail-fill: #c7cecc;
+  --hero-thumb: #386166;
+  --hero-tonearm-metal: #4c6562;
+  --hero-hairline: rgb(101 115 120 / .48);
+  --hero-shadow: rgb(18 35 36 / .22);
+  background: var(--hero-room-glass);
+  max-width: none;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="auto"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="auto"])) {
+    --hero-room-solid: #252b30;
+    --hero-room-glass: linear-gradient(135deg, rgb(43 49 54 / .96), rgb(33 39 44 / .96));
+    --hero-heading: #f1f0eb;
+    --hero-secondary: #c6cdd0;
+    --hero-control: #e0e5e4;
+    --hero-action: #b2d1d1;
+    --hero-focus: #b2d1d1;
+    --hero-rail: #a9b9bc;
+    --hero-rail-fill: #536168;
+    --hero-thumb: #b2d1d1;
+    --hero-tonearm-metal: #b1c9be;
+    --hero-hairline: rgb(169 185 188 / .45);
+    --hero-shadow: rgb(9 20 21 / .34);
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="dark"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="dark"])) {
+    --hero-room-solid: #252b30;
+    --hero-room-glass: linear-gradient(135deg, rgb(43 49 54 / .96), rgb(33 39 44 / .96));
+    --hero-heading: #f1f0eb;
+    --hero-secondary: #c6cdd0;
+    --hero-control: #e0e5e4;
+    --hero-action: #b2d1d1;
+    --hero-focus: #b2d1d1;
+    --hero-rail: #a9b9bc;
+    --hero-rail-fill: #536168;
+    --hero-thumb: #b2d1d1;
+    --hero-tonearm-metal: #b1c9be;
+    --hero-hairline: rgb(169 185 188 / .45);
+    --hero-shadow: rgb(9 20 21 / .34);
+  }
+
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"],
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage,
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta,
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-idle-welcome,
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-controls-outer, .home-controls-group, .home-progress-block, .home-connecting-banner-slot, .resolving-playback-banner) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-sizing: border-box;
+}
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] { color: var(--hero-heading); }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta { color: var(--hero-heading); padding-block: .25rem; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-idle-welcome { color: var(--hero-secondary); text-shadow: none; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-title { color: var(--hero-heading); font-family: var(--font-ui, system-ui, sans-serif); text-transform: none; letter-spacing: -.01em; text-shadow: none; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-hero-artist, .home-hero-book, .home-featured-meta .player-artist-link) {
+  color: var(--hero-secondary); font-family: var(--font-ui, system-ui, sans-serif); text-transform: none; font-size: max(.85rem, 12px); letter-spacing: .025em;
+}
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-progress-times, .home-progress-fidelity) { color: var(--hero-secondary); font-size: max(.75rem, 11px); opacity: 1; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-hero-display-toggle, .home-vinyl-collapse, .home-console-restart, .home-hero-more-wrap .sandbox-menu-trigger, .home-hero-transport-btn, .home-console-play, .resolving-playback-banner__cancel) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--hero-control);
+  min-width: 44px;
+  min-height: 44px;
+}
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-console-play { color: var(--hero-action); }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-console-play svg { width: 1.65rem; height: 1.65rem; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-transport-btn--active, :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-repeat-one {
+  color: var(--hero-action);
+}
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-transport-btn--active { position: relative; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-transport-btn--active::after { content: ""; position: absolute; width: .4rem; height: .15rem; inset-inline-start: calc(50% - .2rem); inset-block-end: .15rem; border-radius: .1rem; background: currentColor; pointer-events: none; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-controls-group--transport { gap: clamp(.15rem, .9vw, .5rem); padding-inline: .25rem; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-hero-transport-btn, .home-console-restart, .home-hero-display-toggle, .home-hero-more-wrap .sandbox-menu-trigger, .home-console-play, .player-artist-link, .home-vinyl-collapse):hover {
+  background: transparent; color: var(--hero-action); filter: none; text-decoration: underline; text-underline-offset: 4px;
+}
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-progress-slider { accent-color: var(--hero-thumb); min-height: 32px; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-progress-slider::-webkit-slider-runnable-track { background: var(--hero-rail-fill); border: 1px solid var(--hero-rail); }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-progress-slider::-moz-range-track { background: var(--hero-rail-fill); border: 1px solid var(--hero-rail); }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-progress-slider::-webkit-slider-thumb { background: var(--hero-thumb); border: 2px solid var(--hero-room-solid); width: 14px; height: 14px; margin-top: -5px; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-progress-slider::-moz-range-thumb { background: var(--hero-thumb); border: 2px solid var(--hero-room-solid); width: 14px; height: 14px; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(button, input[type="range"], [role="button"]):focus-visible { outline: 3px solid var(--hero-focus); outline-offset: 2px; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-stage:focus-visible { outline-offset: -3px; }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .resolving-playback-banner { color: var(--hero-heading); }
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .resolving-playback-banner__spinner { color: var(--hero-control); }
+/* A record sits in open space, with a noninteractive tonearm on its right. */
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-glass-tonearm:not(.vinyl-record-tonearm) {
+  display: none; position: absolute; inset-inline-end: 0; inset-block-start: 8%; width: 23%; height: 62%;
+  pointer-events: none; user-select: none; z-index: 2;
+}
+@media (min-width: 360px) {
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-glass-tonearm:not(.vinyl-record-tonearm) { display: block; }
+}
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-glass-tonearm:not(.vinyl-record-tonearm)::before {
+  content: ""; position: absolute; width: .42rem; height: 82%; border-radius: .25rem;
+  inset-inline-end: 21%; inset-block-start: 9%; background: linear-gradient(var(--hero-tonearm-metal), var(--hero-rail), var(--hero-tonearm-metal));
+  transform-origin: top center; transform: rotate(25deg); box-shadow: 1px 2px 4px var(--hero-shadow);
+}
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-glass-tonearm:not(.vinyl-record-tonearm)::after {
+  content: ""; position: absolute; width: 1.45rem; height: 1.45rem; inset-inline-end: .15rem; inset-block-start: .1rem;
+  border-radius: 50%; background: var(--hero-tonearm-metal); border: 3px solid var(--hero-room-solid); box-shadow: 0 0 1px var(--hero-rail);
+}
+/* Desktop active view can sit side-by-side when its actual width permits; otherwise it wraps.
+   Source/tab order remains identical, and the compact or phone view is always stacked. */
+.shell-root--desktop .home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] {
+  max-width: 60rem; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(1rem, 3vw, 2rem);
+}
+.shell-root--desktop .home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage {
+  flex: 1 1 30rem; min-width: min(100%, 30rem);
+}
+.shell-root--desktop .home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta {
+  flex: 1 1 16rem; min-width: min(100%, 16rem); max-width: 24rem; align-self: center;
+}
+/* Only the existing Now Playing header/footer share the same open room surface. */
+.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified, .mobile-np-footer--unified) :is(.mobile-np-icon-btn, .mobile-np-profile, .mobile-np-lyrics-pill, .mobile-np-vinyl-link) {
+  background: transparent; border: none; box-shadow: none; color: var(--hero-control);
+}
+.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified, .mobile-np-footer--unified) :is(.mobile-np-icon-btn--active, .mobile-np-icon-btn:hover, .mobile-np-vinyl-link:hover) {
+  color: var(--hero-action); background: transparent; filter: none;
+}
+.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified, .mobile-np-footer--unified) button:focus-visible { outline: 3px solid var(--hero-focus); outline-offset: 2px; }
+.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .mobile-np-footer--unified { border-top-color: var(--hero-hairline); }
+.shell-root--battery-saver :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])),
+:is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-blur="off"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-blur="off"])) { background: var(--hero-room-solid); }
+@media (prefers-reduced-transparency: reduce) {
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) { background: var(--hero-room-solid); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-vinyl-universe, .home-vinyl-universe *, .resolving-playback-banner__spinner),
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-vinyl-universe::before,
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-vinyl-universe::after {
+    animation: none !important; transition: none !important; will-change: auto !important;
+  }
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(button, input[type="range"], .home-connecting-banner-slot) { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) { background: Canvas; color: CanvasText; }
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(button, input[type="range"], [role="button"]):focus-visible { outline: 3px solid Highlight; }
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .home-hero-transport-btn--active { color: Highlight; }
+}
+/* Existing adjacent discovery rows remain in the same listening space.
+   Only their foregrounds and local surfaces follow the pilot palette; no global token writes. */
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] {
+  color: var(--hero-heading);
+}
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] :is(.home-discovery-tab, .home-discovery-row, .home-discovery-panel) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--hero-secondary);
+}
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] :is(.home-discovery-tab, .home-discovery-row, .home-discovery-panel):hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--hero-action);
+}
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] .home-discovery-tab[aria-selected="true"] {
+  background: transparent;
+  border: none;
+  color: var(--hero-action);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] .home-discovery-row-label { color: var(--hero-secondary); }
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] .home-discovery-row-title { color: var(--hero-heading); }
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] .home-discovery-row-meta { color: var(--hero-secondary); }
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] :is(.home-discovery-row, .home-discovery-panel):disabled { opacity: 1; color: var(--hero-secondary); }
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] :is(.home-discovery-row, .home-discovery-panel):disabled .home-discovery-row-title { color: var(--hero-secondary); }
+.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] :is(.home-discovery-tab, .home-discovery-row, .home-discovery-panel):focus-visible {
+  outline: 3px solid var(--hero-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] :is(.home-discovery-tab, .home-discovery-row-label, .home-discovery-row-title, .home-discovery-row-meta) { color: CanvasText; }
+  .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] .home-discovery-tab[aria-selected="true"] { color: Highlight; }
+  .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-discovery-compact[data-testid="home-idle-discovery"] :is(.home-discovery-tab, .home-discovery-row, .home-discovery-panel):focus-visible { outline: 3px solid Highlight; }
+}
+/* Phone-only spindle invariant: the record is the middle track, not a flex item shifted by the tonearm or settings control. */
+@media (max-width: 767px) {
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage {
+    --hero-phone-disc-size: min(62vw, max(0px, calc(100svh - var(--home-active-chrome, 12rem))), 16rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    column-gap: 0;
+    justify-items: center;
+    align-items: center;
+    width: 100%;
+    padding-inline: 0;
+    box-sizing: border-box;
+  }
+  .shell-root--mobile-nav .home-view--idle:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage {
+    --hero-phone-disc-size: min(84vw, 22rem);
+  }
+  :is(.shell-root--mobile-nav .home-view--expanded:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage {
+    --hero-phone-disc-size: min(68vw, max(0px, calc(100dvh - 14rem)), 20rem);
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage:has(> .home-hero-display-toggle) {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: center;
+    width: min(100%, var(--hero-phone-disc-size));
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    aspect-ratio: 1;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage:has(> .home-hero-display-toggle) > .home-vinyl-universe { grid-column: 2; }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-hero-stage-spacer {
+    grid-column: 1;
+    grid-row: 1;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-hero-display-toggle {
+    grid-column: 3;
+    grid-row: 1;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe > .home-vinyl-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0;
+    margin-inline: auto;
+    box-sizing: border-box;
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe :is(.home-vinyl-disc.vinyl-disc, .home-hero-poster-wrap) {
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    max-height: none;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    margin-inline: auto;
+  }
+  /* The real VinylHero owns the spindle; only the decorative tonearm is anchored physically right, even in RTL. */
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe > .home-hero-glass-tonearm:not(.vinyl-record-tonearm) {
+    display: block;
+    position: absolute;
+    inset-inline: auto;
+    left: auto;
+    right: 0;
+    pointer-events: none;
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe > .home-hero-glass-tonearm:not(.vinyl-record-tonearm)::before {
+    inset-inline: auto;
+    left: auto;
+    right: 21%;
+  }
+  :is(.shell-root--mobile-nav .home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe > .home-hero-glass-tonearm:not(.vinyl-record-tonearm)::after {
+    inset-inline: auto;
+    left: auto;
+    right: .15rem;
+  }
+}
+/* R7 — preserve the original host and full-viewport colour effects.
+   The playing/paused backdrop is the actual room, not a new opaque veil. */
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) {
+  --hero-reading-veil: rgb(243 241 236 / .96);
+}
+@media (prefers-color-scheme: dark) {
+  :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="auto"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="auto"])) {
+    --hero-reading-veil: rgb(37 43 48 / .96);
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="dark"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="dark"])) {
+    --hero-reading-veil: rgb(37 43 48 / .96);
+  }
+
+/* Only when the real existing external layer is mounted. Original modal on the
+   music-universe path stays opaque as before; HomeActiveWash already used a
+   transparent home-view including its expanded home. Do not alter original
+   engine suppression of local glow when the external layer is active. */
+.shell-root--music-universe:has(> .music-universe-backdrop) .home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]),
+.shell-root--home-active-wash:has(> .home-active-wash) :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) {
+  background: transparent;
+}
+/* A feathered reading-area light/shade behind text, not a card or control fill.
+   No border, radius, outline, blur, or fixed panel. The actual record and its
+   surrounding room remain uncovered by a host-wide overlay. */
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta,
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .resolving-playback-banner,
+.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified, .mobile-np-footer--unified) {
+  position: relative;
+  isolation: isolate;
+}
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta::before,
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .resolving-playback-banner::before,
+.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified, .mobile-np-footer--unified)::before {
+  content: "";
+  position: absolute;
+  inset: -3rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse farthest-corner at center, var(--hero-reading-veil) 0%, var(--hero-reading-veil) 90%, transparent 100%);
+}
+/* Preserve unboxed glyphs against any artwork colour, including the stage settings/collapse.
+   Their existing absolute/relative positioning is untouched; this soft halo is out of flow. */
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-hero-display-toggle, .home-vinyl-collapse) {
+  isolation: isolate;
+}
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-hero-display-toggle, .home-vinyl-collapse)::before {
+  content: "";
+  position: absolute;
+  inset: -1rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse farthest-corner at center, var(--hero-reading-veil) 0%, var(--hero-reading-veil) 90%, transparent 100%);
+}
+/* Power-saving and reduced-transparency keep opaque legibility where text is read,
+   not a room-wide coat over the original static ambient source. No compositor blur. */
+.shell-root--battery-saver :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])),
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-blur="off"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-blur="off"])) {
+  --hero-reading-veil: var(--hero-room-solid);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])),
+  :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="auto"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-glass-tone="auto"])) { --hero-reading-veil: var(--hero-room-solid); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])).home-view--track-glow::before,
+  :is(.home-view:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])).home-view--hypnotic-lite::after {
+    animation: none !important; transition: none !important; will-change: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .shell-root--music-universe:has(> .music-universe-backdrop) .home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]),
+  .shell-root--home-active-wash:has(> .home-active-wash) :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) { background: Canvas; }
+  :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta::before,
+:is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] .resolving-playback-banner::before,
+.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified, .mobile-np-footer--unified)::before,
+  :is(.home-view--active:has(> .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]), .mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"])) .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.home-hero-display-toggle, .home-vinyl-collapse)::before { display: none; }
+}
+}
+
+/* Fullscreen Now Playing is a single reading room, not the Home backdrop plus
+   three text veils. Keep the original track-coloured/spinning VinylHero and the
+   spoken artwork renderer; scope the room independently of Home's external wash. */
+@supports selector(:has(*)) {
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) {
+  background-color: var(--hero-room-solid);
+  background-image: var(--hero-room-glass);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding-inline: 0;
+  padding-top: max(env(safe-area-inset-top, 0px), var(--sandbox-inset-top, 0px));
+  border-radius: 0;
+  overflow: hidden;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified,.mobile-np-footer--unified,.home-featured-meta,.resolving-playback-banner,.home-hero-display-toggle,.home-vinyl-collapse)::before {
+  content: none;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .mobile-np-main--unified {
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  justify-content: flex-start;
+  gap: .75rem;
+  padding-block: .75rem;
+  padding-inline: max(.75rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-center-column.home-hero-glass-pilot {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 36rem;
+  padding-inline: 0;
+  margin-block: auto;
+  gap: .75rem;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-hero-stage {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0;
+  overflow: visible;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-hero-stage > .home-vinyl-universe {
+  --np-disc-size: min(72vw, max(10rem, 51dvh), 20rem);
+  display: flex;
+  flex: 0 0 auto;
+  position: relative;
+  width: min(100%, var(--np-disc-size));
+  max-width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  margin-inline: auto;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-vinyl-universe :is(.home-vinyl-disc.vinyl-disc,.home-hero-poster-wrap) {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: none;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-vinyl-universe > .home-hero-glass-tonearm:not(.vinyl-record-tonearm) {
+  display: block;
+  pointer-events: none;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-featured-meta {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  padding-inline: 0;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-controls-group--transport {
+  flex-wrap: wrap;
+  gap: .125rem;
+  padding-inline: 0;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .home-controls-group--transport :is(.home-hero-transport-btn,.home-hero-more-wrap .sandbox-menu-trigger) {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-drag-zone,.mobile-np-footer--unified) {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.mobile-np-header--unified,.mobile-np-footer--unified) {
+  padding-inline: max(.75rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .mobile-np-footer--unified {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,44px),1fr));
+  grid-auto-rows: minmax(44px,auto);
+  gap: .25rem;
+  overflow: visible;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .mobile-np-footer--unified :is(.mobile-np-footer-leading,.mobile-np-footer-actions) {
+  display: contents;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .mobile-np-footer--unified .mobile-np-footer-spacer { display: none; }
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .mobile-np-footer--unified :is(.mobile-np-icon-btn,.mobile-np-lyrics-pill) {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: .125rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.shell-root[data-open-vinyl].shell-root--battery-saver .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]),
+.shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-hero-blur="off"]) {
+  background-image: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) { background-image: none; }
+}
+@media (forced-colors: active) {
+  .shell-root[data-open-vinyl] .mobile-now-playing.mobile-now-playing--unified:has(> .mobile-np-main--unified > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) { background: Canvas; color: CanvasText; }
+}
+}
+
+@supports selector(:has(*)) {
+/* Desktop Open Vinyl listening room — 82-path successor.
+   Exact active Home only, never mobile/TV/car/custom themes or another station.
+   One mineral backing: keep the real disc/arm and original colour engine, bound
+   external ambience for legibility and remove only the now-duplicated veils. */
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) {
+  --desk-ambient-opacity: .06;
+  --desk-local-opacity: .03;
+  --text: var(--ov-heading);
+  --text-primary: var(--ov-heading);
+  --text-heading: var(--ov-heading);
+  --text-mid: var(--ov-secondary);
+  --text-label: var(--ov-secondary);
+  --text-dim: var(--ov-secondary);
+  --control-ink: var(--ov-control);
+  --control-ink-strong: var(--ov-heading);
+  color: var(--ov-heading);
+  background-color: var(--ov-room-solid);
+  background-image: var(--ov-room-glass);
+}
+@media (prefers-color-scheme: dark) {
+  .shell-root.shell-root--desktop[data-open-vinyl="auto"]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) { --desk-ambient-opacity: .04; --desk-local-opacity: .02; }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .shell-root.shell-root--desktop[data-open-vinyl="dark"]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) { --desk-ambient-opacity: .04; --desk-local-opacity: .02; }
+
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > :is(.music-universe-backdrop,.home-active-wash) {
+  opacity: var(--desk-ambient-opacity);
+  transition: none;
+  pointer-events: none;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.shell-header,.station-dock-zone .station-dock) {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 0;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .station-dock-zone .station-dock {
+  border: 0;
+  border-inline-end: 1px solid var(--ov-hairline);
+}
+/* Prevent the rail background from interpolating on entering the continuous music room. */
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"][data-playback-kind="music"]) .station-dock-zone .station-dock {
+  background: transparent !important;
+  transition-property: transform, opacity, visibility, border-color, box-shadow;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .player-bar.player-bar--glass {
+  background: transparent !important;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 0;
+  border-top: 1px solid var(--ov-hairline);
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) .player-bar.player-bar--glass::before {
+  content: none;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home {
+  background: transparent;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]):has(.station-dock-zone--pinned) > .shell-main--home,
+.shell-root.shell-root--desktop.shell-root--tablet[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home {
+  padding-inline-start: calc(4.25rem + var(--safe-left, 0px));
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active {
+  container-type: inline-size;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0%;
+  box-sizing: border-box;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(.75rem, 2vh, 1.5rem);
+  padding-block: clamp(1rem, 3vh, 2rem);
+  padding-inline: clamp(.75rem, 2.5vw, 2rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active.home-view--track-glow::before,
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active.home-view--hypnotic-lite::after {
+  inset: 0;
+  opacity: var(--desk-local-opacity);
+  animation: none;
+  transform: none;
+  will-change: auto;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]):has(> .music-universe-backdrop) > .shell-main--home > .home-view--active.home-view--track-glow::before,
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]):has(> .music-universe-backdrop) > .shell-main--home > .home-view--active.home-view--hypnotic-lite::after {
+  content: none;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]):has(> .home-active-wash) > .shell-main--home > .home-view--active.home-view--track-glow::before,
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]):has(> .home-active-wash) > .shell-main--home > .home-view--active.home-view--hypnotic-lite::after {
+  content: none;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] {
+  display: grid;
+  grid-template-columns: minmax(0,1.12fr) minmax(0,.88fr);
+  grid-template-areas: "art details";
+  align-items: center;
+  justify-items: center;
+  gap: clamp(1.25rem, 4vw, 3.5rem);
+  flex: 0 0 auto;
+  width: min(100%, 70rem);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage {
+  grid-area: art;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage:has(> .home-hero-display-toggle) {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  column-gap: .5rem;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-hero-stage-spacer {
+  width: 44px; min-width: 44px; height: 44px; grid-column: 1;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-hero-display-toggle {
+  width: 44px; min-width: 44px; height: 44px; grid-column: 3;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage:has(> .home-hero-display-toggle) > .home-vinyl-universe {
+  grid-column: 2;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe {
+  --desk-disc-size: min(100%, max(12rem, min(54dvh, 28rem)));
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--desk-disc-size);
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  overflow: visible;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage:has(> .home-hero-display-toggle) > .home-vinyl-universe {
+  max-width: 100%;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage .home-vinyl-wrap {
+  width: 100%; min-width: 0; max-width: 100%; flex: 0 0 auto;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage :is(.home-vinyl-disc.vinyl-disc,.home-hero-poster-wrap) {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: none;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .home-vinyl-universe > .home-hero-glass-tonearm:not(.vinyl-record-tonearm) {
+  display: block; pointer-events: none;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage > .spoken-word-hero-stage {
+  width: 100%; min-width: 0; max-width: 100%;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-hero-stage .spoken-art {
+  max-width: 100%; min-width: 0;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta {
+  grid-area: details;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.35rem, 1vh, .75rem);
+  width: 100%;
+  max-width: min(100%, 34rem);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  isolation: auto;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta::before,
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] :is(.resolving-playback-banner,.home-hero-display-toggle,.home-vinyl-collapse)::before {
+  content: none;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta .home-hero-title {
+  max-width: 100%;
+  font-size: clamp(1.55rem, 3.1vw, 3rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta :is(.home-hero-artist,.home-hero-book,.player-artist-link) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta :is(.home-controls-outer,.home-controls-group,.home-progress-block,.home-progress-slider) {
+  width: 100%; min-width: 0; max-width: 100%;
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] > .home-featured-meta .home-controls-group {
+  flex-wrap: wrap; gap: clamp(.25rem, 1vw, .75rem);
+}
+@container (max-width: 760px) {
+  .shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "art" "details";
+    gap: clamp(1rem, 3vh, 1.75rem);
+  }
+}
+@media (max-width: 900px) {
+  .shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) > .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"] { grid-template-columns: minmax(0,1fr); grid-template-areas: "art" "details"; gap: clamp(1rem, 3vh, 1.75rem); }
+}
+.shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]).shell-root--battery-saver {
+  --desk-ambient-opacity: 0; --desk-local-opacity: 0; background-image: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) { --desk-ambient-opacity: 0; --desk-local-opacity: 0; background-image: none; }
+}
+@media (forced-colors: active) {
+  .shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) { --desk-ambient-opacity: 0; --desk-local-opacity: 0; background: Canvas; color: CanvasText; }
+  .shell-root.shell-root--desktop[data-open-vinyl]:not(.shell-root--mobile-nav):not(.shell-root--tv):not(.shell-root--car):has(> .shell-main--home > .home-view--active > .home-center-column.home-hero-glass-pilot[data-hero-glass-pilot="true"]) :is(.shell-header,.station-dock-zone,.player-bar) :is(button,input,[role="button"]):focus-visible { outline: 3px solid Highlight; }
+}
+}

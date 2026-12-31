@@ -95,15 +95,15 @@ export function getServerCapability(): ServerCapabilityInfo {
 export function getServerCapabilityMessage(cap = getServerCapability()): string {
   if (cap.capability === 'anchor') {
     if (cap.desktopOs === 'linux') {
-      return 'Sandbox Server runs on this Linux PC — starts with the app or from Settings → Vault → Sandbox Server.';
+      return 'Sandbox Server runs on this Linux PC — starts with the app or from Settings → Storage → Sandbox Server.';
     }
     if (cap.desktopOs === 'windows') {
-      return 'Sandbox Server is included on this Windows PC — starts automatically or from Settings → Vault → Sandbox Server.';
+      return 'Sandbox Server is included on this Windows PC — starts automatically or from Settings → Storage → Sandbox Server.';
     }
     if (cap.desktopOs === 'macos') {
-      return 'Sandbox Server runs on this Mac — starts with the desktop app or from Settings → Vault → Sandbox Server.';
+      return 'Sandbox Server runs on this Mac — starts with the desktop app or from Settings → Storage → Sandbox Server.';
     }
-    return 'Sandbox Server is included with this desktop install — use Local device mode in Settings → Vault.';
+    return 'Sandbox Server is included with this desktop install — use Local device mode in Settings → Storage.';
   }
   if (cap.platform === 'android' || cap.platform === 'android-tv') {
     return 'Connect to Sandbox Server on your home network — scan LAN, enter your PC or NAS address, or use a remote overlay URL. Locker tracks on this device work without a server.';

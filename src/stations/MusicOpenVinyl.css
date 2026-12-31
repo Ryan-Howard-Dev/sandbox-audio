@@ -1,0 +1,198 @@
+/**
+ * Open Vinyl / music stations
+ * The shared room controls palette and opt-in. These selectors affect only
+ * music surfaces; they neither set host/theme preferences nor replace artwork.
+ */
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-page, .locker-embedded, .playlists-embedded, .artist-page-body) {
+  color: var(--ov-heading);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-station-header, .locker-hub-panel, .locker-embedded, .playlists-embedded, .artist-page-body) {
+  background: transparent;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-station-header h1, .locker-page .page-header-row h1, .artist-section-title, .locker-genre-detail-title) {
+  color: var(--ov-heading);
+  font-family: var(--font-display, system-ui);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-header-subtitle, .locker-album-artist, .locker-album-sub, .locker-genre-tile-count, .locker-genre-detail-stats, .locker-genre-album-artist) {
+  color: var(--ov-secondary);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-station-tabs {
+  border-color: var(--ov-hairline);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-station-tab {
+  color: var(--ov-secondary);
+  font-family: inherit;
+  text-transform: none;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  min-height: 44px;
+  padding-block: 0.55rem;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-station-tab:is(.locker-station-tab-active, :hover) {
+  color: var(--ov-control);
+  border-bottom-color: var(--ov-control);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-header-search-input {
+  color: var(--ov-heading);
+  background: transparent;
+  border-color: var(--ov-hairline);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-header-search-input::placeholder {
+  color: var(--ov-secondary);
+}
+/* Artwork belongs on the room, not inside a second tinted album card. */
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-album-meta, .locker-album-card:hover .locker-album-meta) {
+  color: var(--ov-heading);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0.55rem 0 0.35rem;
+  min-height: 0;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-album-art, .locker-album-card:hover .locker-album-art) {
+  border: 1px solid var(--ov-hairline);
+  border-radius: 0.45rem;
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-album-title, .locker-genre-tile-name, .locker-genre-album-name, .catalog-track-row-title, .catalog-album-grid-title, .search-results-title, .locker-album-track-titleline) {
+  color: var(--ov-heading);
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 650;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-album-grid--list .locker-album-meta {
+  padding: 0.25rem 0.625rem;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-genre-tile, .locker-genre-album-card, .artist-catalog-card) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-genre-mosaic, .locker-genre-album-cover, .catalog-album-grid-art) {
+  border-color: var(--ov-hairline);
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-album-track-row, .artist-track-row, .search-results-row, .catalog-list-row:has(.catalog-track-row)) {
+  background: transparent;
+  border-bottom: 1px solid var(--ov-hairline);
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-album-track-row, .artist-track-row, .search-results-row, .catalog-list-row:has(.catalog-track-row)):is(:hover, .is-active) {
+  background: color-mix(in srgb, var(--ov-control) 7%, transparent);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.catalog-track-row-artist, .catalog-album-grid-meta, .catalog-album-grid-year, .catalog-album-grid-version, .search-results-artist, .search-results-duration, .locker-album-track-subartist, .locker-album-track-duration) {
+  color: var(--ov-secondary);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.search-results-header--album, .search-results-album-head, .artist-track-table-head, .locker-album-track-table-head, .search-results-disc-header) {
+  border-color: var(--ov-hairline);
+  color: var(--ov-secondary);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.search-results-disc-title, .locker-album-banner-title, .artist-hero-title) {
+  text-transform: none;
+  letter-spacing: -0.025em;
+}
+/* Preserve original hero artwork/scrim and readable white ink over photographs. */
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.artist-hero-title, .locker-album-banner--has-art .locker-album-banner-title, .locker-album-banner--has-art .locker-album-banner-artist) {
+  color: #f4f3ec;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .artist-hero .artist-btn {
+  border-radius: 0.4rem;
+  text-transform: none;
+  font-family: inherit;
+  letter-spacing: normal;
+  min-height: 44px;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .artist-hero .artist-btn-primary {
+  background: #eff1e8;
+  color: #24393a;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .artist-hero .artist-btn-secondary {
+  background: transparent;
+  color: #f4f3ec;
+  border-color: rgba(244,243,236,0.5);
+}
+/* Playlist rows retain existing button/menu markup and acquisition state. */
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .ov-playlist-row {
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ov-heading);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .ov-playlist-row:is(:hover, .station-rail-glow) {
+  background: color-mix(in srgb, var(--ov-control) 7%, transparent);
+  box-shadow: inset 3px 0 var(--ov-control);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .ov-playlist-row .playlist-row-cover {
+  border: 1px solid var(--ov-hairline);
+  border-radius: 0.35rem;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .ov-playlist-row button > span.min-w-0 > p:first-child {
+  font-family: inherit;
+  color: var(--ov-heading);
+  text-transform: none;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .ov-playlist-row button > span.min-w-0 > p:nth-child(2) {
+  font-family: inherit;
+  color: var(--ov-secondary);
+  font-size: 0.75rem;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .playlist-folder-chip {
+  background: transparent;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ov-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  text-transform: none;
+  letter-spacing: normal;
+  min-height: 44px;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .playlist-folder-chip:is(.is-active, :hover) {
+  color: var(--ov-control);
+  border-bottom-color: var(--ov-control);
+  background: transparent;
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .playlists-detail-sticky {
+  background: var(--ov-room-solid);
+  border-color: var(--ov-hairline);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .playlists-detail-header {
+  border-color: var(--ov-hairline);
+}
+.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-page, .locker-embedded, .playlists-embedded, .artist-page, .search-results-page .search-results-row, .search-results-page .catalog-album-grid, .search-results-page .catalog-track-row) :is(button, input, a, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--ov-focus);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-station-tabs {
+    gap: 0.8rem;
+  }
+  .shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) .locker-station-tab {
+    font-size: 0.8125rem;
+  }
+  .shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-album-grid, .catalog-album-grid) {
+    gap: 1rem 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-album-card, .catalog-album-grid-card, .ov-playlist-row) {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-page, .locker-embedded, .playlists-embedded, .artist-page, .search-results-page .search-results-row, .search-results-page .catalog-album-grid, .search-results-page .catalog-track-row) :is(button, input, a, [tabindex="0"]):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* At television viewing distance, increase the station tab target without changing D-pad order. */
+.shell-root--tv:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"]) :is(.locker-station-tab, .playlist-folder-chip) {
+  font-size: 1rem;
+  min-height: 52px;
+}

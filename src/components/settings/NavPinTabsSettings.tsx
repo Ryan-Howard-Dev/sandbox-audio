@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pin } from 'lucide-react';
 import {
+  DEFAULT_NAV_PIN_TABS,
   loadNavPinTabs,
   NAV_PIN_CANDIDATES,
   NAV_PIN_SLOT_COUNT,
@@ -13,7 +14,7 @@ import { useTranslation } from '../../i18n';
 
 const LABEL_KEYS: Record<NavPinTabId, string> = {
   home: 'nav.home',
-  locker: 'nav.library',
+  locker: 'nav.music',
   discover: 'nav.discover',
   search: 'nav.search',
   podcasts: 'nav.podcasts',
@@ -21,9 +22,11 @@ const LABEL_KEYS: Record<NavPinTabId, string> = {
   settings: 'nav.settings',
 };
 
-export default function NavPinTabsSettings() {
+export default function NavPinTabsSettings({ showTitle = true }: { showTitle?: boolean } = {}) {
   const { t } = useTranslation();
   const [pins, setPins] = useState<NavPinTabId[]>(() => loadNavPinTabs());
+  const defaultLabels = DEFAULT_NAV_PIN_TABS.map(id => t(LABEL_KEYS[id])).join(' · ');
+  const hint = t('settings.navPins.hint', { tabs: defaultLabels, music: t('nav.music'), library: t('nav.library'), menu: t('nav.menu') });
 
   useEffect(() => {
     const sync = () => setPins(loadNavPinTabs());
@@ -37,19 +40,21 @@ export default function NavPinTabsSettings() {
   };
 
   const handleReset = () => {
-    saveNavPinTabs(['home', 'locker', 'search', 'podcasts']);
+    saveNavPinTabs([...DEFAULT_NAV_PIN_TABS]);
     setPins(loadNavPinTabs());
   };
 
   return (
     <section className="nav-pin-settings">
-      <div className="nav-pin-settings-head">
-        <Pin className="w-4 h-4 text-accent" aria-hidden />
-        <div>
-          <h3 className="nav-pin-settings-title">{t('settings.navPins.title')}</h3>
-          <p className="nav-pin-settings-hint">{t('settings.navPins.hint')}</p>
+      {showTitle ? (
+        <div className="nav-pin-settings-head">
+          <Pin className="w-4 h-4 text-accent" aria-hidden />
+          <div>
+            <h3 className="nav-pin-settings-title">{t('settings.navPins.title')}</h3>
+            <p className="nav-pin-settings-hint">{hint}</p>
+          </div>
         </div>
-      </div>
+      ) : <p className="nav-pin-settings-hint">{hint}</p>}
       <ol className="nav-pin-settings-slots">
         {Array.from({ length: NAV_PIN_SLOT_COUNT }, (_, slot) => (
           <li key={slot} className="nav-pin-settings-slot">
@@ -70,7 +75,7 @@ export default function NavPinTabsSettings() {
         ))}
       </ol>
       <button type="button" className="nav-pin-settings-reset touch-manipulation" onClick={handleReset}>
-        {t('settings.navPins.reset')}
+        {t('settings.navPins.reset', { tabs: defaultLabels })}
       </button>
     </section>
   );

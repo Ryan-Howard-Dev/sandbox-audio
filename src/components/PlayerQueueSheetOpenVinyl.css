@@ -1,0 +1,81 @@
+/* One mineral surface in the active embedded mobile queue; leave the underlying
+   player, artwork, safe-area/scroll geometry and all non-Open Vinyl themes alone. */
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open {
+  --text: var(--ov-heading);
+  --text-mid: var(--ov-secondary);
+  --text-dim: var(--ov-secondary);
+  --control-ink: var(--ov-control);
+  --accent-stroke: var(--ov-action);
+  --accent-focus: var(--ov-focus);
+  --border: var(--ov-hairline);
+  --queue-highlight: color-mix(in srgb,var(--ov-control) 3%,transparent);
+  background-color: var(--ov-room-solid);
+  background-image: var(--ov-room-glass);
+  color: var(--ov-heading);
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open :is(.player-queue-bar,.player-queue-row) {
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open .player-queue-row--current {
+  background: var(--queue-highlight);
+  border-inline-start: 3px solid var(--ov-action);
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open :is(.player-queue-bar-btn,.player-queue-row-remove) {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ov-control);
+  opacity: 1;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open .player-queue-bar-btn--play {
+  color: var(--ov-action);
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open :is(.player-queue-save,.player-chip) {
+  color: var(--ov-control);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  min-height: 44px;
+  font-size: .75rem;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open :is(.player-queue-bar-btn,.player-queue-row-remove,.player-queue-save,.player-chip):hover:not(:disabled) {
+  color: var(--ov-control);
+  background: var(--queue-highlight);
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open :is(.player-queue-bar-title,.player-queue-row-title) {
+  font-size: .875rem;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open :is(.player-queue-bar-artist,.player-queue-row-meta,.player-queue-source-eyebrow) {
+  font-size: .75rem;
+}
+.shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open :is(button,[tabindex="0"]):focus-visible {
+  outline: 3px solid var(--ov-focus);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open { background-image: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open .player-queue-eq i { animation: none; }
+}
+@media (forced-colors: active) {
+  .shell-root[data-open-vinyl] .mobile-now-playing--unified > .player-queue-sheet.player-queue-sheet--open {
+    --text: CanvasText;
+    --text-mid: CanvasText;
+    --text-dim: CanvasText;
+    --control-ink: ButtonText;
+    --accent-stroke: LinkText;
+    --border: CanvasText;
+    --ov-heading: CanvasText;
+    --ov-secondary: CanvasText;
+    --ov-control: ButtonText;
+    --ov-action: LinkText;
+    --ov-focus: Highlight;
+    --ov-hairline: CanvasText;
+    --ov-hover: Canvas;
+    --queue-highlight: Canvas;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

@@ -1,3 +1,4 @@
+import './PodcastGlass.css';
 import React from 'react';
 import { FastForward } from 'lucide-react';
 

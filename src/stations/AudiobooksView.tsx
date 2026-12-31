@@ -35,6 +35,7 @@ import DocumentShelf from '../components/audiobooks/DocumentShelf';
 import BookShelf from '../components/audiobooks/BookShelf';
 import { seedGradient } from '../seedGradient';
 import { fetchAudiobookDescription } from '../audiobookDescription';
+import './AudiobookReadingRoom.css';
 
 export interface AudiobooksViewProps {
   onPlay: (envelope: MediaEnvelope) => void;
@@ -45,6 +46,8 @@ export interface AudiobooksViewProps {
   ) => void;
   onPrimePlay?: (envelope: MediaEnvelope) => void;
   activeEnvelopeId?: string | null;
+  /** Confirmed current catalogue chapter; null explicitly clears speculative selection. */
+  catalogActiveEnvelopeId?: string | null;
   /** Playhead of whatever is playing, so an open book can highlight the chapter you are in. */
   playheadSeconds?: number;
   onError?: (message: string) => void;
@@ -62,11 +65,36 @@ function isPermissionError(message: string): boolean {
   return /permission|denied|audio read/i.test(message);
 }
 
+/** Automatic activation for these local horizontal tablists. Native click handlers remain
+ * the single routing path; tab movement never triggers playback or a hidden Acquire action. */
+function navigateAudiobookTabs(event: React.KeyboardEvent<HTMLDivElement>): void {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const tabs: HTMLButtonElement[] = Array.from(
+    event.currentTarget.querySelectorAll(':scope > button[role="tab"]:not([disabled])') as NodeListOf<HTMLButtonElement>,
+  );
+  const current = tabs.indexOf(event.target as HTMLButtonElement);
+  if (current < 0 || tabs.length === 0) return;
+  let index: number;
+  if (event.key === 'Home') index = 0;
+  else if (event.key === 'End') index = tabs.length - 1;
+  else if (event.key === 'ArrowLeft') index = (current - 1 + tabs.length) % tabs.length;
+  else if (event.key === 'ArrowRight') index = (current + 1) % tabs.length;
+  else return;
+  event.preventDefault();
+  event.stopPropagation();
+  const destination = tabs[index]!;
+  destination.focus();
+  // The transient Acquire tab has an explicit click-to-exit affordance. Moving focus onto the
+  // already selected tab must not accidentally trigger it (e.g. End while Acquire is active).
+  if (destination.getAttribute('aria-selected') !== 'true') destination.click();
+}
+
 export default function AudiobooksView({
   onPlay,
   onPlayAlbum,
   onPrimePlay,
   activeEnvelopeId,
+  catalogActiveEnvelopeId = activeEnvelopeId,
   playheadSeconds,
   onError,
   onSuccess,
@@ -79,6 +107,14 @@ export default function AudiobooksView({
   // Pillar spine, matching Music (Library/Discover) and Podcasts (Library/Discover):
   // 'device' is the Library tab, split by origin into Downloaded vs On device.
   const [tab, setTab] = useState<'discover' | 'acquire' | 'device' | 'documents' | 'ebooks'>('device');
+  const mainTabListRef = useRef<HTMLDivElement | null>(null);
+  // Acquire enters via the Library menu. Its selected tab appears only on that route, so move
+  // focus to it after the old menu trigger is removed rather than leaving keyboard focus on body.
+  useEffect(() => {
+    if (tab === 'acquire') mainTabListRef.current?.querySelector<HTMLButtonElement>(
+      '[role="tab"][aria-selected="true"]',
+    )?.focus();
+  }, [tab]);
   const [libraryOrigin, setLibraryOrigin] = useState<AudiobookOrigin | 'all'>('all');
   const [libraryMenuOpen, setLibraryMenuOpen] = useState(false);
   // Format-native grouping: books group by AUTHOR, not "artist" — the audiobook
@@ -340,7 +376,7 @@ export default function AudiobooksView({
   if (selected) {
     const art = proxiedArtworkUrl(selected.coverUrl);
     return (
-      <div className="locker-page podcasts-view audiobooks-view">
+      <div className="locker-page podcasts-view audiobooks-view reading-room">
         <button
           type="button"
           className="podcasts-show-detail-back touch-manipulation mb-3"
@@ -501,7 +537,7 @@ export default function AudiobooksView({
   }
 
   return (
-    <div className="locker-page podcasts-view audiobooks-view">
+    <div className="locker-page podcasts-view audiobooks-view reading-room">
       <header className="audiobooks-station-header flex items-start justify-between gap-3 mb-3 px-1">
         <div>
           {/* Title only. The per-tab notes here listed every provider by name — capability
@@ -632,11 +668,12 @@ export default function AudiobooksView({
       ) : null}
 
       {/* Library first, then Discover, then Acquire — same order as the other pillars. */}
-      <div className="music-segment-bar audiobooks-segment-bar" role="tablist" aria-label={t('audiobooks.title')}>
+      <div className="music-segment-bar audiobooks-segment-bar" ref={mainTabListRef} role="tablist" aria-label={t('audiobooks.title')} onKeyDown={navigateAudiobookTabs}>
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'device'}
+          tabIndex={tab === 'device' ? 0 : -1}
           className={`music-segment-tab touch-manipulation${tab === 'device' ? ' music-segment-tab--active' : ''}`}
           onClick={() => setTab('device')}
         >
@@ -651,6 +688,7 @@ export default function AudiobooksView({
           type="button"
           role="tab"
           aria-selected={tab === 'documents'}
+          tabIndex={tab === 'documents' ? 0 : -1}
           className={`music-segment-tab touch-manipulation${tab === 'documents' ? ' music-segment-tab--active' : ''}`}
           onClick={() => setTab('documents')}
         >
@@ -661,6 +699,7 @@ export default function AudiobooksView({
           type="button"
           role="tab"
           aria-selected={tab === 'ebooks'}
+          tabIndex={tab === 'ebooks' ? 0 : -1}
           className={`music-segment-tab touch-manipulation${tab === 'ebooks' ? ' music-segment-tab--active' : ''}`}
           onClick={() => setTab('ebooks')}
         >
@@ -670,6 +709,7 @@ export default function AudiobooksView({
           type="button"
           role="tab"
           aria-selected={tab === 'discover'}
+          tabIndex={tab === 'discover' ? 0 : -1}
           className={`music-segment-tab touch-manipulation${tab === 'discover' ? ' music-segment-tab--active' : ''}`}
           onClick={() => setTab('discover')}
         >
@@ -682,8 +722,12 @@ export default function AudiobooksView({
             type="button"
             role="tab"
             aria-selected
+            tabIndex={0}
             className="podcasts-tab podcasts-tab--active audiobooks-segment-acquire touch-manipulation"
-            onClick={() => setTab('device')}
+            onClick={() => {
+              mainTabListRef.current?.querySelector<HTMLButtonElement>('[role="tab"]')?.focus();
+              setTab('device');
+            }}
           >
             <Magnet className="w-3.5 h-3.5" aria-hidden />
             {t('audiobooks.tabAcquire')}
@@ -697,7 +741,7 @@ export default function AudiobooksView({
           onPlayAlbum={onPlayAlbum}
           onPrimePlay={onPrimePlay}
           onError={onError}
-          activeEnvelopeId={activeEnvelopeId}
+          activeEnvelopeId={catalogActiveEnvelopeId}
           drillBackRef={discoverDrillBackRef}
         />
       ) : tab === 'acquire' ? (
@@ -819,7 +863,7 @@ export default function AudiobooksView({
           </div>
 
           {/* Books / Authors — format-native groupings (audiobooks have authors, not artists). */}
-          <div className="music-segment-bar" role="tablist" aria-label="Group books by">
+          <div className="music-segment-bar" role="tablist" aria-label="Group books by" onKeyDown={navigateAudiobookTabs}>
             {(
               [
                 ['books', `Books ${originFiltered.length}`],
@@ -831,6 +875,7 @@ export default function AudiobooksView({
                 type="button"
                 role="tab"
                 aria-selected={libraryGroup === id}
+                tabIndex={libraryGroup === id ? 0 : -1}
                 data-testid={`audiobook-group-${id}`}
                 className={`music-segment-tab touch-manipulation${
                   libraryGroup === id ? ' music-segment-tab--active' : ''

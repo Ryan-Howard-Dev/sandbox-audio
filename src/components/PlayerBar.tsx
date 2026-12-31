@@ -5,6 +5,9 @@ import {
   FastForward,
   Loader2,
   ListOrdered,
+  Mic2,
+  BookOpen,
+  Headphones,
   Pause,
   Play,
   Repeat,
@@ -40,6 +43,9 @@ import { useVerticalPanExpand } from '../mobile/useVerticalPanExpand';
 import { preferFreshMobileResolve, hasActiveMobileResolvers } from '../mobileResolverRegistry';
 import { useTranslation } from '../i18n';
 import { tapHaptic } from '../uiTapFeedback';
+import { resolvePlaybackVisualKind } from '../spokenWordPlayback';
+import {resolveSpokenWordArtwork} from './SpokenWordArtwork';
+import './SpokenWordArtwork.css';
 import { usePlaybackResolveElapsed } from '../hooks/usePlaybackResolveElapsed';
 import { resolvePlaybackFidelityLabel } from '../trackFidelityLabel';
 import PlayerBarMoreMenu from './PlayerBarMoreMenu';
@@ -269,6 +275,12 @@ export default function PlayerBar({
   const displayAlbum = heldNowPlaying ? heldNowPlaying.album : audioDisplay.album;
   /** Cover, transport badge and fidelity all describe the audible track, not the queued one. */
   const displayEnvelope = heldNowPlaying ? heldNowPlaying.envelope : audio.envelope;
+  const visualKind = resolvePlaybackVisualKind(
+    connectRemote ? { ...track, envelopeId: remoteMirror?.currentTrackId ?? track?.envelopeId } : displayEnvelope,
+    isPodcast ? 'podcast' : undefined,
+  );
+  const musicVisual = visualKind === 'music';
+  const BadgeIcon = visualKind === 'audiobook' ? BookOpen : visualKind === 'podcast' ? Mic2 : Headphones;
   const displayCurrentTime = connectRemote && remoteMirror
     ? remoteMirror.currentTimeSeconds
     : localPlaybackOverride?.currentTimeSeconds ??
@@ -323,7 +335,7 @@ export default function PlayerBar({
   });
   const barArt = connectRemote && track
     ? proxiedArtworkUrl(track.artworkUrl) ?? track.artworkUrl ?? ''
-    : resolvePlaybackCoverArt(artworkUrl, displayEnvelope);
+    : musicVisual ? resolvePlaybackCoverArt(artworkUrl, displayEnvelope) : resolveSpokenWordArtwork(displayEnvelope, artworkUrl);
   const [barArtSrc, setBarArtSrc] = useState(barArt);
   const [barArtFailed, setBarArtFailed] = useState(false);
   const [heroDisplay, setHeroDisplay] = useState(loadHeroDisplayMode);
@@ -365,9 +377,10 @@ export default function PlayerBar({
   );
   const isCompactMini =
     !infoStripOnly && (Boolean(onOpenHero) || (embedded && inlineDock));
+  const badgeArtSrc = musicVisual ? barArtSrc : barArt;
   const showBarCover =
-    Boolean(barArtSrc?.trim()) &&
-    (isCompactMini || heroDisplay === 'album-cover') &&
+    Boolean(badgeArtSrc?.trim()) &&
+    (!musicVisual || isCompactMini || heroDisplay === 'album-cover') &&
     !barArtFailed;
   const barGradientSeed = displayTitle?.trim() || 'Sandbox';
   const swipeExpand = useVerticalPanExpand({
@@ -560,6 +573,8 @@ export default function PlayerBar({
       onTouchStart={swipeExpand.onTouchStart}
       onTouchMove={swipeExpand.onTouchMove}
       onTouchEnd={swipeExpand.onTouchEnd}
+      onTouchCancel={swipeExpand.onTouchCancel}
+      onPointerDown={swipeExpand.onPointerDown}
     >
       {tidalMini && !infoStripOnly ? (
         <div className="player-bar-swipe-handle" aria-hidden>
@@ -608,7 +623,7 @@ export default function PlayerBar({
                     longPressFiredRef.current = false;
                     return;
                   }
-                  if (swipeExpand.consumeSwipeClick()) {
+                  if (swipeExpand.consumeSwipeClick(e.detail === 0)) {
                     e.preventDefault();
                     e.stopPropagation();
                     return;
@@ -634,18 +649,20 @@ export default function PlayerBar({
                 }
               >
                 <div
-                  className="player-bar-badge"
+                  className={`player-bar-badge${!musicVisual && !showBarCover ? ' spoken-art-badge-no-art' : ''}`}
+                  data-playback-kind={visualKind}
                   style={{
-                    background: showBarCover ? 'transparent' : seedGradient(barGradientSeed),
+                    background: showBarCover ? 'transparent' : musicVisual ? seedGradient(barGradientSeed) : undefined,
                   }}
                   aria-hidden
                 >
                   {showBarCover ? (
                     <img
-                      src={barArtSrc}
+                      src={badgeArtSrc}
                       alt=""
                       className="player-bar-badge-img"
                       onError={() => {
+                        if (!musicVisual) { setBarArtFailed(true); return; }
                         const retry = resolvePlaybackCoverArtFallback(
                           displayEnvelope,
                           barArtSrc,
@@ -658,7 +675,7 @@ export default function PlayerBar({
                         setBarArtFailed(true);
                       }}
                     />
-                  ) : null}
+                  ) : !musicVisual ? <BadgeIcon aria-hidden="true" strokeWidth={1.5}/> : null}
                 </div>
                 <div className="player-bar-track-meta min-w-0">
                   <p className="now-playing-title now-playing-title--sm player-bar-title player-bar-track-title">
@@ -709,7 +726,7 @@ export default function PlayerBar({
                 longPressFiredRef.current = false;
                 return;
               }
-              if (swipeExpand.consumeSwipeClick()) {
+              if (swipeExpand.consumeSwipeClick(e.detail === 0)) {
                 e.preventDefault();
                 e.stopPropagation();
                 return;
@@ -737,18 +754,20 @@ export default function PlayerBar({
             }
           >
             <div
-              className="player-bar-badge"
+              className={`player-bar-badge${!musicVisual && !showBarCover ? ' spoken-art-badge-no-art' : ''}`}
+              data-playback-kind={visualKind}
               style={{
-                background: showBarCover ? 'transparent' : seedGradient(barGradientSeed),
+                background: showBarCover ? 'transparent' : musicVisual ? seedGradient(barGradientSeed) : undefined,
               }}
               aria-hidden
             >
               {showBarCover ? (
                 <img
-                  src={barArtSrc}
+                  src={badgeArtSrc}
                   alt=""
                   className="player-bar-badge-img"
                   onError={() => {
+                    if (!musicVisual) { setBarArtFailed(true); return; }
                     const retry = resolvePlaybackCoverArtFallback(
                       displayEnvelope,
                       barArtSrc,
@@ -761,7 +780,7 @@ export default function PlayerBar({
                     setBarArtFailed(true);
                   }}
                 />
-              ) : null}
+              ) : !musicVisual ? <BadgeIcon aria-hidden="true" strokeWidth={1.5}/> : null}
             </div>
             <div className="player-bar-track-meta min-w-0">
               <p className="now-playing-title now-playing-title--sm player-bar-title player-bar-track-title">
@@ -886,6 +905,7 @@ export default function PlayerBar({
                     open={moreMenuOpen}
                     onOpenChange={setMoreMenuOpen}
                     displayMode={heroDisplay}
+                    allowVinylDisplay={musicVisual}
                   sleepTimerOpen={sleepTimerOpen}
                   sleepTimerLabel={sleepTimerLabel}
                   onToggleSleepTimer={onToggleSleepTimer}
@@ -985,6 +1005,8 @@ export default function PlayerBar({
               ) : null}
               {!discoverySkipOnly ? (
               <>
+              {musicVisual ? (
+              <>
               <button
                 type="button"
                 onClick={onShuffleToggle}
@@ -1007,6 +1029,8 @@ export default function PlayerBar({
                   </span>
                 )}
               </button>
+              </>
+              ) : null}
               <span className="player-bar-center-divider" aria-hidden />
               <button
                 type="button"
@@ -1159,6 +1183,7 @@ export default function PlayerBar({
                 open={moreMenuOpen}
                 onOpenChange={setMoreMenuOpen}
                 displayMode={heroDisplay}
+                allowVinylDisplay={musicVisual}
                 sleepTimerOpen={sleepTimerOpen}
                 sleepTimerLabel={sleepTimerLabel}
                 onToggleSleepTimer={onToggleSleepTimer}

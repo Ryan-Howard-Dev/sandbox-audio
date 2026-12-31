@@ -45,12 +45,12 @@ export default function ModalOverlay({
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/60 backdrop-blur-md cursor-default"
+        className="absolute inset-0 bg-black/60 backdrop-blur-md cursor-default ov-modal-backdrop"
         aria-label="Close"
         onClick={onClose}
       />
       <div
-        className={`relative w-full ${maxWidth} rounded-sm shadow-2xl max-h-[90vh] overflow-hidden flex flex-col ${
+        className={`relative w-full ${maxWidth} rounded-sm shadow-2xl max-h-[90vh] overflow-hidden flex flex-col ov-modal-panel ${
           borderAccent ? 'panel-accent-border' : 'border'
         } ${panelClassName}`.trim()}
         style={{

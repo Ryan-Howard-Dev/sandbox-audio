@@ -1,0 +1,128 @@
+/* This nested settings section is exclusively for audiobook acquisition/search providers.
+   The parent settings view, global variables and non-Open Vinyl presets are untouched. */
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) {
+  --aps-ink:#293238;
+  --aps-text:#49565c;
+  --aps-control:#344e54;
+  --aps-room:#f3f1ec;
+  --aps-focus:#315d66;
+  --aps-line:#657378;
+  --aps-field:color-mix(in srgb,var(--aps-room) 96%,var(--aps-ink));
+  background:var(--aps-room);
+  box-shadow:none;
+  color:var(--aps-ink);
+  border:0;
+  border-top:1px solid var(--aps-line)!important;
+  border-radius:0;
+  padding:1.25rem .9rem .75rem;
+  min-inline-size:0;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-heading {
+  color:var(--aps-ink);font:700 1.12rem/1.3 system-ui,sans-serif;letter-spacing:-.015em;text-transform:none;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .ui-hint,
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .font-mono {
+  color:var(--aps-text);font-family:system-ui,sans-serif;letter-spacing:normal;font-size:.9rem;line-height:1.45;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-heading {
+  color:var(--aps-ink);font-weight:700;font-size:1.12rem;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-list {
+  display:flex;flex-direction:column;gap:0;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-row {
+  background:none;box-shadow:none;border:0;border-bottom:1px solid var(--aps-line);
+  border-radius:0;padding:.8rem .1rem;gap:.8rem;margin:0;min-width:0;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-row p:first-child {
+  font-weight:700;color:var(--aps-ink);white-space:normal;overflow-wrap:anywhere;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-row p:last-child {
+  white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:.85rem;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-actions {
+  display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;min-inline-size:0;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) button {
+  min-height:44px;min-width:44px;letter-spacing:normal;text-transform:none;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-actions button:not([role=switch]),
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-cancel {
+  background:transparent;color:var(--aps-control);border:0;border-radius:.3rem;box-shadow:none;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-form {
+  border-color:var(--aps-line);padding-top:1.15rem;min-width:0;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-form > p:first-child {
+  color:var(--aps-ink);font-weight:700;letter-spacing:0;text-transform:none;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) input,
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) select {
+  min-height:44px;min-width:0;max-width:100%;box-sizing:border-box;
+  border:1px solid var(--aps-line);border-radius:.4rem;background:var(--aps-field);
+  color:var(--aps-ink);font:400 1rem/1.4 system-ui,sans-serif;padding:.6rem .75rem;
+  box-shadow:none;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) input::placeholder {
+  color:var(--aps-text);opacity:1;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-patterns {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.9rem;
+}
+:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-error {
+  color:var(--aps-ink);border-left:3px solid currentColor;padding:.45rem .7rem;overflow-wrap:anywhere;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-submit {
+  color:var(--aps-room);background:var(--aps-control);border:1px solid var(--aps-control);
+  box-shadow:none;border-radius:.4rem;font-weight:700;white-space:normal;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) [role=switch] {
+  width:56px;height:44px;padding:3px;border:1px solid var(--aps-control);box-shadow:none;border-radius:999px;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) [role=switch][aria-checked=true] {background:var(--aps-control);}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) [role=switch][aria-checked=false] {background:var(--aps-field);}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) [role=switch] .sandbox-switch-thumb {
+  width:32px;height:32px;background:var(--aps-control);box-shadow:none;transform:translateX(0);
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) [role=switch][aria-checked=true] .sandbox-switch-thumb {
+  background:var(--aps-room);transform:translateX(16px);
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) :is(button,input,select):focus-visible {
+  outline:3px solid var(--aps-focus);outline-offset:2px;
+}
+.audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) button:disabled {opacity:.6;}
+@media(max-width:600px) {
+  :is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-row {flex-wrap:wrap;}
+  :is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) .audiobook-plugin-settings-row > div:first-child {flex-basis:100%;}
+}
+.shell-root--tv .audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) :is(button,input,select) {min-height:52px;}
+@media(prefers-reduced-motion:reduce) {
+  .audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) * {transition:none!important;animation-duration:.01ms!important;}
+}
+@media(prefers-reduced-transparency:reduce) {
+  .audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) {--aps-field:var(--aps-room);}
+}
+@media(forced-colors:active) {
+  .audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) {
+    --aps-ink:CanvasText;--aps-text:CanvasText;--aps-control:ButtonText;--aps-room:Canvas;--aps-line:CanvasText;--aps-field:Canvas;
+  }
+  .audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) :is(button,input,select):focus-visible {outline-color:Highlight;}
+}
+
+@media (prefers-color-scheme:dark) {
+  .audiobook-plugin-settings[data-ov-book-plugin-tone='auto'] {
+    --aps-ink:#f1f0eb;--aps-text:#c6cdd0;--aps-control:#e0e5e4;--aps-room:#252b30;
+    --aps-focus:#b2d1d1;--aps-line:#a9b9bc;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .audiobook-plugin-settings[data-ov-book-plugin-tone='dark'] {
+    --aps-ink:#f1f0eb;--aps-text:#c6cdd0;--aps-control:#e0e5e4;--aps-room:#252b30;
+    --aps-focus:#b2d1d1;--aps-line:#a9b9bc;
+  }
+
+@media (forced-colors:active) {
+  .audiobook-plugin-settings:is([data-ov-book-plugin-tone='day'],[data-ov-book-plugin-tone='auto'],[data-ov-book-plugin-tone='dark']) {
+    --aps-ink:CanvasText;--aps-text:CanvasText;--aps-control:ButtonText;--aps-room:Canvas;--aps-line:CanvasText;--aps-field:Canvas;--aps-focus:Highlight;
+  }
+}

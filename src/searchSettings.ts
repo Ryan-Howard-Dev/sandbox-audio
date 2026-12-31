@@ -22,12 +22,21 @@ export function sortByReleaseYear<T extends { releaseYear?: string; title?: stri
   order?: SearchSortOrder,
 ): T[] {
   const dir = order ?? loadSearchSortOrder();
-  return [...items].sort((a, b) => {
-    const ya = parseReleaseYear(a.releaseYear);
-    const yb = parseReleaseYear(b.releaseYear);
-    if (ya !== yb) return dir === 'oldest' ? ya - yb : yb - ya;
-    const ta = a.title ?? '';
-    const tb = b.title ?? '';
-    return ta.localeCompare(tb, undefined, { numeric: true });
-  });
+  // Parse each catalogue release year once, rather than per comparison.
+  // A per-sort collator preserves the current default locale and numeric
+  // title ordering without rebuilding the options for every year tie.
+  if (items.length < 2) return [...items];
+  const dated = items.map((item) => ({
+    item,
+    year: parseReleaseYear(item.releaseYear),
+    title: item.title ?? '',
+  }));
+  let collator: Intl.Collator | undefined;
+  return dated.sort((a, b) => {
+    if (a.year !== b.year) {
+      return dir === 'oldest' ? a.year - b.year : b.year - a.year;
+    }
+    collator ??= new Intl.Collator(undefined, { numeric: true });
+    return collator.compare(a.title, b.title);
+  }).map(({ item }) => item);
 }

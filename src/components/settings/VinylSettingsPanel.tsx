@@ -29,9 +29,9 @@ import { useTranslation } from '../../i18n';
 import SettingsSectionAnchor from './SettingsSectionAnchor';
 import { SETTINGS_SEARCH_ANCHORS } from './settingsSearchAnchors';
 
-const accentStyle = { color: 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))' };
+const accentStyle = { color: 'var(--ov-settings-action, hsl(var(--accent-h), var(--accent-s), var(--accent-l)))' };
 const accentBgSoft = {
-  backgroundColor: 'hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.12)',
+  backgroundColor: 'var(--ov-settings-active, hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.12))',
 };
 
 function vinylChipStyle(
@@ -42,7 +42,7 @@ function vinylChipStyle(
   return {
     borderRadius,
     borderColor: isActive
-      ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))'
+      ? 'var(--ov-settings-action, hsl(var(--accent-h), var(--accent-s), var(--accent-l)))'
       : 'var(--border)',
     ...(isActive ? accentBgSoft : cardStyle),
   };
@@ -267,7 +267,7 @@ export default function VinylSettingsPanel({
     return (
       <li
         key={addon.id}
-        className="flex items-start justify-between gap-3 p-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]"
+        className="flex items-start justify-between gap-3 p-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] ov-operational-surface"
       >
         <div className="flex gap-3 min-w-0">
           <div
@@ -312,7 +312,7 @@ export default function VinylSettingsPanel({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 settings-open-vinyl-operational settings-open-vinyl-vinyl">
       <div>
         <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
           {t('settings.vinyl.title')}
@@ -351,6 +351,7 @@ export default function VinylSettingsPanel({
                   onPatchVinylVisual({ artBlend: 85 });
                 }
               }}
+              aria-pressed={displayMode === opt.id}
               className="p-4 rounded-xl border text-left touch-manipulation transition-colors vinyl-settings-option"
               style={{
                 ...vinylChipStyle(displayMode === opt.id, borderRadius, cardStyle),
@@ -358,7 +359,7 @@ export default function VinylSettingsPanel({
             >
               <p
                 className="font-mono text-xs font-bold uppercase"
-                style={displayMode === opt.id ? accentStyle : { color: C.text }}
+                style={displayMode === opt.id ? accentStyle : { color: `var(--ov-settings-heading, ${C.text})` }}
               >
                 {t(opt.labelKey)}
               </p>
@@ -369,7 +370,7 @@ export default function VinylSettingsPanel({
       </div>
 
       {isManual ? (
-        <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+        <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: `var(--ov-settings-border, ${C.border})` }}>
           <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vinylOfficial} />
           <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
             {t('settings.vinyl.officialPresetsTitle')}
@@ -378,7 +379,7 @@ export default function VinylSettingsPanel({
           <ul className="space-y-2">{officialPresets.map((p) => renderPresetCard(p, true))}</ul>
         </div>
       ) : (
-        <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+        <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: `var(--ov-settings-border, ${C.border})` }}>
           <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vinylGenre} />
           <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
             {t('settings.vinyl.genreMappingTitle')}
@@ -417,7 +418,7 @@ export default function VinylSettingsPanel({
         </div>
       )}
 
-      <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+      <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: `var(--ov-settings-border, ${C.border})` }}>
         <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vinylVisuals} />
         <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
           {t('settings.vinyl.visualSlidersTitle')}
@@ -437,10 +438,11 @@ export default function VinylSettingsPanel({
               key={preset.id}
               type="button"
               onClick={() => onSetVinylVisuals({ ...VINYL_VISUAL_PRESETS[preset.id] })}
+              aria-pressed={isActive}
               className="px-3 py-1.5 rounded-lg border font-mono text-[10px] uppercase tracking-wider touch-manipulation transition-colors vinyl-settings-option"
               style={{
                 ...vinylChipStyle(isActive, borderRadius, cardStyle),
-                color: isActive ? undefined : C.text,
+                color: isActive ? undefined : `var(--ov-settings-heading, ${C.text})`,
                 ...(isActive ? accentStyle : {}),
               }}
             >
@@ -482,7 +484,7 @@ export default function VinylSettingsPanel({
         ))}
       </div>
 
-      <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: C.border }}>
+      <div className="settings-anchor-section border-t pt-6 space-y-4" style={{ borderColor: `var(--ov-settings-border, ${C.border})` }}>
         <SettingsSectionAnchor id={SETTINGS_SEARCH_ANCHORS.vinylCommunity} />
         <p className="font-mono text-xs font-bold uppercase tracking-widest" style={accentStyle}>
           {t('settings.vinyl.communityPacksTitle')}
@@ -506,7 +508,7 @@ export default function VinylSettingsPanel({
               return (
                 <li
                   key={addon.id}
-                  className="flex items-start justify-between gap-3 p-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]"
+                  className="flex items-start justify-between gap-3 p-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] ov-operational-surface"
                 >
                   <div className="flex gap-3 min-w-0">
                     <div
@@ -592,7 +594,7 @@ export default function VinylSettingsPanel({
             onClick={() => void onBrowseCatalog()}
             disabled={recordPlayerCatalogLoading}
             className="h-10 px-4 rounded-full border font-mono text-xs font-bold uppercase touch-manipulation"
-            style={{ borderColor: C.border, color: C.text }}
+            style={{ borderColor: `var(--ov-settings-border, ${C.border})`, color: `var(--ov-settings-heading, ${C.text})` }}
           >
             {recordPlayerCatalogLoading ? (
               <Loader2 className="w-4 h-4 animate-spin inline" />
@@ -603,7 +605,7 @@ export default function VinylSettingsPanel({
             type="button"
             onClick={() => void onImportClipboard()}
             className="h-10 px-4 rounded-full border font-mono text-xs font-bold uppercase touch-manipulation"
-            style={{ borderColor: C.border, color: C.text }}
+            style={{ borderColor: `var(--ov-settings-border, ${C.border})`, color: `var(--ov-settings-heading, ${C.text})` }}
           >
             {t('settings.vinyl.importClipboard')}
           </button>
@@ -614,7 +616,7 @@ export default function VinylSettingsPanel({
             {recordPlayerCatalog.map((entry) => (
               <li
                 key={entry.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--bg-card)]"
+                className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] ov-operational-surface"
               >
                 <div className="min-w-0">
                   <p className="font-bold text-[var(--text)] truncate">{entry.name}</p>

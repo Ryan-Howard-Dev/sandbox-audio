@@ -179,6 +179,63 @@ describe('desktop Sandbox Server defaults across restart', () => {
     expect(getTier34BaseUrl()).toBe('');
   });
 
+  it('does not reinterpret a temporarily unreadable explicit off mode as a missing desktop preference', async () => {
+    localStorage.setItem(MODE, 'off');
+    localStorage.setItem('sandbox_onboarding_complete', 'true');
+    const get = localStorage.getItem.bind(localStorage);
+    const deny = vi.spyOn(localStorage, 'getItem').mockImplementation(key => {
+      if (key === MODE) throw new DOMException('Transient WebView preference read denial', 'SecurityError');
+      return get(key);
+    });
+    try {
+      const settings = await bootDesktop();
+      expect(get(MODE)).toBe('off');
+      expect(get(BACKEND)).toBeNull();
+      expect(settings.loadSandboxServerMode()).toBe('off');
+      expect(settings.loadSandboxServerAutoStart()).toBe(false);
+      expect(dispatch).not.toHaveBeenCalled();
+    } finally { deny.mockRestore(); }
+    const restarted = await bootDesktop();
+    expect(restarted.loadSandboxServerMode()).toBe('off');
+    expect(restarted.loadOnboardingComplete()).toBe(true);
+  });
+
+  it('does not erase a configured backend when remote URL reading is temporarily denied', async () => {
+    const remote = 'http://192.0.2.10:3001';
+    localStorage.setItem(MODE, 'remote');
+    localStorage.setItem(REMOTE, remote);
+    localStorage.setItem(BACKEND, remote);
+    const get = localStorage.getItem.bind(localStorage);
+    const deny = vi.spyOn(localStorage, 'getItem').mockImplementation(key => {
+      if (key === REMOTE) throw new DOMException('Transient remote read denial','SecurityError');
+      return get(key);
+    });
+    try {
+      const settings = await bootDesktop();
+      expect(settings.syncTier34BackendUrlFromServerMode()).toBeNull();
+      expect(get(BACKEND)).toBe(remote);
+      expect(get(REMOTE)).toBe(remote);
+    } finally { deny.mockRestore(); }
+    const restarted = await bootDesktop();
+    expect(restarted.loadSandboxServerMode()).toBe('remote');
+    expect(localStorage.getItem(BACKEND)).toBe(remote);
+  });
+
+  it('does not auto-start the anchor when its explicit auto-start preference is temporarily unreadable', async () => {
+    localStorage.setItem(MODE, 'anchor');
+    localStorage.setItem('sandbox_server_auto_start','false');
+    const get = localStorage.getItem.bind(localStorage);
+    const deny = vi.spyOn(localStorage, 'getItem').mockImplementation(key => {
+      if (key === 'sandbox_server_auto_start') throw new DOMException('Transient auto-start read denial','SecurityError');
+      return get(key);
+    });
+    try {
+      const settings = await bootDesktop();
+      expect(settings.loadSandboxServerAutoStart()).toBe(false);
+      expect(get('sandbox_server_auto_start')).toBe('false');
+    } finally { deny.mockRestore(); }
+  });
+
   it('does not write server settings on a non-desktop boot', async () => {
     const settings = await bootDesktop(false);
     expect(settings.loadSandboxServerMode()).toBe('off');

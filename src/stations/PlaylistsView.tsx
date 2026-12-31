@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './MusicOpenVinyl.css';
 import { createPortal } from 'react-dom';
 import {
   Play,
@@ -376,7 +377,8 @@ function PillTab({
     <button
       type="button"
       onClick={onClick}
-      className={`px-4 py-2 rounded-sm font-mono text-[10px] font-bold uppercase tracking-wide border touch-manipulation transition-colors ${
+      aria-pressed={active}
+      className={`ov-playlist-console-tab px-4 py-2 rounded-sm font-mono text-[10px] font-bold uppercase tracking-wide border touch-manipulation transition-colors ${
         active
           ? 'bg-accent border-accent text-[var(--bg-void)]'
           : 'bg-slate-800/30 text-slate-400 border-slate-700/50 hover:bg-slate-800/60'
@@ -878,7 +880,7 @@ export default function PlaylistsView({
     return (
       <li key={pl.id}>
         <div
-          className={`relative group rounded-xl border bg-[var(--bg-card)] hover:border-accent transition-colors flex items-stretch ${
+          className={`ov-playlist-row relative group rounded-xl border bg-[var(--bg-card)] hover:border-accent transition-colors flex items-stretch ${
             mobile ? 'playlists-mobile-card' : ''
           } ${
             openPlaylistId === pl.id
@@ -1855,7 +1857,7 @@ export default function PlaylistsView({
             </div>
 
             {consoleTab === 'manual' && (
-              <div className="space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
+              <div className="ov-playlist-console-section space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-accent">Custom Compiler</p>
                 <p className="font-mono text-xs font-bold uppercase text-slate-300">Manual Creator</p>
                 <p className="font-mono text-[10px] text-[var(--text-mid)]">
@@ -1984,7 +1986,7 @@ export default function PlaylistsView({
             )}
 
             {consoleTab === 'smart' && (
-              <div className="space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
+              <div className="ov-playlist-console-section space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-accent">
                   Smart Playlist Engine
                 </p>
@@ -2202,7 +2204,7 @@ export default function PlaylistsView({
             )}
 
             {consoleTab === 'ai' && (
-              <div className="space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
+              <div className="ov-playlist-console-section space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-accent">Prompted playlist</p>
                 <p className="font-mono text-xs font-bold uppercase text-slate-300">Describe a vibe</p>
                 <p className="font-mono text-[10px] text-[var(--text-mid)]">
@@ -2230,7 +2232,7 @@ export default function PlaylistsView({
             )}
 
             {consoleTab === 'external' && (
-              <div className="space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
+              <div className="ov-playlist-console-section space-y-4 border border-[var(--border)] rounded-sm p-4 bg-[#06080f]">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wide text-accent flex items-center gap-1">
                   <Download className="w-3 h-3" /> External Transfer
                 </p>
@@ -2276,7 +2278,7 @@ export default function PlaylistsView({
                     importUrl.trim() && !importUrlReady
                       ? 'border-red-500/50'
                       : importUrlReady
-                        ? 'border-[#C2410C] ring-1 ring-[#C2410C]'
+                        ? 'border-[#C2410C] ring-1 ring-[#C2410C] ov-playlist-ready'
                         : ''
                   }`}
                 />
@@ -2339,6 +2341,8 @@ export default function PlaylistsView({
           setEditSmartRules(null);
         }}
         title={editTarget && isSmartPlaylist(editTarget) ? 'Edit smart playlist' : 'Edit playlist'}
+        overlayClassName="ov-music-modal-overlay"
+        panelClassName="ov-music-modal-panel"
         maxWidth="max-w-md"
         borderAccent
       >
@@ -2489,8 +2493,8 @@ export default function PlaylistsView({
         onClose={() => setOpenPlaylistId(null)}
         title={mobile ? undefined : openPlaylist ? displayPlaylistName(openPlaylist) : undefined}
         maxWidth={mobile ? 'max-w-none' : 'max-w-lg'}
-        overlayClassName={mobile ? 'playlists-mobile-modal-overlay' : ''}
-        panelClassName={mobile ? 'playlists-mobile-modal-panel' : ''}
+        overlayClassName={mobile ? 'ov-music-modal-overlay playlists-mobile-modal-overlay' : 'ov-music-modal-overlay'}
+        panelClassName={mobile ? 'ov-music-modal-panel playlists-mobile-modal-panel' : 'ov-music-modal-panel'}
         contentClassName={mobile ? 'playlists-mobile-modal-content' : ''}
         contentPadding={!mobile}
       >

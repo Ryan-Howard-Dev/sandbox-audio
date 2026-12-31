@@ -1,3 +1,5 @@
+import './SupportingOpenVinyl.css';
+import { useSupportingOpenVinylTone } from './useSupportingOpenVinylTone';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, FileJson, Shield } from 'lucide-react';
 import { subscribePlayHistory } from '../playHistory';
@@ -16,6 +18,19 @@ import {
   type TimeRange,
 } from '../listeningAnalytics';
 import { C } from './theme';
+const OV = {
+  card: `var(--ov-support-surface, ${C.card})`,
+  surface: `var(--ov-support-surface, ${C.surface})`,
+  bg: `var(--ov-support-surface, ${C.bg})`,
+  border: `var(--ov-support-line, ${C.border})`,
+  track: `var(--ov-support-track, ${C.border})`,
+  action: 'var(--ov-support-action, hsl(var(--accent-h), var(--accent-s), var(--accent-l)))',
+  text: `var(--ov-support-heading, ${C.text})`,
+  textMid: `var(--ov-support-secondary, ${C.textMid})`,
+  textDim: `var(--ov-support-secondary, ${C.textDim})`,
+  textLabel: `var(--ov-support-secondary, ${C.textLabel})`,
+};
+
 
 type InsightSegment = 'overview' | 'music' | 'podcast' | 'audiobook';
 
@@ -74,14 +89,14 @@ function RankList({
   const peak = maxScore(items);
   return (
     <div
-      className="rounded-sm border p-4"
-      style={{ backgroundColor: C.card, borderColor: C.border }}
+      className="rounded-sm border p-4 ov-insight-section"
+      style={{ backgroundColor: OV.card, borderColor: OV.border }}
     >
       <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent mb-3">
         {title}
       </p>
       {items.length === 0 ? (
-        <p className="font-mono text-xs" style={{ color: C.textDim }}>
+        <p className="font-mono text-xs" style={{ color: OV.textDim }}>
           {emptyLabel}
         </p>
       ) : (
@@ -90,36 +105,36 @@ function RankList({
             <li key={item.key} className="space-y-1">
               <div className="flex items-baseline justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-semibold truncate" style={{ color: C.text }}>
+                  <p className="font-mono text-xs font-semibold truncate" style={{ color: OV.text }}>
                     <span className="text-accent mr-2">{idx + 1}.</span>
                     {item.label}
                   </p>
                   {item.subtitle ? (
-                    <p className="font-mono text-[10px] truncate" style={{ color: C.textDim }}>
+                    <p className="font-mono text-[10px] truncate" style={{ color: OV.textDim }}>
                       {item.subtitle}
                     </p>
                   ) : null}
                 </div>
-                <span className="font-mono text-[10px] shrink-0 text-right" style={{ color: C.textMid }}>
+                <span className="font-mono text-[10px] shrink-0 text-right" style={{ color: OV.textMid }}>
                   {item.meaningfulPlays} listen{item.meaningfulPlays === 1 ? '' : 's'}
                   <br />
                   {formatCompletionPct(item.avgCompletionPct)} avg
                 </span>
               </div>
-              <div className="flex flex-wrap gap-x-3 font-mono text-[9px] uppercase tracking-wider" style={{ color: C.textDim }}>
+              <div className="flex flex-wrap gap-x-3 font-mono text-[9px] uppercase tracking-wider" style={{ color: OV.textDim }}>
                 <span>{formatMinutesHuman(item.minutes)}</span>
                 {item.skips > 0 ? <span>{item.skips} skip{item.skips === 1 ? '' : 's'}</span> : null}
                 {item.repeats > 0 ? <span>{item.repeats} repeat{item.repeats === 1 ? '' : 's'}</span> : null}
               </div>
               <div
                 className="h-1 rounded-full overflow-hidden"
-                style={{ backgroundColor: C.border }}
+                style={{ backgroundColor: OV.track }}
               >
                 <div
                   className="h-full rounded-full"
                   style={{
                     width: `${Math.max(4, (item.score / peak) * 100)}%`,
-                    backgroundColor: 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))',
+                    backgroundColor: OV.action,
                   }}
                 />
               </div>
@@ -135,7 +150,7 @@ function FormatSplit({ minutes }: { minutes: Record<MediaKind, number> }) {
   const total = FORMAT_SPLIT.reduce((sum, f) => sum + minutes[f.kind], 0);
   if (total <= 0) {
     return (
-      <p className="font-mono text-xs" style={{ color: C.textDim }}>
+      <p className="font-mono text-xs" style={{ color: OV.textDim }}>
         No listening in this range yet.
       </p>
     );
@@ -148,22 +163,22 @@ function FormatSplit({ minutes }: { minutes: Record<MediaKind, number> }) {
         return (
           <li key={f.kind} className="space-y-1">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-xs font-semibold" style={{ color: C.text }}>
+              <span className="font-mono text-xs font-semibold" style={{ color: OV.text }}>
                 {f.label}
               </span>
-              <span className="font-mono text-[10px]" style={{ color: C.textMid }}>
+              <span className="font-mono text-[10px]" style={{ color: OV.textMid }}>
                 {formatMinutesHuman(mins)} · {pct}%
               </span>
             </div>
             <div
               className="h-1.5 rounded-full overflow-hidden"
-              style={{ backgroundColor: C.border }}
+              style={{ backgroundColor: OV.track }}
             >
               <div
                 className="h-full rounded-full"
                 style={{
                   width: `${Math.max(2, pct)}%`,
-                  backgroundColor: 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))',
+                  backgroundColor: OV.action,
                 }}
               />
             </div>
@@ -179,6 +194,7 @@ export interface ListeningStatsViewProps {
 }
 
 export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) {
+  const openVinylTone = useSupportingOpenVinylTone();
   const [segment, setSegment] = useState<InsightSegment>('overview');
   const [range, setRange] = useState<TimeRange>('month');
   const [tick, setTick] = useState(0);
@@ -225,8 +241,8 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
   }, [wrapped]);
 
   return (
-    <div className="p-4 sm:p-6 max-w-4xl mx-auto w-full flex flex-col gap-6 min-h-0 flex-1 overflow-y-auto">
-      <header className="border-b pb-4" style={{ borderColor: C.border }}>
+    <div className="ov-support-station ov-listening-insights p-4 sm:p-6 max-w-4xl mx-auto w-full flex flex-col gap-6 min-h-0 flex-1 overflow-y-auto" data-ov-support-tone={openVinylTone}>
+      <header className="border-b pb-4" style={{ borderColor: OV.border }}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-accent mb-1">
@@ -235,7 +251,7 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
             <h2 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight">
               Your Listening
             </h2>
-            <p className="font-mono text-xs mt-2 max-w-xl" style={{ color: C.textMid }}>
+            <p className="font-mono text-xs mt-2 max-w-xl" style={{ color: OV.textMid }}>
               Privacy-first analytics stored only on this device. Rankings weight completion — skips under 30s or 50% do not count.
             </p>
           </div>
@@ -244,7 +260,7 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
               type="button"
               onClick={onBack}
               className="font-mono text-[10px] uppercase tracking-wider border px-3 py-2 rounded-sm touch-manipulation shrink-0"
-              style={{ borderColor: C.border, color: C.textMid }}
+              style={{ borderColor: OV.border, color: OV.textMid }}
             >
               Back
             </button>
@@ -253,15 +269,15 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
       </header>
 
       <div
-        className="flex items-start gap-3 p-4 rounded-sm border"
-        style={{ backgroundColor: C.surface, borderColor: C.border }}
+        className="flex items-start gap-3 p-4 rounded-sm border ov-insight-privacy"
+        style={{ backgroundColor: OV.surface, borderColor: OV.border }}
       >
         <Shield className="w-4 h-4 text-accent shrink-0 mt-0.5" strokeWidth={2} />
         <div>
-          <p className="font-mono text-xs font-semibold" style={{ color: C.text }}>
+          <p className="font-mono text-xs font-semibold" style={{ color: OV.text }}>
             Device-local storage only
           </p>
-          <p className="font-mono text-[11px] mt-1" style={{ color: C.textDim }}>
+          <p className="font-mono text-[11px] mt-1" style={{ color: OV.textDim }}>
             Play events and listening sessions live in browser localStorage via prefs storage. Nothing leaves your machine unless you export.
           </p>
         </div>
@@ -276,10 +292,11 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
                 key={seg.id}
                 type="button"
                 onClick={() => setSegment(seg.id)}
+                aria-pressed={active}
                 className="font-mono text-[11px] font-semibold uppercase tracking-wider px-3.5 py-2 border rounded-sm touch-manipulation"
                 style={{
-                  borderColor: active ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))' : C.border,
-                  color: active ? 'var(--accent-stroke)' : C.textMid,
+                  borderColor: active ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))' : OV.border,
+                  color: active ? 'var(--accent-stroke)' : OV.textMid,
                   backgroundColor: active
                     ? 'hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.12)'
                     : 'transparent',
@@ -292,7 +309,7 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: C.textLabel }}>
+          <p className="font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: OV.textLabel }}>
             Time range
           </p>
           <div className="flex flex-wrap gap-1">
@@ -303,10 +320,11 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
                   key={id}
                   type="button"
                   onClick={() => setRange(id)}
+                  aria-pressed={active}
                   className="font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 border rounded-sm touch-manipulation"
                   style={{
-                    borderColor: active ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))' : C.border,
-                    color: active ? 'var(--accent-stroke)' : C.textMid,
+                    borderColor: active ? 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))' : OV.border,
+                    color: active ? 'var(--accent-stroke)' : OV.textMid,
                     backgroundColor: active
                       ? 'hsl(var(--accent-h) var(--accent-s) var(--accent-l) / 0.1)'
                       : 'transparent',
@@ -321,8 +339,8 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
 
         {formatMinutes ? (
           <div
-            className="rounded-sm border p-4"
-            style={{ backgroundColor: C.card, borderColor: C.border }}
+            className="rounded-sm border p-4 ov-insight-section"
+            style={{ backgroundColor: OV.card, borderColor: OV.border }}
           >
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent mb-3">
               By format
@@ -348,8 +366,8 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
 
         {segment === 'overview' ? (
           <div
-            className="rounded-sm border p-4"
-            style={{ backgroundColor: C.card, borderColor: C.border }}
+            className="rounded-sm border p-4 ov-insight-section"
+            style={{ backgroundColor: OV.card, borderColor: OV.border }}
           >
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent mb-3">
               Listening sessions
@@ -377,7 +395,7 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
             type="button"
             onClick={exportRangeJson}
             className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider border px-3 py-2 rounded-sm touch-manipulation"
-            style={{ borderColor: C.border, color: C.textMid }}
+            style={{ borderColor: OV.border, color: OV.textMid }}
           >
             <FileJson className="w-3.5 h-3.5" />
             Export JSON report
@@ -403,23 +421,23 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
         </div>
       </section>
 
-      <section className="space-y-4 pt-2 border-t" style={{ borderColor: C.border }}>
+      <section className="space-y-4 pt-2 border-t" style={{ borderColor: OV.border }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent">
               Local Wrapped
             </p>
-            <p className="font-mono text-xs mt-1" style={{ color: C.textDim }}>
+            <p className="font-mono text-xs mt-1" style={{ color: OV.textDim }}>
               Annual summary card — export as image or JSON.
             </p>
           </div>
           <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
-            <span style={{ color: C.textMid }}>Year</span>
+            <span style={{ color: OV.textMid }}>Year</span>
             <select
               value={wrappedYear}
               onChange={(e) => setWrappedYear(Number(e.target.value))}
               className="border rounded-sm px-2 py-1.5 bg-transparent"
-              style={{ borderColor: C.border, color: C.text }}
+              style={{ borderColor: OV.border, color: OV.text }}
             >
               {years.map((y) => (
                 <option key={y} value={y}>
@@ -431,20 +449,20 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
         </div>
 
         <div
-          className="rounded-sm border p-6 sm:p-8 max-w-lg"
-          style={{ backgroundColor: C.bg, borderColor: 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))' }}
+          className="rounded-sm border p-6 sm:p-8 max-w-lg ov-wrapped-preview"
+          style={{ backgroundColor: OV.bg, borderColor: 'hsl(var(--accent-h), var(--accent-s), var(--accent-l))' }}
         >
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
             Local Wrapped
           </p>
           <h3 className="font-display text-5xl font-black mt-2">{wrappedYear}</h3>
-          <p className="font-mono text-[10px] uppercase tracking-wider mt-1" style={{ color: C.textDim }}>
+          <p className="font-mono text-[10px] uppercase tracking-wider mt-1" style={{ color: OV.textDim }}>
             Privacy-first · device only
           </p>
 
           <div className="grid grid-cols-2 gap-4 mt-8">
             <div>
-              <p className="font-mono text-[10px] uppercase" style={{ color: C.textDim }}>
+              <p className="font-mono text-[10px] uppercase" style={{ color: OV.textDim }}>
                 Minutes
               </p>
               <p className="font-display text-3xl font-bold mt-1">
@@ -452,13 +470,13 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
               </p>
             </div>
             <div>
-              <p className="font-mono text-[10px] uppercase" style={{ color: C.textDim }}>
+              <p className="font-mono text-[10px] uppercase" style={{ color: OV.textDim }}>
                 Meaningful plays
               </p>
               <p className="font-display text-3xl font-bold mt-1">{wrapped.meaningfulPlays}</p>
             </div>
             <div>
-              <p className="font-mono text-[10px] uppercase" style={{ color: C.textDim }}>
+              <p className="font-mono text-[10px] uppercase" style={{ color: OV.textDim }}>
                 Avg completion
               </p>
               <p className="font-display text-3xl font-bold mt-1">
@@ -466,7 +484,7 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
               </p>
             </div>
             <div>
-              <p className="font-mono text-[10px] uppercase" style={{ color: C.textDim }}>
+              <p className="font-mono text-[10px] uppercase" style={{ color: OV.textDim }}>
                 Skips
               </p>
               <p className="font-display text-3xl font-bold mt-1">{wrapped.skipCount}</p>
@@ -494,7 +512,7 @@ export default function ListeningStatsView({ onBack }: ListeningStatsViewProps) 
             type="button"
             onClick={exportWrappedJson}
             className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider border px-3 py-2 rounded-sm touch-manipulation"
-            style={{ borderColor: C.border, color: C.textMid }}
+            style={{ borderColor: OV.border, color: OV.textMid }}
           >
             <FileJson className="w-3.5 h-3.5" />
             Export wrapped JSON
@@ -518,15 +536,15 @@ function StatCard({
 }) {
   return (
     <div
-      className={`rounded-sm border p-4 ${className}`}
-      style={{ backgroundColor: C.card, borderColor: C.border }}
+      className={`rounded-sm border p-4 ov-insight-stat ${className}`}
+      style={{ backgroundColor: OV.card, borderColor: OV.border }}
     >
-      <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: C.textDim }}>
+      <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: OV.textDim }}>
         {label}
       </p>
       <p className="font-display text-2xl font-bold mt-2">{value}</p>
       {hint ? (
-        <p className="font-mono text-[9px] uppercase tracking-wider mt-1" style={{ color: C.textDim }}>
+        <p className="font-mono text-[9px] uppercase tracking-wider mt-1" style={{ color: OV.textDim }}>
           {hint}
         </p>
       ) : null}
@@ -537,10 +555,10 @@ function StatCard({
 function SessionStat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: C.textDim }}>
+      <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: OV.textDim }}>
         {label}
       </p>
-      <p className="font-mono text-sm font-semibold mt-1" style={{ color: C.text }}>
+      <p className="font-mono text-sm font-semibold mt-1" style={{ color: OV.text }}>
         {value}
       </p>
     </div>
@@ -550,10 +568,10 @@ function SessionStat({ label, value }: { label: string; value: string }) {
 function WrappedHighlight({ label, value }: { label: string; value?: string }) {
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: C.textDim }}>
+      <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: OV.textDim }}>
         {label}
       </p>
-      <p className="font-mono text-sm font-semibold mt-1 truncate" style={{ color: C.text }}>
+      <p className="font-mono text-sm font-semibold mt-1 truncate" style={{ color: OV.text }}>
         {value?.trim() || '—'}
       </p>
     </div>

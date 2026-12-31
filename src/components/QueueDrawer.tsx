@@ -155,6 +155,19 @@ type DrawerMoveIntent = {
   source: HTMLButtonElement | null;
 };
 
+const DRAWER_DRAG_TOKEN_TYPE = 'application/x-sandbox-queue-drag';
+// Drag authority must not restart when the drawer unmounts. Each mounted
+// drawer shares this module-session sequence; exhaustion fails closed.
+let nextDrawerDragToken = 0;
+type DrawerDragIntent = {
+  token: string;
+  queue: MediaEnvelope[];
+  queueIndex: number;
+  rows: MediaEnvelope[];
+  from: number;
+  source: MediaEnvelope;
+};
+
 /** Reconcile queue occurrences by reference, applying the requested move to occurrence tokens
  * only when the authoritative next order exactly matches AND differs observably from before.
  * Identical-reference swaps with no visible order change cannot prove acknowledgement:
@@ -242,7 +255,9 @@ function QueueRow({
   dragRelativeIndex,
   upNextCount,
   onRemove,
-  onReorderUpNext,
+  onBeginDrag,
+  onEndDrag,
+  onDropDrag,
   onMoveButton,
   onGoToArtist,
   onGoToAlbum,
@@ -255,7 +270,9 @@ function QueueRow({
   dragRelativeIndex?: number;
   upNextCount?: number;
   onRemove?: (index: number) => void;
-  onReorderUpNext?: (from: number, to: number) => void;
+  onBeginDrag?: (from: number, transfer: DataTransfer) => boolean;
+  onEndDrag?: () => void;
+  onDropDrag?: (to: number, transfer: DataTransfer) => void;
   onMoveButton?: (from: number, to: number, source: HTMLButtonElement) => void;
   onGoToArtist?: (artist: string) => void;
   onGoToAlbum?: (artist: string, album: string) => void;
@@ -270,22 +287,21 @@ function QueueRow({
     <div
       draggable={draggable}
       onDragStart={(e) => {
-        if (dragRelativeIndex === undefined) return;
+        if (!draggable || dragRelativeIndex === undefined || !onBeginDrag?.(dragRelativeIndex, e.dataTransfer)) {
+          e.preventDefault();
+          return;
+        }
         setDragging(true);
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', String(dragRelativeIndex));
       }}
-      onDragEnd={() => setDragging(false)}
+      onDragEnd={() => { setDragging(false); onEndDrag?.(); }}
       onDragOver={(e) => {
         if (!draggable) return;
         e.preventDefault();
       }}
       onDrop={(e) => {
-        if (!draggable || dragRelativeIndex === undefined || !onReorderUpNext) return;
+        if (!draggable || dragRelativeIndex === undefined || !onDropDrag) return;
         e.preventDefault();
-        const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
-        if (Number.isNaN(from) || from === dragRelativeIndex) return;
-        onReorderUpNext(from, dragRelativeIndex);
+        onDropDrag(dragRelativeIndex, e.dataTransfer);
         setDragging(false);
       }}
       className={`queue-drawer-row group ${muted ? 'queue-drawer-row--muted' : ''} ${
@@ -401,8 +417,14 @@ export default function QueueDrawer({
   );
   const committedOccurrences = useRef<{ entries: DrawerOccurrence[]; nextKey: number }>({ entries: [], nextKey: 0 });
   const pendingMove = useRef<DrawerMoveIntent | null>(null);
+  const dragIntent = useRef<DrawerDragIntent | null>(null);
   const upNextListRef = useRef<HTMLUListElement>(null);
-  const allowReorder = canReorderDrawerUpNext(playQueue, queueIndex, upNext);
+  // The queue projection already depends on immutable queue/index inputs.
+  // Unrelated playback renders must not scan every suffix entry again.
+  const allowReorder = useMemo(
+    () => canReorderDrawerUpNext(playQueue, queueIndex, upNext),
+    [playQueue, queueIndex, upNext],
+  );
   const absoluteIndices = useMemo(
     () => drawerAbsoluteIndices(playQueue, upNext, queueIndex, nowPlaying),
     [playQueue, upNext, queueIndex, nowPlaying],
@@ -415,13 +437,18 @@ export default function QueueDrawer({
   useLayoutEffect(() => {
     committedOccurrences.current = occurrenceState;
     const intent = pendingMove.current;
+    const drag = dragIntent.current;
+    if (!open || activeTab !== 'queue' ||
+        (drag && (drag.queue !== playQueue || drag.queueIndex !== queueIndex || drag.rows !== upNext))) {
+      dragIntent.current = null;
+    }
     if (!open || activeTab !== 'queue') {
       pendingMove.current = null;
     } else if (intent && intent.before !== upNext) {
       pendingMove.current = null;
       if (allowReorder && occurrenceState.matched) followDrawerMoveFocus(intent, upNextListRef.current, upNext.length);
     }
-  }, [occurrenceState, upNext, open, activeTab, allowReorder]);
+  }, [occurrenceState, upNext, open, activeTab, allowReorder, playQueue, queueIndex]);
 
   useLayoutEffect(() => {
     if (!open || activeTab !== 'queue') return;
@@ -439,8 +466,40 @@ export default function QueueDrawer({
   const requestMove = (from: number, to: number, source: HTMLButtonElement | null = null) => {
     if (!allowReorder || !Number.isInteger(from) || !Number.isInteger(to) ||
         from < 0 || to < 0 || from >= upNext.length || to >= upNext.length || from === to) return;
+    // A memo is a display optimisation, not authority to move a stale row.
+    if (!canReorderDrawerUpNext(playQueue, queueIndex, upNext)) return;
     pendingMove.current = { before: upNext, from, to, source: source === document.activeElement ? source : null };
     onReorderUpNext(from, to);
+  };
+  const beginDrag = (from: number, transfer: DataTransfer): boolean => {
+    dragIntent.current = null;
+    if (!open || activeTab !== 'queue' || !allowReorder || !Number.isInteger(from) ||
+        from < 0 || from >= upNext.length || !canReorderDrawerUpNext(playQueue, queueIndex, upNext)) return false;
+    if (nextDrawerDragToken >= Number.MAX_SAFE_INTEGER) return false;
+    const token = String(++nextDrawerDragToken);
+    try {
+      transfer.effectAllowed = 'move';
+      transfer.setData('text/plain', String(from));
+      transfer.setData(DRAWER_DRAG_TOKEN_TYPE, token);
+    } catch {
+      return false;
+    }
+    dragIntent.current = { token, queue: playQueue, queueIndex, rows: upNext, from, source: upNext[from] };
+    return true;
+  };
+  const endDrag = () => { dragIntent.current = null; };
+  const dropDrag = (to: number, transfer: DataTransfer) => {
+    const intent = dragIntent.current;
+    dragIntent.current = null; // A drag authorizes at most one drop.
+    if (!intent || !open || activeTab !== 'queue' || intent.queue !== playQueue ||
+        intent.queueIndex !== queueIndex || intent.rows !== upNext || upNext[intent.from] !== intent.source) return;
+    try {
+      if (transfer.getData(DRAWER_DRAG_TOKEN_TYPE) !== intent.token ||
+          transfer.getData('text/plain') !== String(intent.from)) return;
+    } catch {
+      return;
+    }
+    requestMove(intent.from, to);
   };
   const currentId = nowPlaying?.envelopeId;
   const previouslyPlayed = useMemo(
@@ -596,7 +655,9 @@ export default function QueueDrawer({
                             dragRelativeIndex={relIdx}
                             upNextCount={upNext.length}
                             onRemove={onRemove}
-                            onReorderUpNext={requestMove}
+                            onBeginDrag={beginDrag}
+                            onEndDrag={endDrag}
+                            onDropDrag={dropDrag}
                             onMoveButton={requestMove}
                           />
                         </li>

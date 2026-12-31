@@ -3,7 +3,7 @@
  */
 
 import { firstRunGetItem, firstRunRemoveItem, firstRunSetItem } from './firstRunStorage';
-import { prefsGetItem, prefsRemoveItem, prefsSetItem } from './prefsStorage';
+import { prefsGetItem, prefsReadItemChecked, prefsRemoveItem, prefsSetItem, prefsWriteBatchChecked } from './prefsStorage';
 import { getCastRuntime } from './castPlatform';
 import { isWifiNetwork } from './networkPlayPolicy';
 import { isAndroid, isCapacitorNative, isTauri } from './platformEnv';
@@ -403,62 +403,121 @@ const SERVER_AUTO_START_KEY = 'sandbox_server_auto_start';
 const SERVER_SETUP_COMPLETE_KEY = 'sandbox_server_setup_complete_v1';
 const TIER34_BACKEND_KEY = 'sandbox_tier34_backend_url';
 
-/** Keep sandbox_tier34_backend_url aligned with vault server mode / remote URL. */
+// A rollback can itself be denied. Suppress server routing for this session
+// until a deliberate, successfully verified configuration clears uncertainty.
+let serverPrefsUncertain = false;
+
+// A successful explicit selection is a new authority generation, even A → B → A.
+// A WebView is not a cross-window transaction; observe delivered storage events
+// as well as this module's own committed changes.
+let serverSelectionEpoch = 0;
+let selectionStorageWindow: Window | null = null;
+export function advanceSandboxServerSelectionEpoch(): void { serverSelectionEpoch += 1; }
+export function getSandboxServerSelectionEpoch(): number {
+  if (typeof window !== 'undefined' && window !== selectionStorageWindow &&
+      typeof window.addEventListener === 'function') {
+    selectionStorageWindow = window;
+    window.addEventListener('storage', (event) => {
+      if (event.key === null || [SERVER_MODE_KEY, SERVER_REMOTE_URL_KEY, TIER34_BACKEND_KEY,
+        'sandbox_data_persistence'].includes(event.key)) advanceSandboxServerSelectionEpoch();
+    });
+  }
+  return serverSelectionEpoch;
+}
+
+function commitServerPrefs(changes: Readonly<Record<string, string | null>>): boolean {
+  const result = prefsWriteBatchChecked(changes);
+  if (!result.rollbackOk) {
+    serverPrefsUncertain = true;
+    advanceSandboxServerSelectionEpoch();
+  }
+  return result.ok;
+}
+
+function desiredServerBackend(mode: SandboxServerMode, remote?: string): { ok: boolean; url: string | null } {
+  if (mode === 'off') return { ok: true, url: null };
+  if (mode === 'anchor') return { ok: true, url: SANDBOX_SERVER_ANCHOR_URL };
+  if (remote !== undefined) return { ok: true, url: remote.trim() || null };
+  const stored = prefsReadItemChecked(SERVER_REMOTE_URL_KEY);
+  return { ok: stored.ok, url: stored.value?.trim() || null };
+}
+
+/** Keep the derived backend in sync only through a confirmed, non-evicting write. */
 export function syncTier34BackendUrlFromServerMode(): string | null {
-  const mode = loadSandboxServerMode();
-  if (mode === 'anchor') {
-    prefsSetItem(TIER34_BACKEND_KEY, SANDBOX_SERVER_ANCHOR_URL);
-    return SANDBOX_SERVER_ANCHOR_URL;
-  }
-  if (mode === 'remote') {
-    const remote = loadSandboxServerRemoteUrl().trim();
-    if (remote) {
-      prefsSetItem(TIER34_BACKEND_KEY, remote);
-      return remote;
-    }
-  }
-  // A remote mode without a usable URL must not retain the previous backend.
-  if (mode === 'off' || mode === 'remote') {
-    prefsRemoveItem(TIER34_BACKEND_KEY);
-    return null;
-  }
-  return null;
+  const mode = readSandboxServerModeChecked();
+  if (mode === null) return null;
+  const desired = desiredServerBackend(mode);
+  if (!desired.ok || !commitServerPrefs({ [TIER34_BACKEND_KEY]: desired.url })) return null;
+  return desired.url;
+}
+
+export function readSandboxServerModeChecked(): SandboxServerMode | null {
+  if (serverPrefsUncertain) return null;
+  const stored = prefsReadItemChecked(SERVER_MODE_KEY);
+  if (!stored.ok) return null;
+  const v = stored.value;
+  if (v === 'off' || v === 'remote' || v === 'anchor') return v;
+  // Only genuine absence is a first-run default; unknown stored values are not authority.
+  return v === null ? (isTauri() ? 'anchor' : 'off') : null;
+}
+
+/** Desktop active endpoint must match the readable canonical selection and stored derivation. */
+export function getSandboxServerEndpointChecked(): string | null {
+  const mode = readSandboxServerModeChecked();
+  if (mode === null || mode === 'off') return null;
+  const desired = desiredServerBackend(mode);
+  const stored = prefsReadItemChecked(TIER34_BACKEND_KEY);
+  if (!desired.ok || !desired.url || !stored.ok || stored.value?.trim() !== desired.url) return null;
+  return desired.url;
 }
 
 export function loadSandboxServerMode(): SandboxServerMode {
-  const v = prefsGetItem(SERVER_MODE_KEY);
-  if (v === 'off' || v === 'remote' || v === 'anchor') return v;
-  if (isTauri()) return 'anchor';
-  return 'off';
+  return readSandboxServerModeChecked() ?? 'off';
 }
 
-/** First-run desktop defaults — anchor mode + backend URL without manual setup. */
+/** First-run desktop defaults only when storage confirms the mode is genuinely absent. */
 export function ensureDesktopSandboxDefaults(): void {
-  if (!isTauri()) return;
-  if (prefsGetItem(SERVER_MODE_KEY) == null) {
+  if (!isTauri() || serverPrefsUncertain) return;
+  const stored = prefsReadItemChecked(SERVER_MODE_KEY);
+  if (!stored.ok) return;
+  if (stored.value === null) {
     saveSandboxServerMode('anchor');
     return;
   }
-  // A stored off mode is an explicit locker-only preference, not a missing default.
   syncTier34BackendUrlFromServerMode();
 }
 
-export function saveSandboxServerMode(mode: SandboxServerMode): void {
-  prefsSetItem(SERVER_MODE_KEY, mode);
-  syncTier34BackendUrlFromServerMode();
+/** Commit mode and any explicit remote URL together; no success event until readback. */
+export function saveSandboxServerConfiguration(mode: SandboxServerMode, remoteUrl?: string): boolean {
+  if (!prefsReadItemChecked(SERVER_MODE_KEY).ok) return false;
+  const desired = desiredServerBackend(mode, remoteUrl);
+  if (!desired.ok) return false;
+  // The derived backend comes first; the authoritative mode is committed last.
+  const changes: Record<string, string | null> = { [TIER34_BACKEND_KEY]: desired.url };
+  if (mode === 'remote' && remoteUrl !== undefined) changes[SERVER_REMOTE_URL_KEY] = remoteUrl.trim();
+  changes[SERVER_MODE_KEY] = mode;
+  if (!commitServerPrefs(changes)) return false;
+  serverPrefsUncertain = false;
+  advanceSandboxServerSelectionEpoch();
   window.dispatchEvent(new Event('sandbox-settings-change'));
+  return true;
+}
+
+export function saveSandboxServerMode(mode: SandboxServerMode): boolean {
+  return saveSandboxServerConfiguration(mode);
 }
 
 export function loadSandboxServerRemoteUrl(): string {
   return prefsGetItem(SERVER_REMOTE_URL_KEY)?.trim() || '';
 }
 
-export function saveSandboxServerRemoteUrl(url: string): void {
-  prefsSetItem(SERVER_REMOTE_URL_KEY, url.trim());
-  if (loadSandboxServerMode() === 'remote') {
-    syncTier34BackendUrlFromServerMode();
-  }
+export function saveSandboxServerRemoteUrl(url: string): boolean {
+  const mode = readSandboxServerModeChecked();
+  if (mode === null) return false;
+  if (mode === 'remote') return saveSandboxServerConfiguration(mode, url);
+  if (!commitServerPrefs({ [SERVER_REMOTE_URL_KEY]: url.trim() })) return false;
   window.dispatchEvent(new Event('sandbox-settings-change'));
+  return true;
 }
 
 export function loadSandboxServerDownloadToLocker(): boolean {
@@ -471,14 +530,15 @@ export function saveSandboxServerDownloadToLocker(enabled: boolean): void {
 }
 
 export function loadSandboxServerAutoStart(): boolean {
-  const stored = prefsGetItem(SERVER_AUTO_START_KEY);
-  if (stored != null) return loadBool(SERVER_AUTO_START_KEY, false);
+  const stored = prefsReadItemChecked(SERVER_AUTO_START_KEY);
+  if (!stored.ok) return false;
+  if (stored.value !== null) return stored.value === 'true';
   return loadSandboxServerMode() === 'anchor';
 }
 
 export function saveSandboxServerAutoStart(enabled: boolean): boolean {
   const value = String(enabled);
-  if (!prefsSetItem(SERVER_AUTO_START_KEY, value) || prefsGetItem(SERVER_AUTO_START_KEY) !== value) return false;
+  if (!commitServerPrefs({ [SERVER_AUTO_START_KEY]: value })) return false;
   window.dispatchEvent(new Event('sandbox-settings-change'));
   return true;
 }

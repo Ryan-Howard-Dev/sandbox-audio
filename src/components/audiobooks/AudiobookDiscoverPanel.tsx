@@ -75,25 +75,30 @@ type SourceFilter = 'all' | AudiobookCatalogSource;
  * Returns the raw URL for playback metadata (lock screen) and the proxied one for display.
  */
 function useAudiobookCover(
-  book: Pick<AudiobookCatalogBook, 'title' | 'author' | 'artworkUrl'> | null,
+  book: Pick<AudiobookCatalogBook, 'id' | 'title' | 'author' | 'artworkUrl'> | null,
 ): { raw?: string; display?: string } {
-  const [resolvedArt, setResolvedArt] = useState<string | undefined>(book?.artworkUrl);
   const title = book?.title;
   const author = book?.author;
-  const artworkUrl = book?.artworkUrl;
+  const artworkUrl = book?.artworkUrl?.trim() || undefined;
+  // Bind resolved artwork to the complete selected book identity, not the previous render.
+  const identity = JSON.stringify([book?.id, title, author]);
+  const [resolved, setResolved] = useState<{ identity: string; raw?: string } | null>(null);
   useEffect(() => {
-    setResolvedArt(artworkUrl);
+    setResolved(null);
     if (artworkUrl || !title) return;
     let cancelled = false;
     void resolveAudiobookCover(title, author ?? '').then((url) => {
-      if (!cancelled && url) setResolvedArt(url);
+      if (!cancelled && url) setResolved({ identity, raw: url });
     });
     return () => {
       cancelled = true;
     };
-  }, [artworkUrl, title, author]);
+  }, [identity, artworkUrl, title, author]);
 
-  return { raw: resolvedArt, display: proxiedArtworkUrl(resolvedArt) };
+  // Explicit source art must take effect on the very first render. A pending previous
+  // result cannot enter this book's detail view, playback envelope or persisted progress.
+  const raw = artworkUrl ?? (resolved?.identity === identity ? resolved.raw : undefined);
+  return { raw, display: proxiedArtworkUrl(raw) };
 }
 
 function BookCard({
@@ -351,46 +356,31 @@ const AUDIOBOOK_DISCOVER_CATEGORIES: { id: string; label: string; query: string 
 ];
 
 const GENERIC_AUTHOR_RE =
-  /^(various|unknown|librivox|golden audiobooks|audiobooks?4soul|loyal ?books|lit ?2 ?go|learn ?out ?loud)$/i;
-const AUDIOBOOK_SUFFIX_RE =
-  /\b(full\s+)?audio[\s-]?books?(\s+online)?\b|\bonline\b|\bfree\b|\bunabridged\b|\bfull\b/gi;
+  /^(various(?: authors)?|unknown(?: author)?|n\/a|rss|librivox|golden audiobooks|audiobooks?4soul|loyal ?books|lit ?2 ?go|learn ?out ?loud)$/i;
 
-/**
- * Catalog titles often look like "Author – Book Title Audiobook" (Golden Audiobooks etc.).
- * Open Library needs just the book title (+ real author), so strip the author prefix and the
- * "audiobook/online/free" suffixes before searching.
- */
-function cleanBookQuery(title: string, author: string): { title: string; author: string } {
-  let t = title.trim();
-  let a = author.trim();
-  const dash = t.match(/^(.+?)\s*[–—-]\s*(.+)$/);
-  if (dash) {
-    const before = dash[1]!.trim();
-    const after = dash[2]!.trim();
-    // If the catalog "author" is really a source name, the part before the dash is the author.
-    if ((GENERIC_AUTHOR_RE.test(a) || !a) && before && before.length < 40) {
-      a = before;
-    }
-    t = after;
-  }
-  t = t.replace(AUDIOBOOK_SUFFIX_RE, '').replace(/\s+/g, ' ').trim();
-  if (GENERIC_AUTHOR_RE.test(a)) a = '';
-  return { title: t, author: a };
+function normalizeCoverIdentity(value: string): string {
+  return value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** Open Library cover lookup (keyless) for books whose catalog gave no artwork. */
+/**
+ * Backfilled cover art is optional: a ranked result is not proof of book identity.
+ * Catalog entries with absent/unreliable identity use the generic fallback. Never
+ * infer an author from a title or choose a different work after a title-only retry.
+ */
 const audiobookCoverCache = new Map<string, string | null>();
 async function resolveAudiobookCover(
   rawTitle: string,
   rawAuthor: string,
 ): Promise<string | undefined> {
-  const { title, author } = cleanBookQuery(rawTitle, rawAuthor);
-  if (!title) return undefined;
-  const key = `${title}|${author}`.toLowerCase();
+  const title = rawTitle.trim();
+  const author = rawAuthor.trim();
+  if (!title || !author || GENERIC_AUTHOR_RE.test(author)) return undefined;
+  const titleKey = normalizeCoverIdentity(title);
+  const authorKey = normalizeCoverIdentity(author);
+  const key = JSON.stringify([titleKey, authorKey]);
   if (audiobookCoverCache.has(key)) return audiobookCoverCache.get(key) ?? undefined;
   try {
-    const params = new URLSearchParams({ title, limit: '1' });
-    if (author) params.set('author', author);
+    const params = new URLSearchParams({ title, author, limit: '5', fields: 'title,author_name,cover_i' });
     const res = await fetch(`https://openlibrary.org/search.json?${params.toString()}`, {
       signal: AbortSignal.timeout(7000),
       headers: { Accept: 'application/json' },
@@ -399,19 +389,17 @@ async function resolveAudiobookCover(
       audiobookCoverCache.set(key, null);
       return undefined;
     }
-    const data = (await res.json()) as { docs?: Array<{ cover_i?: number }> };
-    let coverId = data.docs?.[0]?.cover_i;
-    // Retry title-only if the author-qualified search found no cover.
-    if (!coverId && author) {
-      const res2 = await fetch(
-        `https://openlibrary.org/search.json?${new URLSearchParams({ title, limit: '1' }).toString()}`,
-        { signal: AbortSignal.timeout(7000), headers: { Accept: 'application/json' } },
-      );
-      if (res2.ok) {
-        const data2 = (await res2.json()) as { docs?: Array<{ cover_i?: number }> };
-        coverId = data2.docs?.[0]?.cover_i;
-      }
+    const data = (await res.json()) as { docs?: Array<{ title?: unknown; author_name?: unknown; cover_i?: unknown }> };
+    const coverIds = new Set<number>();
+    for (const doc of Array.isArray(data.docs) ? data.docs : []) {
+      if (!doc || typeof doc.title !== 'string' || normalizeCoverIdentity(doc.title) !== titleKey) continue;
+      if (!Array.isArray(doc.author_name) ||
+        !doc.author_name.some((name) => typeof name === 'string' && normalizeCoverIdentity(name) === authorKey)) continue;
+      if (typeof doc.cover_i !== 'number' || !Number.isSafeInteger(doc.cover_i) || doc.cover_i <= 0) continue;
+      coverIds.add(doc.cover_i);
     }
+    // A conflicting cover identity is ambiguous. Prefer admitted source art or generic.
+    const coverId = coverIds.size === 1 ? [...coverIds][0] : undefined;
     const url = coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null;
     audiobookCoverCache.set(key, url);
     return url ?? undefined;

@@ -37,7 +37,7 @@
     "navBadge": "{label}, {count} new"
   },
   "login": {
-    "appName": "Sandbox Music",
+    "appName": "Sandbox Audio",
     "title": "系统登录",
     "placeholder": "输入个人资料名称",
     "enterStation": "进入电台"
@@ -55,7 +55,7 @@
       "finish": "Done"
     },
     "welcome": {
-      "headline": "Welcome to Sandbox Music",
+      "headline": "Welcome to Sandbox Audio",
       "body": "Your local-first music console. Personalize your station in a few quick steps — or skip anytime.",
       "desktopBody": "Your music, on your device. Store files in your locker, play your library, and optionally connect Sandbox Server on your network. A few quick steps — or skip anytime."
     },
@@ -78,13 +78,13 @@
       "pathAria": "Music storage folder",
       "browse": "Browse",
       "browseDesktopOnly": "Folder picking requires the desktop app",
-      "desktopFootnote": "Leave blank to use the default app storage. You can change this later in Settings → Vault.",
-      "mobileNote": "On this device, Locker uses private app storage. Cross-device sync is available via Settings → Vault.",
+      "desktopFootnote": "Leave blank to use the default app storage. You can change this later in Settings → Storage.",
+      "mobileNote": "On this device, Locker uses private app storage. Cross-device sync is available via Settings → Storage.",
       "mobilePathDefault": "App storage on this device",
       "webNote": "In the browser, Locker is stored locally in this profile. For a disk folder, use the desktop app.",
       "webPathDefault": "Browser profile storage",
       "webDesktopCta": "Use the desktop app to choose a folder on disk.",
-      "settingsLater": "Skip if unsure — you can set this anytime in Settings → Vault."
+      "settingsLater": "Skip if unsure — you can set this anytime in Settings → Storage."
     },
     "server": {
       "title": "Sandbox Server",
@@ -110,10 +110,10 @@
       "dlnaTitle": "Sonos & network speakers — in this app",
       "dlnaHint": "With Sandbox Server running on your network, use the Cast button on the player and tap Scan network to find Sonos or UPnP speakers. Playback stays in the desktop app — no browser needed.",
       "chromecastTitle": "Chromecast & TV receivers",
-      "chromecastHint": "Cast audio or the visualizer to Chromecast, Android TV, or NVIDIA Shield. Open Sandbox Music in Chrome or Edge on this PC (same Wi‑Fi as your TV).",
+      "chromecastHint": "Cast audio or the visualizer to Chromecast, Android TV, or NVIDIA Shield. Open Sandbox Audio in Chrome or Edge on this PC (same Wi‑Fi as your TV).",
       "openBrowser": "Open in Browser to Cast",
       "settingsLater": "You can also find this under Settings → Fidelity → Sandbox Cast.",
-      "hint": "The desktop app WebView cannot run Google Cast. Keep using Sandbox Music here for playback — open the same app in Chrome or Edge when you want to cast audio or the visualizer to a TV on your Wi‑Fi."
+      "hint": "The desktop app WebView cannot run Google Cast. Keep using Sandbox Audio here for playback — open the same app in Chrome or Edge when you want to cast audio or the visualizer to a TV on your Wi‑Fi."
     },
     "finish": {
       "headline": "You're all set",
@@ -221,7 +221,7 @@
   },
   "home": {
     "searchPrompt": "在上方搜索以开始播放",
-    "welcomeTagline": "欢迎使用 Sandbox Music",
+    "welcomeTagline": "欢迎使用 Sandbox Audio",
     "tabRecent": "最近",
     "tabTop": "Top",
     "tabQueue": "队列",
@@ -298,10 +298,10 @@
       "about": "About & Help"
     },
     "about": {
-      "title": "About Sandbox Music",
+      "title": "About Sandbox Audio",
       "hint": "Quick reference for optional features — no popups on launch; open panels here when you need them.",
       "version": "Version {version}",
-      "tagline": "Local-first music console — locker, playback, and optional home-server integrations.",
+      "tagline": "Local-first player and library for music, podcasts and audiobooks — with optional home-server integrations.",
       "gettingStartedTitle": "Getting started",
       "gettingStartedLocker": "Add music in Locker — upload tracks or folders from your device.",
       "gettingStartedServer": "Optional Sandbox Server (Settings → Add-ons) unlocks downloads, locker search, and feed releases.",
@@ -399,7 +399,7 @@
       "radiusOption12": "12px（均衡现代）",
       "radiusOption16": "16px（流畅有机）",
       "engineTheming": "Fine-tune focus color",
-      "engineHint": "Adjust the focus highlight color. Brand orange on buttons and marks stays the same.",
+      "engineHint": "Choose a focus highlight for compatible themes. Your selected theme controls the rest of the palette.",
       "hueSpectrum": "Focus hue",
       "chassisAccent": "Focus color",
       "borderRadius": "容器边缘圆角",

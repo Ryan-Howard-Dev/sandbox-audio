@@ -118,6 +118,8 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const readerRef = useRef<NarrationReader | null>(null);
+  const readerIntentRef = useRef(0);
+  const intendedItemRef = useRef<string | null>(null);
   const nativePortRef = useRef<ReturnType<typeof createNativeTextToSpeechPort> | null>(null);
 
   const [books, setBooks] = useState<DocumentSummary[]>([]);
@@ -174,7 +176,10 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
   // Audio outliving the screen that started it is its own bug.
   useEffect(() => {
     return () => {
+      readerIntentRef.current += 1;
+      intendedItemRef.current = null;
       readerRef.current?.stop();
+      readerRef.current = null;
       nativePortRef.current?.dispose();
       nativePortRef.current = null;
     };
@@ -210,11 +215,29 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
     void playChapterRef.current?.(book, next);
   }, []);
 
+  const stopReader = useCallback(() => {
+    readerIntentRef.current += 1;
+    intendedItemRef.current = null;
+    readerRef.current?.stop();
+    readerRef.current = null;
+    nativePortRef.current?.dispose();
+    nativePortRef.current = null;
+    setState('idle');
+  }, []);
+
+  const beginReaderIntent = useCallback((itemId: string) => {
+    stopReader();
+    intendedItemRef.current = itemId;
+    return readerIntentRef.current;
+  }, [stopReader]);
+
   const buildReader = useCallback(
-    async (next: NarrationChunk[], startIndex: number) => {
-      readerRef.current?.stop();
+    async (next: NarrationChunk[], startIndex: number, intent: number) => {
+      if (intent !== readerIntentRef.current) return null;
+      const nativeAvailable = await isNativeTextToSpeechAvailable();
+      if (intent !== readerIntentRef.current) return null;
       let port: NarrationSpeechPort;
-      if (await isNativeTextToSpeechAvailable()) {
+      if (nativeAvailable) {
         nativePortRef.current?.dispose();
         nativePortRef.current = createNativeTextToSpeechPort();
         port = nativePortRef.current;
@@ -230,10 +253,12 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
         startIndex,
         voiceId: voiceId || undefined,
         onChunkChange: (index) => {
+          if (intent !== readerIntentRef.current) return;
           setChunkIndex(index);
           rememberPosition(index);
         },
         onStateChange: (s) => {
+          if (intent !== readerIntentRef.current) return;
           setState(s);
           if (s === 'finished') advanceChapter();
         },
@@ -403,7 +428,9 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
 
   const playChapter = useCallback(
     async (summary: DocumentSummary, index: number, startChunk = 0) => {
+      const intent = beginReaderIntent(summary.id);
       const full = await getDocument(summary.id);
+      if (intent !== readerIntentRef.current) return;
       const chapter = full?.chapters?.[index];
       if (!chapter) {
         onError?.(t('audiobooks.bookUnreadable'));
@@ -418,14 +445,15 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
       setChapterIndex(index);
       setChunks(parsed);
       setChunkIndex(start);
-      const reader = await buildReader(parsed, start);
+      const reader = await buildReader(parsed, start, intent);
+      if (intent !== readerIntentRef.current) return;
       if (!reader) {
         onError?.(t('audiobooks.docSpeechUnavailable'));
         return;
       }
       reader.play();
     },
-    [buildReader, onError, t],
+    [beginReaderIntent, buildReader, onError, t],
   );
 
   // Held in a ref so the reader's own end-of-chapter callback can reach it without the two forming
@@ -448,8 +476,8 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
 
   const onRemove = useCallback(
     async (summary: DocumentSummary) => {
+      if (intendedItemRef.current === summary.id) stopReader();
       if (openBook?.id === summary.id) {
-        readerRef.current?.stop();
         openBookRef.current = null;
         setOpenBook(null);
         setChunks([]);
@@ -457,7 +485,7 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
       await deleteDocument(summary.id);
       refresh();
     },
-    [openBook, refresh],
+    [openBook, refresh, stopReader],
   );
 
   const remaining = estimateNarrationSeconds(chunks.slice(chunkIndex));
@@ -687,7 +715,7 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
                 type="button"
                 className="audiobook-doc-remove touch-manipulation"
                 onClick={() => void onRemove(book)}
-                aria-label={t('audiobooks.docRemove')}
+                aria-label={`${t('audiobooks.docRemove')}: ${book.name}`}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -706,6 +734,15 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
             {t('audiobooks.docPosition', { index: chunkIndex + 1, total: chunks.length })}
             {remaining > 0 ? ` · ${formatTime(remaining)} ${t('audiobooks.docLeft')}` : ''}
           </p>
+          {chunks.length > 0 ? (
+            <progress className="audiobook-doc-progress"
+              value={Math.min(chunkIndex + 1, chunks.length)} max={chunks.length}
+              aria-label={t('audiobooks.docPosition', { index: chunkIndex + 1, total: chunks.length })}
+            />
+          ) : null}
+          {chunks[chunkIndex]?.text ? (
+            <blockquote className="audiobook-narration-excerpt">{chunks[chunkIndex]!.text}</blockquote>
+          ) : null}
           <div className="flex items-center gap-2 mt-2">
             {state === 'speaking' ? (
               <button
@@ -724,7 +761,14 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
                   if (state === 'paused') readerRef.current?.resume();
                   // Resumes at the current chunk, not the top of the chapter — stopping and
                   // starting again should not re-read twenty minutes you already heard.
-                  else void buildReader(chunks, chunkIndex).then((r) => r?.play());
+                  else {
+                    const intent = beginReaderIntent(openBook.id);
+                    void buildReader(chunks, chunkIndex, intent).then((r) => {
+                      if (intent !== readerIntentRef.current) return;
+                      if (r) r.play();
+                      else onError?.(t('audiobooks.docSpeechUnavailable'));
+                    });
+                  }
                 }}
                 aria-label={t('player.play')}
               >
@@ -734,7 +778,7 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
             <button
               type="button"
               className="mobile-np-icon-btn touch-manipulation"
-              onClick={() => readerRef.current?.stop()}
+              onClick={stopReader}
               aria-label={t('audiobooks.docStop')}
             >
               <Square className="w-5 h-5" />
@@ -752,9 +796,10 @@ export default function BookShelf({ onError, onSuccess }: BookShelfProps) {
                       i === chapterIndex ? ' is-active' : ''
                     }`}
                     onClick={() => void playChapter(openBook, i)}
+                    aria-current={i === chapterIndex ? 'true' : undefined}
                   >
                     <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">{title}</span>
+                    <span className="min-w-0 break-words whitespace-normal">{title}</span>
                   </button>
                 </li>
               ))}

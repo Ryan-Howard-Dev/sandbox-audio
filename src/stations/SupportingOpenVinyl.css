@@ -1,0 +1,326 @@
+/* Supporting routes only: Your Listening/Insights, Sonic Locker, DJ Console.
+   This stylesheet does not change the shell, engine, pillar views, queue, canvas API or audio. */
+.ov-support-station[data-ov-support-tone] {
+  --ov-support-room: #f3f1ec;
+  --ov-support-glass: linear-gradient(135deg, rgb(248 246 241 / .98), rgb(233 231 226 / .98));
+  --ov-support-surface: transparent;
+  --ov-support-heading: #293238;
+  --ov-support-secondary: #49565c;
+  --ov-support-action: #386166;
+  --ov-support-focus: #315d66;
+  --ov-support-line: #657378;
+  --ov-support-track: #c7cecc;
+  --ov-support-hover: rgb(101 115 120 / .10);
+  --ov-support-active: rgb(101 115 120 / .16);
+  --ov-support-danger: #7a251e;
+  --ov-support-warning: #66430b;
+  --ov-support-canvas-bg: #19292c;
+  --ov-support-canvas-text: #eff1e8;
+  --ov-support-on-action: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  .ov-support-station[data-ov-support-tone="auto"] {
+    --ov-support-room: #252b30;
+    --ov-support-glass: linear-gradient(135deg, rgb(43 49 54 / .98), rgb(33 39 44 / .98));
+    --ov-support-heading: #f1f0eb;
+    --ov-support-secondary: #c6cdd0;
+    --ov-support-action: #b2d1d1;
+    --ov-support-focus: #b2d1d1;
+    --ov-support-line: #a9b9bc;
+    --ov-support-track: #536168;
+    --ov-support-hover: rgb(169 185 188 / .035);
+    --ov-support-active: rgb(169 185 188 / .05);
+    --ov-support-danger: #ffd1c9;
+    --ov-support-warning: #ffe2a0;
+    --ov-support-on-action: #253035;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .ov-support-station[data-ov-support-tone="dark"] {
+    --ov-support-room: #252b30;
+    --ov-support-glass: linear-gradient(135deg, rgb(43 49 54 / .98), rgb(33 39 44 / .98));
+    --ov-support-heading: #f1f0eb;
+    --ov-support-secondary: #c6cdd0;
+    --ov-support-action: #b2d1d1;
+    --ov-support-focus: #b2d1d1;
+    --ov-support-line: #a9b9bc;
+    --ov-support-track: #536168;
+    --ov-support-hover: rgb(169 185 188 / .035);
+    --ov-support-active: rgb(169 185 188 / .05);
+    --ov-support-danger: #ffd1c9;
+    --ov-support-warning: #ffe2a0;
+    --ov-support-on-action: #253035;
+  }
+
+/* DJ is guarded with :has() to protect canvas backgrounds in older engines. */
+.ov-support-station[data-ov-support-tone]:not(.ov-dj-station) {
+  --bg-void: var(--ov-support-room);
+  --bg-card: var(--ov-support-room);
+  --bg-surface: var(--ov-support-room);
+  --text: var(--ov-support-heading);
+  --text-heading: var(--ov-support-heading);
+  --text-mid: var(--ov-support-secondary);
+  --text-dim: var(--ov-support-secondary);
+  --border: var(--ov-support-line);
+  --accent-brand: var(--ov-support-action);
+  --accent-stroke: var(--ov-support-action);
+  --accent-focus: var(--ov-support-focus);
+  --orange: var(--ov-support-action);
+  color: var(--ov-support-heading);
+  background: var(--ov-support-glass);
+  max-width: none;
+  border-radius: 0;
+}
+.ov-support-station[data-ov-support-tone]:not(.ov-dj-station) :is(h1,h2,h3) {
+  color: var(--ov-support-heading);
+  letter-spacing: -.02em;
+  text-transform: none;
+  font-weight: 650;
+}
+.ov-support-station[data-ov-support-tone]:not(.ov-dj-station) :is(button,input:not([type="file"]),select,textarea):focus-visible {
+  outline: 3px solid var(--ov-support-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.ov-support-station[data-ov-support-tone]:not(.ov-dj-station) :is(.text-accent,[class~="text-[var(--orange)]"]) { color: var(--ov-support-action); }
+.ov-listening-insights[data-ov-support-tone] :is(.ov-insight-section,.ov-insight-stat,.ov-insight-privacy,.ov-wrapped-preview) {
+  background: transparent !important;
+  box-shadow: none;
+  border: 0 !important;
+  border-radius: 0;
+  border-block-start: 1px solid var(--ov-support-line) !important;
+}
+.ov-listening-insights[data-ov-support-tone] .ov-insight-stat {
+  padding-inline: .5rem;
+}
+.ov-listening-insights[data-ov-support-tone] :is(.ov-insight-privacy,.ov-insight-section) { padding-inline: .5rem; }
+.ov-listening-insights[data-ov-support-tone] :is(.ov-insight-section,.ov-insight-stat,.ov-insight-privacy,.ov-wrapped-preview) p {
+  font-family: var(--font-display,system-ui,sans-serif);
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: max(.875rem, 13px);
+  line-height: 1.45;
+}
+.ov-listening-insights[data-ov-support-tone] .ov-insight-stat > p:nth-child(2) { font-size: clamp(1.4rem,3vw,2rem); font-weight: 650; }
+.ov-listening-insights[data-ov-support-tone] .ov-wrapped-preview p[class~="text-3xl"] { font-size: 1.75rem; }
+.ov-listening-insights[data-ov-support-tone] .ov-wrapped-preview h3 { font-size: clamp(2rem,5vw,3rem); }
+.ov-listening-insights[data-ov-support-tone] :is(button,select) {
+  min-height: 44px;
+  font-family: var(--font-display,system-ui,sans-serif);
+  font-size: .875rem;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ov-support-heading) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  border-block-end: 1px solid var(--ov-support-line) !important;
+}
+.ov-listening-insights[data-ov-support-tone] button[aria-pressed="true"] {
+  border-block-end: 3px solid var(--ov-support-action) !important;
+  background: var(--ov-support-active) !important;
+  font-weight: 700;
+}
+.ov-listening-insights[data-ov-support-tone] button:hover { background: var(--ov-support-hover) !important; }
+.ov-listening-insights[data-ov-support-tone] select option { color: var(--ov-support-heading); background: var(--ov-support-room); }
+.ov-listening-insights[data-ov-support-tone] :is(.h-1,.h-1\.5) {
+  border: 1px solid var(--ov-support-line);
+  box-sizing: content-box;
+}
+.sonic-locker-station[data-ov-support-tone] :is(.sonic-locker-queue,.sonic-locker-why,.ov-sonic-empty,.recommend-why-panel) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-block-start: 1px solid var(--ov-support-line);
+}
+.sonic-locker-station[data-ov-support-tone] :is(.sonic-locker-queue,.sonic-locker-why) > :first-child {
+  font-size: .9375rem;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 650;
+}
+.sonic-locker-station[data-ov-support-tone] :is(.sonic-locker-queue,.sonic-locker-why) p {
+  font-family: var(--font-display,system-ui,sans-serif);
+  font-size: max(.8125rem,12px);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.sonic-locker-station[data-ov-support-tone] :is(button,textarea) {
+  font-family: var(--font-display,system-ui,sans-serif);
+  color: var(--ov-support-heading);
+  font-size: .875rem;
+  text-transform: none;
+  letter-spacing: normal;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  border-block-end: 1px solid var(--ov-support-line);
+  box-shadow: none;
+  background: transparent;
+}
+/* Avoid stacking the existing parent-row selection tint under the new button tint. */
+.sonic-locker-station[data-ov-support-tone] .sonic-locker-queue li[class~="bg-accent/5"] { background: transparent; }
+.sonic-locker-station[data-ov-support-tone] button[aria-pressed="true"] {
+  background: var(--ov-support-active);
+  border-block-end: 3px solid var(--ov-support-action);
+}
+.sonic-locker-station[data-ov-support-tone] button:not(:disabled):hover { background: var(--ov-support-hover); }
+.sonic-locker-station[data-ov-support-tone] .local-offline-badge {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  text-transform: none;
+  font-size: .75rem;
+}
+.sonic-locker-station[data-ov-support-tone] .taste-factor-bar-track {
+  background: var(--ov-support-track);
+  border: 1px solid var(--ov-support-line);
+  box-sizing: content-box;
+}
+.sonic-locker-station[data-ov-support-tone] :is(.taste-factor-bar-head,.taste-factor-bar-detail) {
+  color: var(--ov-support-secondary);
+  text-transform: none;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+/* Existing invalid-signature wording remains; muted heading palette is not used for warnings. */
+.sonic-locker-station[data-ov-support-tone] .taste-recipe-panel [class~="text-amber-500/90"] {
+  color: var(--ov-support-warning);
+  font-weight: 700;
+  border-inline-start: 3px solid var(--ov-support-warning);
+  padding-inline-start: .5rem;
+}
+.sonic-locker-station[data-ov-support-tone] textarea::placeholder { color: var(--ov-support-secondary); opacity: 1; }
+
+@supports selector(:has(*)) {
+  .ov-dj-station[data-ov-support-tone] {
+    --bg-void: var(--ov-support-room);
+    --bg-surface: var(--ov-support-room);
+    --bg-card: var(--ov-support-room);
+    --text: var(--ov-support-heading);
+    --text-heading: var(--ov-support-heading);
+    --text-mid: var(--ov-support-secondary);
+    --text-dim: var(--ov-support-secondary);
+    --border: var(--ov-support-line);
+    --accent-brand: var(--ov-support-action);
+    --accent-stroke: var(--ov-support-action);
+    --accent-focus: var(--ov-support-focus);
+    --orange: var(--ov-support-action);
+    --warn: var(--ov-support-warning);
+    background: var(--ov-support-glass);
+    color: var(--ov-support-heading);
+    max-width: none;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console :is(h1,h2,h3) {
+    color: var(--ov-support-heading);
+    letter-spacing: -.02em;
+    text-transform: none;
+    font-weight: 650;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    max-width: none;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console div:is([class~="bg-[var(--bg-surface)]"],[class~="bg-[var(--bg-surface)]/90"],[class~="bg-[var(--bg-surface)]/40"],[class~="bg-[var(--bg-void)]/60"]):not(:has(> canvas)):not(:has(> input[type="range"])) {
+    background: transparent;
+    border: 0;
+    border-block-start: 1px solid var(--ov-support-line);
+    border-radius: 0 !important;
+    box-shadow: none;
+  }
+  /* Explicit preserve surface and visible paused labels for actual waveform canvas elements.
+     Neither drawing, animation, intrinsic canvas dimensions nor audio engine is altered. */
+  .ov-dj-station[data-ov-support-tone] .dj-console div:has(> canvas) {
+    background: var(--ov-support-canvas-bg);
+    border-color: var(--ov-support-line);
+    border-radius: .375rem;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console div:has(> canvas) > div {
+    background: transparent;
+    color: var(--ov-support-canvas-text);
+    font-size: .75rem;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console :is(.text-slate-400,.text-slate-500,.text-slate-600,[class~="text-[#5c617b]"],[class~="text-[var(--orange)]/80"]) {
+    color: var(--ov-support-secondary);
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console :is(button,select) {
+    min-height: 44px;
+    font-family: var(--font-display,system-ui,sans-serif);
+    font-size: .875rem;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ov-support-heading);
+    background: transparent;
+    border: 0;
+    border-radius: 0 !important;
+    border-block-end: 1px solid var(--ov-support-line);
+    box-shadow: none;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console select option {
+    background: var(--ov-support-room);
+    color: var(--ov-support-heading);
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console button:is(.btn-accent,[class~="border-[var(--orange)]"]) {
+    border-block-end: 3px solid var(--ov-support-action);
+    background: var(--ov-support-active);
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console button:not(:disabled):hover { background: var(--ov-support-hover); }
+  .ov-dj-station[data-ov-support-tone] .dj-console :is(button,input,select,textarea):focus-visible {
+    outline: 3px solid var(--ov-support-focus);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  /* Compact vertical channel sliders retain orientation and dimensions. */
+  .ov-dj-station[data-ov-support-tone] .dj-console input[type="range"] { accent-color: var(--ov-support-action); }
+  .ov-dj-station[data-ov-support-tone] .dj-console .dj-console-tier-banner {
+    color: var(--ov-support-warning);
+    background: transparent;
+    border: 0;
+    border-inline-start: 3px solid var(--ov-support-warning);
+    font-size: .8125rem;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console :is(.text-red-400,.text-red-500) {
+    color: var(--ov-support-danger);
+    font-weight: 700;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console button.text-red-500 {
+    border-block-end: 3px solid var(--ov-support-danger);
+    background: transparent;
+  }
+  .ov-dj-station[data-ov-support-tone] .dj-console [class~="text-[var(--orange)]"] { color: var(--ov-support-action); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ov-support-station[data-ov-support-tone]:not(.ov-dj-station) { background: var(--ov-support-room); }
+  @supports selector(:has(*)) { .ov-dj-station[data-ov-support-tone] { background: var(--ov-support-room); } }
+}
+.shell-root--battery-saver .ov-support-station[data-ov-support-tone]:not(.ov-dj-station) { background: var(--ov-support-room); }
+@supports selector(:has(*)) { .shell-root--battery-saver .ov-dj-station[data-ov-support-tone] { background: var(--ov-support-room); } }
+@media (prefers-reduced-motion: reduce) {
+  .ov-support-station[data-ov-support-tone]:not(.ov-dj-station) :is(button,input,select,textarea) { transition: none; }
+  @supports selector(:has(*)) { .ov-dj-station[data-ov-support-tone] .dj-console :is(button,input,select,textarea) { transition: none; } }
+  /* Existing JS visualizer lifecycle is untouched; motion acceptance remains held. */
+}
+@media (forced-colors: active) {
+  .ov-support-station[data-ov-support-tone] {
+    --ov-support-room: Canvas;
+    --ov-support-glass: Canvas;
+    --ov-support-heading: CanvasText;
+    --ov-support-secondary: CanvasText;
+    --ov-support-action: LinkText;
+    --ov-support-focus: Highlight;
+    --ov-support-line: CanvasText;
+    --ov-support-track: Canvas;
+    --ov-support-hover: Canvas;
+    --ov-support-active: Canvas;
+    --ov-support-danger: CanvasText;
+    --ov-support-warning: CanvasText;
+    --ov-support-canvas-bg: Canvas;
+    --ov-support-canvas-text: CanvasText;
+  }
+}

@@ -1,3 +1,5 @@
+import './SupportingOpenVinyl.css';
+import { useSupportingOpenVinylTone } from './useSupportingOpenVinylTone';
 import React, { useEffect, useState } from 'react';
 import DJConsoleView, { type PendingDjDeckLoad } from '../components/DJConsoleView';
 import { useAccentColor } from '../hooks/useAccentColor';
@@ -24,6 +26,7 @@ export default function DJStationView({
   onPendingDeckLoadConsumed,
 }: DJStationViewProps) {
   const accentColor = useAccentColor();
+  const openVinylTone = useSupportingOpenVinylTone();
   const [audioRouting, setAudioRouting] = useState(isDjAudioRoutingEnabled);
   const borderRadius =
     typeof localStorage !== 'undefined'
@@ -41,7 +44,7 @@ export default function DJStationView({
   }, []);
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto w-full min-h-0 flex flex-col">
+    <div className="ov-support-station ov-dj-station p-4 sm:p-6 max-w-6xl mx-auto w-full min-h-0 flex flex-col" data-ov-support-tone={openVinylTone}>
       <DJConsoleView
         allTracks={lockerTracks}
         accentColor={accentColor}

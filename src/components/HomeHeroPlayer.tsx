@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   Pause,
   Play,
   Repeat,
   RotateCcw,
+  RotateCw,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -14,7 +15,8 @@ import type { RepeatMode } from '../queuePersistence';
 import MobileHomeVinylSettingsSheet from '../mobile/MobileHomeVinylSettingsSheet';
 import { shouldShowMobileHomeVinylSettings } from '../mobile/mobileHomeVinylLogic';
 import type { AudioFsmState, MediaEnvelope } from '../sandboxLayer1';
-import { isAnyAudiobookEnvelopeId } from '../spokenWordPlayback';
+import { resolvePlaybackVisualKind, type PlaybackVisualKind } from '../spokenWordPlayback';
+import SpokenWordArtwork, {resolveSpokenWordArtwork} from './SpokenWordArtwork';
 import {
   applyHeroDisplayFromSettingsEvent,
   loadHeroDisplayMode,
@@ -35,13 +37,15 @@ import { getGenreBucketForTrack } from '../vinylGenreThemes';
 import { useTrackUniverseStyle } from '../hooks/useTrackUniverseStyle';
 import { useVinylVisualStyle } from '../vinylVisualSettings';
 import VinylHero, { type VinylHeroSize } from './VinylHero';
+import './HomeHeroPlayerGlassPilot.css';
 import PlayerArtistLink from './PlayerArtistLink';
 import PlayerBarMoreMenu, { type PlayerBarMoreMenuProps } from './PlayerBarMoreMenu';
 import ResolvingPlaybackBanner from './ResolvingPlaybackBanner';
-import { isPodcastEnvelopeId } from '../podcastStorage';
 import { formatTime } from '../stations/theme';
 import { useTranslation } from '../i18n';
 import { tapHaptic } from '../uiTapFeedback';
+import { loadBatterySaverEnabled, subscribeBatterySaver } from '../batterySaverSettings';
+import { readOpenVinylTone } from '../openVinylAppearance';
 
 export type HomeHeroMoreMenuConfig = Omit<
   PlayerBarMoreMenuProps,
@@ -245,6 +249,7 @@ export interface HomeHeroPlayerProps {
   onGoToArtist?: (artist: string) => void;
   onGoToAlbum?: (artist: string, album: string) => void;
   envelope?: MediaEnvelope | null;
+  mediaKind?: PlaybackVisualKind;
   onExpand?: () => void;
   onCollapse?: () => void;
   showMobileShell?: boolean;
@@ -302,6 +307,7 @@ export default function HomeHeroPlayer({
   onGoToArtist,
   onGoToAlbum,
   envelope = null,
+  mediaKind,
   onExpand,
   onCollapse,
   showMobileShell = false,
@@ -325,6 +331,27 @@ export default function HomeHeroPlayer({
   flipOnArtworkTap = false,
 }: HomeHeroPlayerProps) {
   const { t } = useTranslation();
+  const repeatDescriptionId = useId();
+  const [batterySaver, setBatterySaver] = useState(() => !compact && loadBatterySaverEnabled());
+  const [pilotTone, setPilotTone] = useState(() => compact ? undefined : readOpenVinylTone());
+  useEffect(() => {
+    if (compact) return;
+    const syncBattery = () => setBatterySaver(loadBatterySaverEnabled());
+    const syncTheme = () => setPilotTone(readOpenVinylTone());
+    const unsubscribeBattery = subscribeBatterySaver(syncBattery);
+    window.addEventListener('sandbox-theme-change', syncTheme);
+    window.addEventListener('storage', syncTheme);
+    syncBattery();
+    syncTheme();
+    return () => {
+      unsubscribeBattery();
+      window.removeEventListener('sandbox-theme-change', syncTheme);
+      window.removeEventListener('storage', syncTheme);
+    };
+  }, [compact]);
+  // The pilot is neutral only for the default Focus and explicitly light Canvas.
+  // Other named themes (including high-contrast/custom) retain the original hero.
+  const pilotEnabled = !compact && pilotTone !== undefined;
   const [vinylSettingsOpen, setVinylSettingsOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [optimisticPlaying, setOptimisticPlaying] = useState<boolean | null>(null);
@@ -346,24 +373,23 @@ export default function HomeHeroPlayer({
     }
     onPlayFeatured();
   };
-  const displayArt = resolvePlaybackCoverArt(albumArt, envelope);
+  const visualKind = resolvePlaybackVisualKind(envelope, mediaKind);
+  const isPodcast = visualKind === 'podcast';
+  const isAudiobook = visualKind === 'audiobook';
+  const spokenWord = isPodcast || isAudiobook;
+  const musicVisual = visualKind === 'music' || (trueIdle && visualKind === 'unknown');
+  const displayArt = musicVisual ? resolvePlaybackCoverArt(albumArt, envelope) : resolveSpokenWordArtwork(envelope,albumArt);
   const [posterArtSrc, setPosterArtSrc] = useState(displayArt);
   const hasArt = Boolean((displayArt || posterArtSrc)?.trim());
   const [heroDisplayLocal, setHeroDisplayLocal] = useState(loadHeroDisplayMode);
   const heroDisplay = heroDisplayModeProp ?? heroDisplayLocal;
-  const isPodcast = Boolean(
-    envelope?.envelopeId && isPodcastEnvelopeId(envelope.envelopeId),
-  );
-  const effectiveHeroDisplay = isPodcast ? 'album-cover' : heroDisplay;
-  const showAlbumPoster = shouldShowAlbumPoster(effectiveHeroDisplay, hasArt, trueIdle);
-  const showShades = isPodcast
-    ? false
-    : resolveHeroShowShades(effectiveHeroDisplay, hasArt, { idleHome: trueIdle });
+  const showAlbumPoster = musicVisual && shouldShowAlbumPoster(heroDisplay, hasArt, trueIdle);
+  const showShades = musicVisual && resolveHeroShowShades(heroDisplay, hasArt, { idleHome: trueIdle });
   const gradientSeed = title?.trim() || album?.trim() || 'Sandbox';
   const heroArtist = displayHeroArtist(artist, album);
   const bookTitle = album?.trim() ?? '';
   const showBookLine =
-    isAnyAudiobookEnvelopeId(envelope?.envelopeId) &&
+    isAudiobook &&
     bookTitle.length > 0 &&
     bookTitle !== title?.trim();
   const duration = durationSeconds > 0 ? durationSeconds : 0;
@@ -375,20 +401,20 @@ export default function HomeHeroPlayer({
         : 0;
   const pausedSpin =
     !isPlaying && state === 'Ready' && hasLoadedTrack;
-  const vinylActive = hasLoadedTrack;
+  const vinylActive = hasLoadedTrack && musicVisual;
   const { cssVars: vinylCssVars, vinylClass } = useVinylVisualStyle(envelope);
   const { universeStyle, isArtDriven, isMonochrome } = useTrackUniverseStyle(
     hasArt ? displayArt : undefined,
     gradientSeed,
   );
   const genreBucket = useMemo(
-    () => (trueIdle ? null : getGenreBucketForTrack(envelope)),
-    [trueIdle, envelope?.envelopeId, envelope?.title, envelope?.artist],
+    () => (trueIdle || !musicVisual ? null : getGenreBucketForTrack(envelope)),
+    [trueIdle, musicVisual, envelope?.envelopeId, envelope?.title, envelope?.artist],
   );
   const resolvedVinylSize = vinylSize ?? (compact ? 'compact' : 'home');
   const hideResolveBanner =
     (expanded && !resolvingNextTrack) ||
-    Boolean(envelope?.envelopeId && isPodcastEnvelopeId(envelope.envelopeId));
+    isPodcast;
 
   useEffect(() => {
     const scope = playbackArtStabilizeScope(envelope);
@@ -405,20 +431,24 @@ export default function HomeHeroPlayer({
   }, [heroDisplayModeProp]);
 
   useEffect(() => {
+    if (!musicVisual) {
+      setVinylSettingsOpen(false);
+      return;
+    }
     const openFromE2e = () => setVinylSettingsOpen(true);
     window.addEventListener('sandbox-e2e-open-vinyl-settings', openFromE2e);
     return () => window.removeEventListener('sandbox-e2e-open-vinyl-settings', openFromE2e);
-  }, []);
+  }, [musicVisual]);
 
-  const trackGlowStyle = !trueIdle
+  const trackGlowStyle = !trueIdle && musicVisual
     ? { ...universeStyle, ...vinylCssVars }
     : undefined;
   const artUniverseClass =
-    !trueIdle && isArtDriven
+    musicVisual && !trueIdle && isArtDriven
       ? ` home-vinyl-universe--art-driven${isMonochrome ? ' home-vinyl-universe--art-monochrome' : ''}`
       : '';
   const showVinylSettings =
-    inlineVinylSettings &&
+    musicVisual && inlineVinylSettings &&
     shouldShowMobileHomeVinylSettings(showMobileShell, hasLoadedTrack, trueIdle);
   const canCollapse = Boolean(onCollapse && expanded);
   const toggleHeroDisplay = () => {
@@ -428,7 +458,7 @@ export default function HomeHeroPlayer({
   };
   // Not gated on `expanded` — the Home hero's default (non-compact, non-expanded) view should
   // flip on tap too, matching the Now Playing sheet. Compact/mini still taps-to-expand instead.
-  const flipEnabled = Boolean(flipOnArtworkTap && !compact && hasLoadedTrack && !isPodcast);
+  const flipEnabled = Boolean(flipOnArtworkTap && !compact && hasLoadedTrack && musicVisual);
   const heroDisplayToggleLabel = showAlbumPoster
     ? t('settings.architect.heroDisplayVinylShades')
     : t('settings.architect.heroDisplayAlbumCover');
@@ -439,8 +469,7 @@ export default function HomeHeroPlayer({
     (onSkipBack ||
       onSkipForward ||
       moreMenu ||
-      onShuffleToggle ||
-      onRepeatCycle);
+      (musicVisual && (onShuffleToggle || onRepeatCycle)));
   const tidalNowPlaying = expanded && showMobileShell && !compact;
   const compactExpand = useVerticalPanExpand({
     enabled: Boolean(compact && onExpand),
@@ -451,14 +480,18 @@ export default function HomeHeroPlayer({
     <div
       className={`home-center-column${expanded ? ' home-center-column--expanded' : ''}${
         tidalNowPlaying ? ' home-center-column--tidal-np' : ''
-      } ${className}`.trim()}
+      }${pilotEnabled ? ' home-hero-glass-pilot' : ''} ${className}`.trim()}
+      data-playback-kind={visualKind}
+      data-hero-glass-pilot={pilotEnabled ? 'true' : undefined}
+      data-hero-glass-tone={pilotEnabled ? pilotTone : undefined}
+      data-hero-blur={pilotEnabled && batterySaver ? 'off' : undefined}
     >
       <div
         className="home-hero-stage"
         onClick={
           compact && onExpand
             ? (e) => {
-                if (compactExpand.consumeSwipeClick()) {
+                if (compactExpand.consumeSwipeClick(e.detail === 0)) {
                   e.preventDefault();
                   e.stopPropagation();
                   return;
@@ -472,6 +505,8 @@ export default function HomeHeroPlayer({
         onTouchStart={compact ? compactExpand.onTouchStart : undefined}
         onTouchMove={compact ? compactExpand.onTouchMove : undefined}
         onTouchEnd={compact ? compactExpand.onTouchEnd : undefined}
+        onTouchCancel={compact ? compactExpand.onTouchCancel : undefined}
+        onPointerDown={compact ? compactExpand.onPointerDown : undefined}
         onKeyDown={
           compact && onExpand
             ? (e) => {
@@ -503,13 +538,13 @@ export default function HomeHeroPlayer({
           <span className="home-hero-stage-spacer" aria-hidden />
         ) : null}
         <div
-          className={`home-vinyl-universe${
+          className={musicVisual ? `home-vinyl-universe${
             vinylActive ? ' home-vinyl-universe--active' : ''
           }${showShades && !showAlbumPoster ? ' home-vinyl-universe--shades' : ''}${
             showAlbumPoster ? ' home-vinyl-universe--poster' : ''
           }${vinylClass ? ` ${vinylClass}` : ''}${artUniverseClass}${
             expanded ? ' home-vinyl-universe--expanded' : ''
-          }`}
+          }` : "spoken-word-hero-stage"}
           style={trackGlowStyle}
         >
           {canCollapse ? (
@@ -522,7 +557,7 @@ export default function HomeHeroPlayer({
               <ChevronDown className="w-5 h-5" strokeWidth={2} />
             </button>
           ) : null}
-          {trueIdle && onIdleSearch ? (
+          {trueIdle && musicVisual && onIdleSearch ? (
             <button
               type="button"
               className="home-vinyl-search-hit touch-manipulation"
@@ -531,7 +566,15 @@ export default function HomeHeroPlayer({
               data-testid="home-vinyl-search"
             />
           ) : null}
-          {showAlbumPoster ? (
+          {!musicVisual ? (
+            <SpokenWordArtwork
+              kind={visualKind}
+              title={isAudiobook ? bookTitle || title : title}
+              subtitle={heroArtist}
+              artworkUrl={displayArt}
+              size={compact ? 'compact' : resolvedVinylSize === 'tv' ? 'tv' : 'home'}
+            />
+          ) : showAlbumPoster ? (
             <div className="home-hero-poster-wrap shrink-0" style={trackGlowStyle}>
               <img
                 src={posterArtSrc}
@@ -649,12 +692,13 @@ export default function HomeHeroPlayer({
                 <div
                   className={`home-controls-group${showHeroTransport ? ' home-controls-group--transport' : ''}${tidalNowPlaying ? ' home-controls-group--tidal' : ''}`}
                 >
-                  {showHeroTransport && onShuffleToggle ? (
+                  {showHeroTransport && musicVisual && onShuffleToggle ? (
                     <button
                       type="button"
                       onClick={onShuffleToggle}
                       className={`home-hero-transport-btn touch-manipulation${shuffleOn ? ' home-hero-transport-btn--active' : ''}`}
                       aria-label={t('player.shuffle')}
+                      aria-pressed={compact ? undefined : shuffleOn}
                     >
                       <Shuffle className="w-4 h-4" strokeWidth={2} />
                     </button>
@@ -664,10 +708,10 @@ export default function HomeHeroPlayer({
                       type="button"
                       onClick={onSkipBack}
                       className="home-hero-transport-btn touch-manipulation"
-                      aria-label={t('player.skipBack')}
+                      aria-label={spokenWord ? 'Seek backward' : t('player.skipBack')}
                       data-testid="home-hero-skip-back"
                     >
-                      <SkipBack className="w-4 h-4" strokeWidth={2} />
+                      {spokenWord ? <RotateCcw className="w-4 h-4" strokeWidth={2} /> : <SkipBack className="w-4 h-4" strokeWidth={2} />}
                     </button>
                   ) : null}
                   <button
@@ -691,22 +735,29 @@ export default function HomeHeroPlayer({
                       type="button"
                       onClick={onSkipForward}
                       className="home-hero-transport-btn touch-manipulation"
-                      aria-label={t('player.skipForward')}
+                      aria-label={spokenWord ? 'Seek forward' : t('player.skipForward')}
                       data-testid="home-hero-skip-forward"
                     >
-                      <SkipForward className="w-4 h-4" strokeWidth={2} />
+                      {spokenWord ? <RotateCw className="w-4 h-4" strokeWidth={2} /> : <SkipForward className="w-4 h-4" strokeWidth={2} />}
                     </button>
                   ) : null}
-                  {showHeroTransport && onRepeatCycle ? (
+                  {showHeroTransport && musicVisual && onRepeatCycle ? (
                     <button
                       type="button"
                       onClick={onRepeatCycle}
                       className={`home-hero-transport-btn touch-manipulation relative${repeatMode !== 'none' ? ' home-hero-transport-btn--active' : ''}`}
                       aria-label={t('player.repeat')}
+                      aria-pressed={compact ? undefined : repeatMode !== 'none'}
+                      aria-describedby={compact ? undefined : repeatDescriptionId}
                     >
                       <Repeat className="w-4 h-4" strokeWidth={2} />
+                      {!compact ? (
+                        <span id={repeatDescriptionId} className="sr-only">
+                          {t(`player.repeatMode.${repeatMode}`)}
+                        </span>
+                      ) : null}
                       {repeatMode === 'one' ? (
-                        <span className="home-hero-repeat-one">1</span>
+                        <span className="home-hero-repeat-one" aria-hidden={compact ? undefined : true}>1</span>
                       ) : null}
                     </button>
                   ) : null}
@@ -727,6 +778,7 @@ export default function HomeHeroPlayer({
                         onOpenChange={setMoreMenuOpen}
                         displayMode={heroDisplay}
                         {...moreMenu}
+                        allowVinylDisplay={musicVisual}
                       />
                     </span>
                   ) : null}
@@ -749,7 +801,7 @@ export default function HomeHeroPlayer({
           )}
         </div>
       )}
-      {showVinylSettings || vinylSettingsOpen ? (
+      {musicVisual && (showVinylSettings || vinylSettingsOpen) ? (
         <MobileHomeVinylSettingsSheet
           open={vinylSettingsOpen}
           onClose={() => setVinylSettingsOpen(false)}

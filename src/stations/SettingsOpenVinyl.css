@@ -1,0 +1,530 @@
+/* Open Vinyl — existing Settings navigator, Appearance and known operational routes.
+   Named/high-contrast/custom themes and unknown routes retain their prior rendering. */
+.settings-page[data-ov-settings-tone] {
+  --ov-settings-room: #f3f1ec;
+  --ov-settings-glass: linear-gradient(135deg, rgb(248 246 241 / .98), rgb(233 231 226 / .98));
+  --ov-settings-surface: transparent;
+  --ov-settings-heading: #293238;
+  --ov-settings-secondary: #49565c;
+  --ov-settings-action: #386166;
+  --ov-settings-focus: #315d66;
+  --ov-settings-border: #657378;
+  --ov-settings-hover: rgb(101 115 120 / .10);
+  --ov-settings-active: rgb(101 115 120 / .16);
+  --ov-settings-track: #c7cecc;
+  --ov-settings-danger: #7a251e;
+  --ov-settings-warning: #66430b;
+  --ov-settings-success: #386166;
+  --ov-settings-on-action: #ffffff;
+  --ov-settings-danger-surface: transparent;
+  --text: var(--ov-settings-heading);
+  --text-heading: var(--ov-settings-heading);
+  --text-mid: var(--ov-settings-secondary);
+  --text-dim: var(--ov-settings-secondary);
+  --border: var(--ov-settings-border);
+  --accent-brand: var(--ov-settings-action);
+  --accent-stroke: var(--ov-settings-action);
+  --accent-focus: var(--ov-settings-focus);
+  --accent-burnt: var(--ov-settings-action);
+  --settings-glass-hover: var(--ov-settings-hover);
+  --settings-glass-active: var(--ov-settings-active);
+  --settings-glass-border: var(--ov-settings-border);
+  --settings-glass-bg-solid: var(--ov-settings-room);
+  background: var(--ov-settings-glass);
+  color: var(--ov-settings-heading);
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  .settings-page[data-ov-settings-tone="auto"] {
+    --ov-settings-room: #252b30;
+    --ov-settings-glass: linear-gradient(135deg, rgb(43 49 54 / .98), rgb(33 39 44 / .98));
+    --ov-settings-heading: #f1f0eb;
+    --ov-settings-secondary: #c6cdd0;
+    --ov-settings-action: #b2d1d1;
+    --ov-settings-focus: #b2d1d1;
+    --ov-settings-border: #a9b9bc;
+    --ov-settings-hover: rgb(169 185 188 / .035);
+    --ov-settings-active: rgb(169 185 188 / .05);
+    --ov-settings-track: #536168;
+    --ov-settings-danger: #ffd1c9;
+    --ov-settings-warning: #ffe2a0;
+    --ov-settings-success: #b2d1d1;
+    --ov-settings-on-action: #253035;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .settings-page[data-ov-settings-tone="dark"] {
+    --ov-settings-room: #252b30;
+    --ov-settings-glass: linear-gradient(135deg, rgb(43 49 54 / .98), rgb(33 39 44 / .98));
+    --ov-settings-heading: #f1f0eb;
+    --ov-settings-secondary: #c6cdd0;
+    --ov-settings-action: #b2d1d1;
+    --ov-settings-focus: #b2d1d1;
+    --ov-settings-border: #a9b9bc;
+    --ov-settings-hover: rgb(169 185 188 / .035);
+    --ov-settings-active: rgb(169 185 188 / .05);
+    --ov-settings-track: #536168;
+    --ov-settings-danger: #ffd1c9;
+    --ov-settings-warning: #ffe2a0;
+    --ov-settings-success: #b2d1d1;
+    --ov-settings-on-action: #253035;
+  }
+
+.settings-page[data-ov-settings-tone] :is(.settings-shell,.settings-group-card,.settings-profile-header-card) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.settings-page[data-ov-settings-tone] :is(.settings-header,.settings-group-card)::before { content: none; }
+.settings-page[data-ov-settings-tone] .settings-header { border-color: var(--ov-settings-border); }
+.settings-page[data-ov-settings-tone] :is(.settings-header h2,.settings-mobile-page-title,.settings-mobile-toolbar-title) {
+  color: var(--ov-settings-heading);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  text-transform: none;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+}
+.settings-page[data-ov-settings-tone] .settings-mobile-toolbar--sticky {
+  background: var(--ov-settings-room);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: var(--ov-settings-border);
+}
+.settings-page[data-ov-settings-tone] :is(.settings-desktop-nav-group-title,.settings-group-title,.settings-quick-nav-chip-label,.settings-profile-header-label) {
+  color: var(--ov-settings-secondary);
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: .875rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: .025em;
+}
+.settings-page[data-ov-settings-tone] .settings-desktop-nav .settings-tab {
+  min-height: 44px;
+  border: none;
+  border-inline-start: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ov-settings-heading);
+  box-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: .875rem;
+}
+.settings-page[data-ov-settings-tone] .settings-desktop-nav .settings-tab-active {
+  border-inline-start-color: var(--ov-settings-action);
+  background: var(--ov-settings-active);
+  font-weight: 700;
+}
+.settings-page[data-ov-settings-tone] :is(.settings-desktop-nav-status,.settings-row-subtitle,.settings-row-value) {
+  color: var(--ov-settings-secondary);
+  font-size: .8125rem;
+}
+.settings-page[data-ov-settings-tone] :is(.settings-row-title,.settings-quick-nav-chip-value) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--ov-settings-heading);
+}
+.settings-page[data-ov-settings-tone] .settings-group-card > * + * { border-top-color: var(--ov-settings-border); }
+.settings-page[data-ov-settings-tone] .settings-quick-nav-chip {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-block-end: 1px solid var(--ov-settings-border);
+  min-height: 44px;
+  box-shadow: none;
+}
+.settings-page[data-ov-settings-tone] :is(.settings-tab,.settings-row,.settings-quick-nav-chip,.settings-mobile-back):hover {
+  background: var(--ov-settings-hover);
+}
+.settings-page[data-ov-settings-tone] .settings-search-form .settings-search-input.shell-search {
+  background: transparent;
+  color: var(--ov-settings-heading);
+  border: none;
+  border-radius: 0;
+  border-block-end: 1px solid var(--ov-settings-border);
+  min-height: 44px;
+  box-shadow: none;
+  font-size: .9375rem;
+  font-family: var(--font-display, system-ui, sans-serif);
+}
+.settings-page[data-ov-settings-tone] .settings-search-input::placeholder {
+  opacity: 1;
+  color: var(--ov-settings-secondary);
+}
+.settings-page[data-ov-settings-tone] .settings-search-form-icon { color: var(--ov-settings-action); }
+.settings-page[data-ov-settings-tone] .settings-open-vinyl-appearance .ui-subsection-title {
+  color: var(--ov-settings-heading);
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: 1.2rem;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.settings-page[data-ov-settings-tone] .settings-open-vinyl-appearance :is(.ui-hint,.ui-card-meta) {
+  color: var(--ov-settings-secondary);
+  font-size: 1rem;
+  line-height: 1.5;
+  opacity: 1;
+}
+.settings-page[data-ov-settings-tone] .settings-open-vinyl-appearance .settings-open-vinyl-preset {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--ov-settings-border) !important;
+  border-radius: 0 !important;
+  min-height: 44px;
+}
+.settings-page[data-ov-settings-tone] .settings-open-vinyl-appearance .settings-open-vinyl-preset[aria-pressed="true"] {
+  border-bottom: 3px solid var(--ov-settings-action) !important;
+  background: var(--ov-settings-active) !important;
+}
+.settings-page[data-ov-settings-tone] .settings-open-vinyl-preset > :first-child {
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: .9375rem;
+  font-weight: 600;
+  color: var(--ov-settings-heading);
+  white-space: normal;
+  text-transform: none;
+}
+.settings-page[data-ov-settings-tone] :is(button,input,select,textarea,[role="button"]):not(.ov-settings-delegated-provider *):focus-visible {
+  outline: 3px solid var(--ov-settings-focus);
+  outline-offset: 2px;
+}
+.settings-page[data-ov-settings-tone] .settings-open-vinyl-appearance :is(.settings-anchor-section.p-4,.settings-anchor-section > .p-4.rounded-xl.border) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .settings-page[data-ov-settings-tone] { background: var(--ov-settings-room); }
+}
+.shell-root--battery-saver .settings-page[data-ov-settings-tone] { background: var(--ov-settings-room); }
+@media (prefers-reduced-motion: reduce) {
+  .settings-page[data-ov-settings-tone] :is(.settings-tab,.settings-row,.settings-quick-nav-chip,.settings-search-input) { transition: none; }
+}
+@media (forced-colors: active) {
+  .settings-page[data-ov-settings-tone] {
+    --ov-settings-room: Canvas;
+    --ov-settings-heading: CanvasText;
+    --ov-settings-secondary: CanvasText;
+    --ov-settings-action: LinkText;
+    --ov-settings-focus: Highlight;
+    --ov-settings-border: CanvasText;
+    --ov-settings-hover: Canvas;
+    --ov-settings-active: Canvas;
+    --ov-settings-track: Canvas;
+    --ov-settings-danger: CanvasText;
+    --ov-settings-warning: CanvasText;
+    --ov-settings-success: CanvasText;
+    --ov-settings-on-action: Canvas;
+    background: Canvas;
+  }
+}
+
+/* Sequential extension: all nine actual operational settings routes.
+   This gate is absent for Appearance/mobile root, unknown routes and custom/HC themes.
+   Dedicated audiobook provider child owns its own presentation; selectors exclude it. */
+.settings-page[data-ov-settings-tone][data-ov-settings-operational] {
+  --bg: var(--ov-settings-room);
+  --surface: var(--ov-settings-room);
+  --bg-void: var(--ov-settings-room);
+  --bg-card: var(--ov-settings-room);
+  --bg-surface: var(--ov-settings-room);
+  --bg-input: var(--ov-settings-room);
+  --bg-input-elevated: var(--ov-settings-room);
+  --bg-hover: var(--ov-settings-hover);
+  --text-primary: var(--ov-settings-heading);
+  --text-label: var(--ov-settings-secondary);
+  --text-on-accent: var(--ov-settings-on-action);
+  --border-input: var(--ov-settings-border);
+  --input-focus: var(--ov-settings-focus);
+  --danger: var(--ov-settings-danger);
+  --warn: var(--ov-settings-warning);
+  --orange: var(--ov-settings-action);
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational .ov-operational-surface {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-block-start: 1px solid var(--ov-settings-border) !important;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(.ui-subsection-title,.settings-anchor-section > p.font-bold):not(.ov-settings-delegated-provider *) {
+  color: var(--ov-settings-heading);
+  font-family: var(--font-display,system-ui,sans-serif);
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(.ui-hint,.ui-hint--desc,.ui-field-label,.ui-card-meta):not(.ov-settings-delegated-provider *) {
+  color: var(--ov-settings-secondary);
+  opacity: 1;
+  font-size: .875rem;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(.ov-operational-surface > div > p.font-semibold,.ov-operational-surface > p.font-semibold):not(.ov-settings-delegated-provider *) {
+  color: var(--ov-settings-heading);
+  font-family: var(--font-display,system-ui,sans-serif);
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(button.font-mono,button.vinyl-settings-option,button.fidelity-card):not(.sandbox-switch):not(.vinyl-genre-shade-row__swatch):not(.ov-settings-delegated-provider *) {
+  min-height: 44px;
+  font-family: var(--font-display,system-ui,sans-serif);
+  font-size: .875rem;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+  border-radius: .375rem;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(button.fidelity-card,button.vinyl-settings-option):not(.ov-settings-delegated-provider *) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  border-block-end: 1px solid var(--ov-settings-border) !important;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(button.fidelity-card,button.vinyl-settings-option)[aria-pressed="true"] {
+  background: var(--ov-settings-active) !important;
+  border-block-end: 3px solid var(--ov-settings-action) !important;
+  font-weight: 650;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational .fidelity-card-label { color: var(--ov-settings-heading); text-transform: none; }
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational .fidelity-card-desc { color: var(--ov-settings-secondary); opacity: 1; }
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(button,input,textarea,select,[role="button"]):not(.ov-settings-delegated-provider *):focus-visible {
+  outline: 3px solid var(--ov-settings-focus) !important;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),select,textarea):not(.ov-settings-delegated-provider *) {
+  color: var(--ov-settings-heading);
+  border-color: var(--ov-settings-border);
+  font-size: .9375rem;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(input,textarea):not(.ov-settings-delegated-provider *)::placeholder {
+  color: var(--ov-settings-secondary);
+  opacity: 1;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational select:not(.ov-settings-delegated-provider *) option {
+  color: var(--ov-settings-heading);
+  background: var(--ov-settings-room);
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational input[type="range"]:not(.ov-settings-delegated-provider *) { accent-color: var(--ov-settings-action); }
+/* Keep the live service row change cue without low-contrast stacked accent fills. */
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is([class~="bg-accent/10"],[class~="bg-accent/8"],[class~="bg-accent/5"]):not(.ov-settings-delegated-provider *) {
+  background-color: var(--ov-settings-active);
+}
+.settings-page[data-ov-settings-operational="diagnostics"] .settings-open-vinyl-operational li[class~="bg-accent/10"] :is([class~="bg-accent/10"],[class~="bg-accent/8"]) {
+  background-color: transparent;
+}
+.settings-page[data-ov-settings-operational="diagnostics"] .settings-open-vinyl-operational ul.opacity-75 { opacity: 1; }
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is([class~="text-red-400"],[class~="text-red-500"],[class~="text-[var(--danger)]"],.ov-operational-danger-action):not(.ov-settings-delegated-provider *) {
+  color: var(--ov-settings-danger);
+  font-weight: 700;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is([class~="text-amber-400"],[class~="text-amber-400/90"],[class~="text-amber-500/90"],[class~="text-[var(--warn)]"]):not(.ov-settings-delegated-provider *) {
+  color: var(--ov-settings-warning);
+  font-weight: 700;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is([class~="text-emerald-400/90"],[class~="text-emerald-400"]):not(.ov-settings-delegated-provider *) { color: var(--ov-settings-success); }
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is([class~="border-red-400/40"],[class~="border-red-400/50"],[class~="border-[var(--danger)]/50"],[class~="border-[var(--danger)]/40"],.ov-operational-danger-action):not(.ov-settings-delegated-provider *) {
+  border-color: var(--ov-settings-danger);
+  background-color: transparent;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is([class~="border-amber-400/50"],[class~="border-amber-500/40"],[class~="border-[var(--warn)]/40"]):not(.ov-settings-delegated-provider *) {
+  border-color: var(--ov-settings-warning);
+  background-color: transparent;
+}
+.settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is([class~="bg-[var(--danger)]/5"],[class~="bg-[var(--danger)]/8"],[class~="bg-[var(--warn)]/10"],[class~="bg-amber-500/5"]):not(.ov-settings-delegated-provider *) {
+  background-color: transparent;
+}
+/* Destructive action remains a separate outlined warning with unchanged confirm dialog. */
+.settings-page[data-ov-settings-operational="vault"] .ov-operational-danger-action {
+  border: 2px solid var(--ov-settings-danger);
+  border-radius: .375rem;
+  color: var(--ov-settings-danger);
+  background-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-page[data-ov-settings-operational] .settings-open-vinyl-operational :is(button,input,select,textarea,.animate-pulse):not(.ov-settings-delegated-provider *) {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Preserve switch thumb travel, size and aria-checked; only contrast changes.
+   Dark-auto on thumb uses the dark foreground rather than white-on-light sage. */
+.settings-page[data-ov-settings-tone].settings-view--mobile::before { content: none; }
+.settings-page[data-ov-settings-tone] .sandbox-switch--off:not(.ov-settings-delegated-provider *) {
+  background: var(--ov-settings-track);
+  box-shadow: inset 0 0 0 2px var(--ov-settings-border);
+}
+.settings-page[data-ov-settings-tone] .sandbox-switch--on:not(.ov-settings-delegated-provider *) {
+  background: var(--ov-settings-action);
+  box-shadow: inset 0 0 0 1px var(--ov-settings-border);
+}
+.settings-page[data-ov-settings-tone] .sandbox-switch--off:not(.ov-settings-delegated-provider *) .sandbox-switch-thumb {
+  background: var(--ov-settings-heading);
+  box-shadow: none;
+}
+.settings-page[data-ov-settings-tone] .sandbox-switch--on:not(.ov-settings-delegated-provider *) .sandbox-switch-thumb {
+  background: var(--ov-settings-on-action);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-page[data-ov-settings-tone] :is(.sandbox-switch,.sandbox-switch-thumb):not(.ov-settings-delegated-provider *) { transition: none; }
+}
+
+/* Native radios remain the controls; a single underline indicates the selected mode. */
+.settings-page[data-ov-settings-tone] .ov-appearance-mode-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  border-bottom: 1px solid var(--ov-settings-border);
+  max-inline-size: 36rem;
+}
+.settings-page[data-ov-settings-tone] .ov-appearance-mode-option {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1rem;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+.settings-page[data-ov-settings-tone] .ov-appearance-mode-option > input[type="radio"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  margin: 0;
+}
+.settings-page[data-ov-settings-tone] .ov-appearance-mode-option > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: .45rem .25rem;
+  border-bottom: 3px solid transparent;
+  color: var(--ov-settings-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.settings-page[data-ov-settings-tone] .ov-appearance-mode-option > input:checked + span {
+  color: var(--ov-settings-action);
+  font-weight: 650;
+  border-bottom-color: var(--ov-settings-action);
+}
+.settings-page[data-ov-settings-tone] .ov-appearance-mode-option > input:focus-visible + span {
+  outline: 2px solid var(--ov-settings-focus);
+  outline-offset: -2px;
+}
+.settings-page[data-ov-settings-tone] .ov-appearance-mode:disabled .ov-appearance-mode-option { cursor: default; }
+.settings-page[data-ov-settings-tone] .ov-nav-pin-disclosure > summary {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.settings-page[data-ov-settings-tone] .ov-nav-pin-disclosure .nav-pin-settings {
+  padding-block: .5rem 1rem;
+}
+.settings-page[data-ov-settings-tone] .ov-nav-pin-disclosure :is(.nav-pin-settings-hint,.nav-pin-settings-select,.nav-pin-settings-reset) {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.settings-page[data-ov-settings-tone] .ov-nav-pin-disclosure :is(.nav-pin-settings-select,.nav-pin-settings-reset) { min-height: 44px; }
+@media (forced-colors: active) {
+  .settings-page[data-ov-settings-tone] .ov-appearance-mode-option > input:checked + span { border-bottom-color: Highlight; color: CanvasText; }
+  .settings-page[data-ov-settings-tone] .ov-appearance-mode-option > input:focus-visible + span { outline-color: Highlight; }
+}
+
+/* Theme & display: primary controls first; advanced preferences use native disclosure. */
+.settings-page[data-ov-settings-tone] .settings-open-vinyl-appearance .ov-display-disclosure {
+  border: 0;
+  border-bottom: 1px solid var(--ov-settings-border);
+}
+.settings-page[data-ov-settings-tone] .ov-display-disclosure > summary {
+  display: flex;
+  gap: .7rem;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ov-settings-heading);
+  list-style: none;
+}
+.settings-page[data-ov-settings-tone] .ov-display-disclosure > summary::-webkit-details-marker { display: none; }
+.settings-page[data-ov-settings-tone] .ov-display-disclosure > summary::before {
+  content: '';
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+  flex: 0 0 auto;
+}
+.settings-page[data-ov-settings-tone] .ov-display-disclosure[open] > summary::before { transform: rotate(45deg); }
+.settings-page[data-ov-settings-tone] .ov-display-disclosure > summary:focus-visible {
+  outline: 2px solid var(--ov-settings-focus);
+  outline-offset: -2px;
+}
+.settings-page[data-ov-settings-tone] .ov-display-disclosure > summary .ov-display-current {
+  margin-inline-start: auto;
+  color: var(--ov-settings-secondary);
+  font-size: .9375rem;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.settings-page[data-ov-settings-tone] .ov-display-disclosure-content { padding-block: .5rem 1rem; }
+.settings-page[data-ov-settings-tone] :is(.ov-display-font-option,.ov-display-language-option) {
+  min-height: 44px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ov-settings-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 1rem;
+}
+.settings-page[data-ov-settings-tone] :is(.ov-display-font-option,.ov-display-language-option)[aria-pressed="true"] {
+  border-bottom: 3px solid var(--ov-settings-action) !important;
+  color: var(--ov-settings-action);
+  background: var(--ov-settings-active) !important;
+}
+.settings-page[data-ov-settings-tone] :is(.ov-display-font-option,.ov-display-language-option):focus-visible {
+  outline: 2px solid var(--ov-settings-focus);
+  outline-offset: -2px;
+}
+.settings-page[data-ov-settings-tone] .ov-display-language-option {
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.settings-page[data-ov-settings-tone] .ov-display-typography input[type="range"] { min-height: 44px; }
+.settings-page[data-ov-settings-tone] .ov-display-disclosure-content .nav-pin-settings-hint {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.settings-page[data-ov-settings-tone] .ov-display-disclosure-content :is(.nav-pin-settings-select,.nav-pin-settings-reset) { min-height: 44px; }
+@media (forced-colors: active) {
+  .settings-page[data-ov-settings-tone] :is(.ov-display-font-option,.ov-display-language-option)[aria-pressed="true"] { border-bottom-color: Highlight !important; }
+  .settings-page[data-ov-settings-tone] :is(.ov-display-disclosure > summary,.ov-display-font-option,.ov-display-language-option):focus-visible { outline-color: Highlight; }
+}

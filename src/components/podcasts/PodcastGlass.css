@@ -1,0 +1,557 @@
+/* Podcast-owned Open Vinyl surface. Legacy themes keep their existing palette.
+ * Shared --ov-* variables come from the shell; no audiobook or music selectors. */
+
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) {
+  --pod-ink: var(--ov-heading, var(--text));
+  --pod-sub: var(--ov-secondary, var(--text-mid));
+  --pod-control: var(--ov-control, var(--accent-brand));
+  --pod-focus: var(--ov-focus, var(--accent-brand));
+  --pod-rule: color-mix(in srgb, var(--pod-ink) 23%, transparent);
+  --pod-hover: var(--ov-hover, color-mix(in srgb, var(--pod-ink) 6%, transparent));
+  --text: var(--ov-heading);
+  --text-primary: var(--ov-heading);
+  --text-mid: var(--ov-secondary);
+  --text-dim: var(--ov-secondary);
+  --accent-brand: var(--ov-control);
+  --accent: var(--ov-control);
+  --control-ink: var(--ov-control);
+  --border: var(--ov-hairline);
+  --pod-error: #8a2f25;
+  color: var(--pod-ink);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) h1 {
+  font-size: clamp(1.8rem, 3.1vw, 2.8rem);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  color: var(--pod-ink);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(button, input, select, label[tabindex]):focus-visible,
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-discover-card--clickable:focus-visible {
+  outline: 2px solid var(--pod-focus);
+  outline-offset: 3px;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-station-toolbar {
+  margin: 1.3rem 0 1.5rem;
+  border-bottom: 1px solid var(--pod-rule);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  overflow: visible;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-tabs {
+  gap: clamp(.25rem, 1.6vw, 1.4rem);
+  scrollbar-width: thin;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-tab, .podcasts-discover-chip, .podcasts-pref-chip) {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--pod-sub);
+  box-shadow: none;
+  padding: .45rem .35rem;
+  min-height: 2.75rem;
+  font: 550 .875rem/1.3 var(--font-sans, system-ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-tab--active, .podcasts-discover-chip--active, .podcasts-pref-chip--on) {
+  color: var(--pod-control);
+  border-bottom-color: var(--pod-control);
+  font-weight: 750;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-count-badge {
+  background: transparent;
+  color: var(--pod-sub);
+  border: 0;
+  font: 650 .75rem/1.4 var(--font-sans, system-ui);
+  min-width: auto;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-library-search-btn, .podcasts-library-search-btn.is-active) {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--pod-control);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-discover-search, .podcasts-library-search-input) {
+  border: 0;
+  border-bottom: 1px solid var(--pod-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 2.75rem;
+  padding-inline: .25rem;
+  color: var(--pod-ink);
+  font-size: 1rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-discover-search {
+  max-width: 34rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-discover-search:focus-within {
+  border-bottom-color: var(--pod-focus);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-discover-search-input, .podcasts-library-search-input)::placeholder {
+  color: var(--pod-sub);
+  opacity: 1;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-section-title, .podcasts-discover-section-title, .podcasts-show-detail-episodes-label, .podcasts-library-grid-section > div > p) {
+  color: var(--pod-ink);
+  font: 650 clamp(1.15rem, 1.6vw, 1.5rem)/1.25 var(--font-display, system-ui);
+  letter-spacing: -.015em;
+  text-transform: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-library-grid, .podcasts-discover-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  align-items: start;
+  gap: .9rem clamp(1rem, 2.4vw, 2rem);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-library-tile, .podcasts-discover-card, .podcasts-discover-card--clickable:hover, .podcasts-new-episode) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-grid > li {
+  min-width: 0;
+  padding: 0 0 .75rem;
+  border-bottom: 1px solid var(--pod-rule);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-tile {
+  display: grid;
+  align-items: start;
+  grid-template-columns: clamp(3.8rem, 7vw, 6rem) minmax(0, 1fr);
+  grid-template-areas: "art title" "art meta" "art count";
+  gap: .2rem .7rem;
+  padding: .35rem 2.4rem .35rem 0;
+  min-height: 5rem;
+  text-align: left;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-tile-art {
+  grid-area: art;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border: none;
+  border-radius: .3rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-tile-title {
+  grid-area: title;
+  font: 680 1rem/1.3 var(--font-sans, system-ui);
+  color: var(--pod-ink);
+  text-transform: none;
+  margin: 0;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-tile-meta {
+  grid-area: meta;
+  font: 400 .875rem/1.4 var(--font-sans, system-ui);
+  color: var(--pod-sub);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-tile-count {
+  grid-area: count;
+  font: 500 .75rem/1.4 var(--font-sans, system-ui);
+  color: var(--pod-sub);
+  text-transform: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-tile-badge {
+  inset: .25rem .25rem auto auto;
+  border: 0;
+  color: var(--ov-room-solid, var(--bg-card));
+  background: var(--pod-control);
+  padding-inline: .4rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-tile-unsub {
+  top: .1rem;
+  right: 0;
+  background: transparent;
+  border: none;
+  color: var(--pod-control);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  display: grid;
+  place-items: center;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-discover-card {
+  border-bottom: 1px solid var(--pod-rule);
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: .75rem;
+  padding: .35rem 0 .75rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-discover-card-art {
+  width: clamp(4rem, 7vw, 6rem);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: .25rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-discover-card-title, .podcasts-new-episode-title, .podcasts-show-episode-title) {
+  font: 650 1rem/1.35 var(--font-sans, system-ui);
+  color: var(--pod-ink);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-discover-card-author, .podcasts-discover-card-desc, .podcasts-new-episode-show, .podcasts-show-episode-meta, .podcasts-show-episode-desc, .podcasts-show-detail-author, .podcasts-show-detail-desc) {
+  font: 400 .875rem/1.5 var(--font-sans, system-ui);
+  color: var(--pod-sub);
+  letter-spacing: 0;
+  text-transform: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-detail-title {
+  font: 650 clamp(1.45rem, 2.8vw, 2.35rem)/1.15 var(--font-display, system-ui);
+  letter-spacing: -.025em;
+  color: var(--pod-ink);
+  overflow-wrap: anywhere;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-detail-head {
+  align-items: flex-start;
+  gap: clamp(.85rem, 2vw, 2.2rem);
+  padding: .35rem 0 1.4rem;
+  border-bottom: 1px solid var(--pod-rule);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-detail-art {
+  width: clamp(5rem, 16vw, 12rem);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: .35rem;
+  box-shadow: 0 6px 18px #0002;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-show-detail-back, .podcasts-discover-btn, .podcasts-mirror-pull, .podcasts-library-rules-toggle, .podcasts-manual-subscribe-toggle, .podcasts-episode-actions button, .podcasts-library-episode-actions button) {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--pod-control);
+  font: 600 .875rem/1.3 var(--font-sans, system-ui);
+  text-transform: none;
+  letter-spacing: 0;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-show-detail-filters, .podcasts-show-detail-filter-bar, .podcasts-show-rules, .podcasts-subscribe-card, .podcasts-empty-state, .podcasts-show-detail-list, .podcasts-episode-list) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-show-rules, .podcasts-subscribe-card, .podcasts-show-detail-filters) {
+  border-bottom: 1px solid var(--pod-rule);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-detail-filter-bar > button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pod-sub);
+  font: 550 .82rem/1.3 var(--font-sans, system-ui);
+  min-height: 2.75rem;
+  text-transform: none;
+  padding-inline: .2rem;
+  min-width: 0;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-detail-filter-bar > button[aria-pressed="true"] {
+  border-bottom: 2px solid var(--pod-control);
+  color: var(--pod-control);
+  font-weight: 750;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-show-rules, .podcasts-manual-subscribe-body) :is(input:not([type="checkbox"]):not([type="file"]), select), 
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-rules :is(button, label) {
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pod-rule);
+  color: var(--pod-ink);
+  min-height: 2.75rem;
+  font: 500 .875rem/1.4 var(--font-sans, system-ui);
+  text-transform: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-manual-subscribe-body :is(button, label.btn-accent) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pod-control);
+  min-height: 2.75rem;
+  font: 650 .875rem/1.4 var(--font-sans, system-ui);
+  text-transform: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-new-episodes-list, .podcasts-episode-list, .podcasts-show-detail-list) {
+  overflow: visible;
+  gap: 0;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-new-episode, .podcasts-library-episode-card, .podcasts-show-episode-row) {
+  border: 0;
+  border-bottom: 1px solid var(--pod-rule);
+  border-radius: 0;
+  padding: .65rem .1rem;
+  gap: .6rem;
+  background: transparent;
+  min-width: 0;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-episode-card {
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  grid-template-areas: "art main actions" ". desc desc";
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-episode-art {
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 0;
+  border-radius: .25rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-library-episode-card.is-active, .podcasts-show-episode-row.is-active) {
+  box-shadow: inset 3px 0 0 var(--pod-control);
+  background: var(--pod-hover);
+  padding-inline-start: .5rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-episode-row--played .podcasts-show-episode-title {
+  opacity: 1;
+  color: var(--pod-sub);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-episode-actions, .podcasts-library-episode-actions) button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-episode-play-btn.is-tap-pending, .podcasts-episode-play-btn[aria-busy="true"]) {
+  background: var(--pod-hover);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-library-episode-actions, .podcasts-episode-actions) .search-results-action svg {
+  color: inherit;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-downloaded-header {
+  color: var(--pod-ink);
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-downloaded-header > p,
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-empty-state > p {
+  font: 500 .9rem/1.5 var(--font-sans, system-ui);
+  color: var(--pod-sub);
+  text-transform: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) :is(.podcasts-player-controls.podcasts-player-controls--compact, .podcasts-player-controls .podcasts-skip-ad-btn, .podcasts-player-controls .podcasts-skip-ad-btn-icon) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ov-control, var(--accent-brand));
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-player-controls .podcasts-skip-ad-btn {
+  min-height: 2.75rem;
+  justify-content: center;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-player-controls :is(.podcasts-skip-ad-btn-title, .podcasts-skip-ad-btn-hint) {
+  font: 600 .875rem/1.2 var(--font-sans, system-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+}
+@media (max-width: 520px) {
+  :where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-detail-head {
+    gap: .7rem;
+  }
+  :where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-episode-card {
+    grid-template-columns: 3.25rem minmax(0,1fr);
+    grid-template-areas: "art main" "desc desc" "actions actions";
+  }
+  :where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-episode-actions {
+    justify-self: end;
+  }
+  :where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-episode-row {
+    flex-wrap: wrap;
+  }
+  :where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-episode-copy {
+    flex: 1 0 100%;
+  }
+}
+:where(.shell-root--tv:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(button, .podcasts-discover-card--clickable) {
+  min-height: 3rem;
+}
+:where(.shell-root--tv:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(.podcasts-show-episode-title, .podcasts-library-tile-title, .podcasts-discover-card-title) {
+  font-size: 1.2rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) :is(button, .podcasts-discover-card) {
+    transition: none;
+    transform: none;
+  }
+}
+/* Scoped portal token mirror: the body-hosted podcast sheets cannot inherit
+ * the shell custom properties. Match the exact shared day/auto colour contract. */
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) :is([data-testid="podcast-show-notes-sheet"], [data-testid="podcast-chapter-sheet"]) {
+  --ov-room-solid: #f3f1ec;
+  --ov-heading: #293238;
+  --ov-secondary: #49565c;
+  --ov-control: #344e54;
+  --ov-focus: #315d66;
+  --text: var(--ov-heading);
+  --text-mid: var(--ov-secondary);
+  --text-dim: var(--ov-secondary);
+  --accent-brand: var(--ov-control);
+}
+@media (prefers-color-scheme: dark) {
+  body:has(.shell-root[data-open-vinyl="auto"]) :is([data-testid="podcast-show-notes-sheet"], [data-testid="podcast-chapter-sheet"]) {
+    --ov-room-solid: #252b30;
+    --ov-heading: #f1f0eb;
+    --ov-secondary: #c6cdd0;
+    --ov-control: #e0e5e4;
+    --ov-focus: #b2d1d1;
+  }
+  :where(.shell-root[data-open-vinyl="auto"]) .podcasts-view:not(.audiobooks-view) {
+    --pod-error: #ffd0c5;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  body:has(.shell-root[data-open-vinyl="dark"]) :is([data-testid="podcast-show-notes-sheet"], [data-testid="podcast-chapter-sheet"]) {
+    --ov-room-solid: #252b30;
+    --ov-heading: #f1f0eb;
+    --ov-secondary: #c6cdd0;
+    --ov-control: #e0e5e4;
+    --ov-focus: #b2d1d1;
+  }
+  :where(.shell-root[data-open-vinyl="dark"]) .podcasts-view:not(.audiobooks-view) {
+    --pod-error: #ffd0c5;
+  }
+
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) :is([data-testid="podcast-show-notes-sheet"], [data-testid="podcast-chapter-sheet"]) .podcasts-show-notes-panel {
+  color: var(--ov-heading, var(--text));
+  background: var(--ov-room-solid, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--ov-heading, var(--text)) 18%, transparent);
+  box-shadow: 0 10px 36px #0003;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel :is(.podcasts-show-notes-body, .podcasts-chapter-title) {
+  font: 400 1rem/1.55 var(--font-sans, system-ui);
+  overflow-wrap: anywhere;
+  color: var(--ov-heading, var(--text));
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel .podcasts-chapter-time {
+  font-size: .875rem;
+  color: var(--ov-secondary, var(--text-mid));
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel .podcasts-chapter-row {
+  min-height: 2.75rem;
+  border-radius: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ov-heading, var(--text)) 20%, transparent);
+  background: transparent;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel .podcasts-chapter-row.is-active {
+  border-inline-start: 3px solid var(--ov-control, var(--accent-brand));
+  font-weight: 700;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel button:focus-visible {
+  outline: 2px solid var(--ov-focus, var(--accent-brand));
+  outline-offset: -2px;
+}
+
+/* Preserve both legacy layout variants; on the new surface an episode has one
+ * description rather than two identical clickable descriptions. */
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-episode-main > .podcasts-show-episode-desc {
+  display: none;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-rules button[aria-pressed="true"] {
+  border-bottom: 2px solid var(--pod-control);
+  font-weight: 700;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-show-detail-filters > div:first-child > button,
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-show-detail > button:last-child,
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-empty-state .btn-accent {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pod-control);
+  font: 650 .875rem/1.4 var(--font-sans, system-ui);
+  text-transform: none;
+  min-height: 2.75rem;
+}
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-episode-card:not(:has(.podcasts-library-episode-art)) {
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas: "main actions" "desc desc";
+}
+@media (max-width: 520px) {
+  :where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) .podcasts-library-episode-card:not(:has(.podcasts-library-episode-art)) {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "main" "desc" "actions";
+  }
+}
+
+:where(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-view:not(.audiobooks-view) [class*="text-red-400"] { color: var(--pod-error); }
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel :is(.mobile-track-sheet-title, .mobile-track-sheet-close) { color: var(--ov-heading, var(--text)); }
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel .mobile-track-sheet-subtitle { color: var(--ov-secondary, var(--text-mid)); }
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) .podcasts-show-notes-panel .mobile-track-sheet-close { border: 0; background: transparent; min-width: 2.75rem; min-height: 2.75rem; box-shadow: none; }
+
+/* Episode ownership R2: native sibling buttons, touch search, and long-form
+ * metadata that can wrap without stealing the actions column. */
+.podcasts-view:not(.audiobooks-view) .podcasts-discover-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+.podcasts-view:not(.audiobooks-view) .podcasts-discover-card-open {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  text-align: start;
+  color: inherit;
+  padding: .1rem 0;
+  min-height: 2.75rem;
+}
+.podcasts-view:not(.audiobooks-view) .podcasts-discover-card-open:focus-visible {
+  outline: 2px solid var(--ov-focus,var(--accent-brand));
+  outline-offset: 3px;
+}
+.podcasts-view:not(.audiobooks-view) .podcasts-discover-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: .1rem;
+}
+.podcasts-view:not(.audiobooks-view) .podcasts-discover-submit {
+  flex: 0 0 2.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ov-control,var(--accent-brand));
+}
+.podcasts-view:not(.audiobooks-view) :is(.podcasts-show-episode-title,.podcasts-show-episode-meta,.podcasts-show-episode-desc,.podcasts-library-tile-title,.podcasts-library-tile-meta,.podcasts-discover-card-title,.podcasts-discover-card-author,.podcasts-discover-card-desc,.podcasts-show-detail-title,.podcasts-show-detail-desc,.podcasts-new-episode-title,.podcasts-new-episode-show) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.podcasts-view:not(.audiobooks-view) :is(.podcasts-library-episode-main,.podcasts-show-episode-copy,.podcasts-show-detail-copy,.podcasts-discover-card-body) {
+  min-width: 0;
+  max-width: 100%;
+}
+.podcasts-view:not(.audiobooks-view) .podcasts-show-episode-meta {
+  white-space: normal;
+}
+.podcasts-view:not(.audiobooks-view) .podcasts-mirror-banner span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .podcasts-view:not(.audiobooks-view) :is(.podcasts-library-episode-card,.podcasts-show-episode-row) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .podcasts-view:not(.audiobooks-view) :is(.podcasts-library-episode-actions,.podcasts-episode-actions) {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    max-width: 100%;
+  }
+  .podcasts-view:not(.audiobooks-view) :is(.podcasts-discover-submit,.podcasts-library-episode-actions button,.podcasts-episode-actions button,.podcasts-discover-btn) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}

@@ -11,7 +11,7 @@ import {
   resolveCatalogAwareDuration,
 } from './catalogPlaybackDuration';
 import { isCatalogPreviewUrl, needsDirectElementOutput } from './displaySanitize';
-import { isPlayIntentCurrent, currentPlayGeneration } from './playIntent';
+import { isPlayIntentCurrent, currentPlayGeneration, bumpPlayGeneration } from './playIntent';
 import { configureAndroidAudioSession } from './backgroundMedia';
 import {
   initNativeExoPlaybackEvents,
@@ -22,6 +22,7 @@ import {
   nativeExoPlaybackStatus,
   nativeExoResume,
   nativeExoSeek,
+  nativeExoSeekStrict,
   nativeExoUpdateTrackMetadata,
   nativeExoStop,
   nativeExoEnqueueNextAccepted,
@@ -36,13 +37,17 @@ import {
   subscribeNativeExoStatus,
   teardownNativeExoPlaybackEvents,
   type NativeExoPlayMetadata,
+  type NativeExoPlaybackEvent,
 } from './androidNativePlayback';
 import {
   loadAndroidNativePlaybackEnabled,
   loadAndroidWebViewCrossfadeEnabled,
 } from './androidNativePlaybackSettings';
 import { resolveNativeExoTransitionPrefs } from './androidWiredDacPlayback';
+import { EXO_TRANSITION_REASON_AUTO } from './play/queueAdvanceGate';
+import { envelopeIdFromExoMediaId } from './play/exoQueueSync';
 import {
+  isTauriDesktop,
   mapNativeStateToFsm,
   nativePause,
   nativePlayUrl,
@@ -501,6 +506,9 @@ export interface UseAudioFSMResult {
   play: (options?: PlayOptions) => Promise<void>;
   pause: (options?: PauseOptions) => void;
   seek: (seconds: number) => void;
+  /** Admit a restart against the current sink; native true means IPC acknowledged, not decoder completion. */
+  restartCurrentStream: (expected: MediaEnvelope | null, targetFor: (clock: { positionSeconds: number; durationSeconds: number }) => number | null, isCurrentRoute: () => boolean) => Promise<boolean>;
+  cancelPendingStreamRestart: () => void;
   /** Hold position updates while the user drags the progress slider. */
   beginScrub: () => void;
   endScrub: () => void;
@@ -518,9 +526,11 @@ export interface UseAudioFSMResult {
     envelopeId?: string,
     options?: Pick<EnvelopeLoadOptions, 'playToken' | 'playEnvelopeId'>,
   ) => Promise<void>;
-  stop: () => void;
+  stop: (options?: { preservePlayIntent?: boolean }) => void;
   /** Mark resolve/playback failed but keep envelope for mini player UI. */
   failResolve: () => void;
+  /** Sticky playback request; a failed paused restore must not prime or play. */
+  hasPlaybackIntent: () => boolean;
   /** Subscribe to natural track end (for gapless queue advance). */
   subscribeEnded: (listener: () => void) => () => void;
   /** Pre-decode upcoming track URL (gapless buffering). */
@@ -541,6 +551,13 @@ export interface UseAudioFSMResult {
   streamDurationSeconds: number;
   /** Swap queue track metadata and seek without stopping the current stream. */
   adoptQueueTrack: (envelope: MediaEnvelope, seekSeconds: number) => void;
+  /** Web-only atomic in-place adoption. Native transports must use normal resolution. */
+  adoptVerifiedWebQueueTrack: (expected: MediaEnvelope | null, next: MediaEnvelope, seekSeconds: number, expectedStreamSeconds: number) => MediaEnvelope | null;
+  /** Confirm an already completed native transition; never issue a second seek. */
+  adoptVerifiedNativeExoTransition: (
+    expected: MediaEnvelope | null, next: MediaEnvelope, event: NativeExoPlaybackEvent,
+    stillCurrent: () => boolean, onAdopted: (envelope: MediaEnvelope) => void,
+  ) => Promise<boolean>;
   /** Re-sync JS envelope/state from native Exo after Android resume or WebView reload. */
   reconcileFromNativeExo: () => Promise<boolean>;
   playbackRate: number;
@@ -600,6 +617,12 @@ export function useAudioFSM(): UseAudioFSMResult {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playPromiseRef = useRef<Promise<void> | null>(null);
   const pendingAutoPlayRef = useRef(false);
+  // Distinct from pending autoplay, which is cleared on failure and cannot tell whether
+  // a failed source was requested to play or only restored in a paused state.
+  const playbackRequestedRef = useRef(false);
+  // Pause revokes autoplay for the current resolve generation, including late attach.
+  const pausedRecoveryGenerationRef = useRef<number | null>(null);
+  const hasPlaybackIntent = useCallback(() => playbackRequestedRef.current, []);
   const userPausedRef = useRef(false);
   const systemPauseRef = useRef(false);
   const userPauseHoldPosRef = useRef(0);
@@ -632,14 +655,31 @@ export function useAudioFSM(): UseAudioFSMResult {
   }, []);
   const endedListenersRef = useRef(new Set<() => void>());
   const prebufferRef = useRef<HTMLAudioElement | null>(null);
-  const nativeExoLastPrebufferRef = useRef<string | null>(null);
+  const nativeExoLastPrebufferRef = useRef<{ key: string } | null>(null);
   const nativeGainTokenRef = useRef('');
   const nativeGainSequenceRef = useRef(0);
   const nativeEnqueueEpochRef = useRef(0);
   const nativeQueueEpochRef = useRef('');
   const nativeQueueSequenceRef = useRef(0);
   const sessionReplayGainDbRef = useRef(0);
+  // The preference for a future load is not ownership of an active output.
   const nativeAudiophileRef = useRef(false);
+  const nativeAudiophilePreferenceRef = useRef<boolean | null>(null);
+  const nativeAudiophileOwnerUnknownRef = useRef(isTauriDesktop());
+  const nativeAudiophileOwnerEpochRef = useRef(0);
+  const nativeAudiophileStartRef = useRef<Promise<void> | null>(null);
+  const nativeAudiophileStopRef = useRef<{ epoch: number; promise: Promise<boolean> } | null>(null);
+  // A desktop Web retry is authorised only by a completed route decision for
+  // this specific media element and play generation, never by FSM state alone.
+  const desktopWebOwnerRef = useRef<{ audio: HTMLAudioElement; generation: number } | null>(null);
+  const hasDesktopWebAuthority = useCallback((audio: HTMLAudioElement | null) => {
+    if (!isTauriDesktop()) return true;
+    const owner = desktopWebOwnerRef.current;
+    return !!audio && audio === audioRef.current && owner?.audio === audio &&
+      owner.generation === currentPlayGeneration() && !nativeAudiophileRef.current &&
+      !nativeAudiophileOwnerUnknownRef.current && !nativeAudiophileStopRef.current &&
+      !nativeAudiophileStartRef.current;
+  }, []);
   /** Optimistic ON on Android so first tap does not fall through to broken WebView blob playback. */
   const nativeExoRef = useRef(isAndroidNativePlaybackLikely());
   const nativeEndedRef = useRef(false);
@@ -655,6 +695,8 @@ export function useAudioFSM(): UseAudioFSMResult {
   const exoAwaitingEnvelopeIdRef = useRef<string | null>(null);
   const nativeExoStuckResumeAtRef = useRef(0);
   const userSeekedAtRef = useRef(0);
+  const restartRequestEpochRef = useRef(0);
+  const cancelPendingStreamRestart = useCallback(() => { restartRequestEpochRef.current++; }, []);
   const userScrubbingRef = useRef(false);
   const lastNativePlayingAtRef = useRef(0);
   const exoPlaybackAnchorRef = useRef<{ pos: number; atMs: number } | null>(null);
@@ -689,12 +731,66 @@ export function useAudioFSM(): UseAudioFSMResult {
   const [nativeExoActive, setNativeExoActive] = useState(isAndroidNativePlaybackLikely());
   const [nativeExoEffectivePlaying, setNativeExoEffectivePlaying] = useState(false);
 
+  // Release the native route only after its outstanding start completes, the
+  // stop command is acknowledged and native status confirms stopped/idle.
+  // JS generation/epoch guards cannot prove physical device silence.
+  const confirmNativeAudiophileStopped = useCallback(async (generation: number): Promise<boolean> => {
+    if (!nativeAudiophileRef.current && !nativeAudiophileOwnerUnknownRef.current) return true;
+    const epoch = nativeAudiophileOwnerEpochRef.current;
+    let stopping = nativeAudiophileStopRef.current;
+    if (!stopping || stopping.epoch !== epoch) {
+      const promise = (async () => {
+        try {
+          await nativeAudiophileStartRef.current?.catch(() => {});
+          if (nativeAudiophileOwnerEpochRef.current !== epoch) return false;
+          await nativeStop();
+          if (nativeAudiophileOwnerEpochRef.current !== epoch) return false;
+          const status = await nativePlaybackStatus();
+          return nativeAudiophileOwnerEpochRef.current === epoch &&
+            (status.state === 'stopped' || status.state === 'idle');
+        } catch { return false; }
+      })();
+      stopping = { epoch, promise };
+      nativeAudiophileStopRef.current = stopping;
+    }
+    const confirmed = await stopping.promise;
+    if (nativeAudiophileStopRef.current === stopping) nativeAudiophileStopRef.current = null;
+    if (!confirmed || generation !== currentPlayGeneration() || nativeAudiophileOwnerEpochRef.current !== epoch) return false;
+    nativeAudiophileRef.current = false;
+    nativeAudiophileOwnerUnknownRef.current = false;
+    setNativeAudiophileActive(false);
+    return true;
+  }, []);
+
   useEffect(() => {
+    let disposed = false;
+    let refreshSequence = 0;
+    // A reloaded WebView cannot assume the native worker is idle merely because
+    // preferences are off/unreadable. Keep an unknown owner until status is known.
+    if (isTauriDesktop()) {
+      const epoch = nativeAudiophileOwnerEpochRef.current;
+      void nativePlaybackStatus().then(status => {
+        if (disposed || epoch !== nativeAudiophileOwnerEpochRef.current ||
+            !nativeAudiophileOwnerUnknownRef.current) return;
+        if (status.state === 'idle' || status.state === 'stopped') {
+          nativeAudiophileOwnerUnknownRef.current = false;
+        } else if (status.state === 'loading' || status.state === 'playing' || status.state === 'paused') {
+          nativeAudiophileRef.current = true;
+          nativeAudiophileOwnerUnknownRef.current = false;
+          setNativeAudiophileActive(true);
+        }
+      }).catch(() => { /* unknown owner: no Web handoff until confirmed */ });
+    } else {
+      nativeAudiophileOwnerUnknownRef.current = false;
+    }
     const refresh = () => {
+      const seq = ++refreshSequence;
       void shouldUseNativeAudiophile().then((audiophile) => {
-        nativeAudiophileRef.current = audiophile;
-        setNativeAudiophileActive(audiophile);
-        if (audiophile) {
+        if (disposed || seq !== refreshSequence) return;
+        nativeAudiophilePreferenceRef.current = audiophile;
+        // Tauri route selection changes affect subsequent source loads only.
+        // Pause/seek/stop continue to address the actual current native owner.
+        if (isTauriDesktop()) {
           nativeExoRef.current = false;
           setNativeExoActive(false);
           return;
@@ -704,6 +800,7 @@ export function useAudioFSM(): UseAudioFSMResult {
           setNativeExoActive(true);
         }
         void shouldPreferAndroidNativePlayback().then((exo) => {
+          if (disposed || seq !== refreshSequence) return;
           const prefer =
             exo ||
             (isAndroidNativePlaybackLikely() &&
@@ -731,6 +828,7 @@ export function useAudioFSM(): UseAudioFSMResult {
     window.addEventListener(PODCAST_PLAYBACK_REFRESH_EVENT, refreshPodcastPlayback);
     window.addEventListener('sandbox-podcast-episode-boost-change', refreshPodcastPlayback);
     return () => {
+      disposed = true;
       window.removeEventListener('sandbox-settings-change', refresh);
       window.removeEventListener(PODCAST_SETTINGS_CHANGE_EVENT, refreshPodcastPlayback);
       window.removeEventListener(PODCAST_PLAYBACK_REFRESH_EVENT, refreshPodcastPlayback);
@@ -798,16 +896,16 @@ export function useAudioFSM(): UseAudioFSMResult {
       };
 
       const tryAutoPlayFromCanPlay = () => {
-        if (!pendingAutoPlayRef.current || audio.paused === false) return;
+        if (!pendingAutoPlayRef.current || audio.paused === false || !hasDesktopWebAuthority(audio)) return;
         void crossfadeRef.current.resumeContext();
         const p = audio.play();
         playPromiseRef.current = p;
         void p
           .then(() => {
-            if (playPromiseRef.current === p) setState('Playing');
+            if (playPromiseRef.current === p && hasDesktopWebAuthority(audio)) setState('Playing');
           })
           .catch((err) => {
-            if (playPromiseRef.current !== p) return;
+            if (playPromiseRef.current !== p || !hasDesktopWebAuthority(audio)) return;
             console.warn('[useAudioFSM] autoplay retry on canplay failed:', err);
             pendingAutoPlayRef.current = false;
             setState('Failed');
@@ -815,6 +913,7 @@ export function useAudioFSM(): UseAudioFSMResult {
       };
 
       const onCanPlay = () => {
+        if (!hasDesktopWebAuthority(audio)) return;
         const rawDur = Number.isFinite(audio.duration) ? audio.duration : 0;
         if (rawDur > 0) setStreamDurationSeconds(rawDur);
         const dur = rawDur > 0 ? preferEnvelopeDuration(rawDur) : 0;
@@ -830,7 +929,7 @@ export function useAudioFSM(): UseAudioFSMResult {
         });
       };
 
-      const onPlaying = () => setState('Playing');
+      const onPlaying = () => { if (hasDesktopWebAuthority(audio)) setState('Playing'); };
 
       const onPause = () => {
         if (audio.ended) return;
@@ -908,7 +1007,7 @@ export function useAudioFSM(): UseAudioFSMResult {
         audio.removeEventListener('ended', onEnded);
       };
     },
-    [],
+    [hasDesktopWebAuthority],
   );
 
   const replaceAudioElement = useCallback((): HTMLAudioElement => {
@@ -956,16 +1055,30 @@ export function useAudioFSM(): UseAudioFSMResult {
     const exoTransition = resolveNativeExoTransitionPrefs();
     const useNativeExoQueue = nativeExoRef.current;
     if (useNativeExoQueue) {
-      const prebufferKey = JSON.stringify([url, meta?.envelopeId ?? '']);
-      if (nativeExoLastPrebufferRef.current === prebufferKey) return;
-      nativeExoLastPrebufferRef.current = prebufferKey;
+      const queueEpoch = nativeQueueEpochRef.current;
+      if (typeof queueEpoch !== 'string' || !queueEpoch.trim()) return;
       const enqueueEpoch = nativeEnqueueEpochRef.current;
+      const ownerEpoch = nativeAudiophileOwnerEpochRef.current;
+      const owns = () => enqueueEpoch === nativeEnqueueEpochRef.current &&
+        queueEpoch === nativeQueueEpochRef.current && ownerEpoch === nativeAudiophileOwnerEpochRef.current &&
+        nativeExoRef.current && !nativeAudiophileRef.current && !nativeAudiophileOwnerUnknownRef.current &&
+        !nativeAudiophileStartRef.current && !nativeAudiophileStopRef.current;
+      if (!owns()) return;
+      const prebufferKey = JSON.stringify([queueEpoch, url, meta?.envelopeId ?? '']);
+      if (nativeExoLastPrebufferRef.current?.key === prebufferKey) return;
+      const prebufferTicket = { key: prebufferKey };
+      nativeExoLastPrebufferRef.current = prebufferTicket;
+      const releaseKey = () => {
+        if (enqueueEpoch === nativeEnqueueEpochRef.current && nativeExoLastPrebufferRef.current === prebufferTicket) {
+          nativeExoLastPrebufferRef.current = null;
+        }
+      };
       if (exoTransition.gapless) {
         void nativeExoSetGaplessEnabled(true);
       }
       nativeExoEnqueueChainRef.current = nativeExoEnqueueChainRef.current
         .then(async () => {
-          if (enqueueEpoch !== nativeEnqueueEpochRef.current) return;
+          if (!owns()) { releaseKey(); return; }
           const envelope: MediaEnvelope = {
             envelopeId: meta?.envelopeId ?? '',
             title: meta?.title ?? '',
@@ -978,14 +1091,12 @@ export function useAudioFSM(): UseAudioFSMResult {
             sourceId: meta?.envelopeId,
             artworkUrl: meta?.artworkUrl,
           };
-          const gainPromise = resolveNativePrebufferGainDb(envelope);
-          const exoUrl = (await resolveNativeExoStreamUrlAsync(envelope)) ?? url;
-          const resolvedReplayGainDb = await gainPromise;
-          if (enqueueEpoch !== nativeEnqueueEpochRef.current) return;
-          const existingEpoch = nativeQueueEpochRef.current || (await nativeExoPlaybackStatus()).queueEpoch || '';
-          if (enqueueEpoch !== nativeEnqueueEpochRef.current) return;
-          if (!existingEpoch) return; // The native queue has not established a tagged epoch yet.
-          nativeQueueEpochRef.current = existingEpoch;
+          const [resolvedReplayGainDb, resolvedUrl] = await Promise.all([
+            resolveNativePrebufferGainDb(envelope),
+            resolveNativeExoStreamUrlAsync(envelope),
+          ]);
+          const exoUrl = resolvedUrl ?? url;
+          if (!owns()) { releaseKey(); return; }
           if (
             exoUrl &&
             (/^https?:\/\//i.test(exoUrl) ||
@@ -995,7 +1106,8 @@ export function useAudioFSM(): UseAudioFSMResult {
             const admitted = await nativeExoEnqueueNextAccepted(exoUrl, {
               resolvedReplayGainDb,
               replayGainToken: String(Date.now()) + ':q:' + String(++nativeQueueSequenceRef.current),
-              queueEpoch: existingEpoch,
+              queueEpoch,
+              stillCurrent: owns,
               title: meta?.title,
               artist: meta?.artist,
               album: meta?.album,
@@ -1003,12 +1115,12 @@ export function useAudioFSM(): UseAudioFSMResult {
               envelopeId: meta?.envelopeId,
               durationSeconds: meta?.durationSeconds,
             });
-            if (!admitted && enqueueEpoch === nativeEnqueueEpochRef.current && nativeExoLastPrebufferRef.current === prebufferKey) {
-              nativeExoLastPrebufferRef.current = null;
-            }
+            if (!admitted || !owns()) releaseKey();
+          } else {
+            releaseKey();
           }
         })
-        .catch(() => undefined);
+        .catch(releaseKey);
       return;
     }
     if (!prebufferRef.current) {
@@ -1061,8 +1173,20 @@ export function useAudioFSM(): UseAudioFSMResult {
         return;
       }
 
+      restartRequestEpochRef.current++;
       if (envelopeRef.current?.envelopeId !== next.envelopeId) nativeGainTokenRef.current = '';
-      const shouldAutoPlay = options?.autoPlay !== false;
+      const loadGeneration = options?.playToken ?? currentPlayGeneration();
+      if (isTauriDesktop()) { desktopWebOwnerRef.current = null; playPromiseRef.current = null; }
+      const initiallyRequested = options?.autoPlay !== false &&
+        pausedRecoveryGenerationRef.current !== loadGeneration;
+      playbackRequestedRef.current = initiallyRequested;
+      if (!initiallyRequested) pausedRecoveryGenerationRef.current = loadGeneration;
+      // Re-check after async resolution/graph setup; a user may pause or stop
+      // while the previously requested source is still being attached.
+      const shouldAutoPlay = () => options?.autoPlay !== false &&
+        playbackRequestedRef.current &&
+        pausedRecoveryGenerationRef.current !== loadGeneration &&
+        currentPlayGeneration() === loadGeneration;
       syncPodcastPlaybackChain(next.envelopeId);
       const playableUrl = next.url?.trim() ?? '';
       const lockerNeedsNativeExo =
@@ -1094,7 +1218,27 @@ export function useAudioFSM(): UseAudioFSMResult {
         if (isStalePlayLoad(next, options)) return;
       }
 
-      if (nativeAudiophileRef.current) {
+      let selectedNative = false;
+      if (isTauriDesktop()) {
+        const choice = await shouldUseNativeAudiophile();
+        if (isStalePlayLoad(next, options) || currentPlayGeneration() !== loadGeneration) return;
+        nativeAudiophilePreferenceRef.current = choice;
+        selectedNative = choice === true && /^https?:\/\//i.test(playableUrl);
+        if (choice === null || !selectedNative || nativeAudiophileStopRef.current || nativeAudiophileStartRef.current) {
+          // Even a fallback for a non-HTTP source must not start Web audio while
+          // an earlier native command is active, unconfirmed or still stopping.
+          const stopped = await confirmNativeAudiophileStopped(loadGeneration);
+          if (isStalePlayLoad(next, options) || currentPlayGeneration() !== loadGeneration) return;
+          if (!stopped || choice === null) {
+            playbackRequestedRef.current = false;
+            pendingAutoPlayRef.current = false;
+            setState('Failed');
+            return;
+          }
+        }
+      }
+
+      if (selectedNative) {
         const replayGainDb = await resolveEnvelopeReplayGainDb(next);
         if (isStalePlayLoad(next, options)) return;
         sessionReplayGainDbRef.current = replayGainDb;
@@ -1110,7 +1254,7 @@ export function useAudioFSM(): UseAudioFSMResult {
         setCurrentTimeSeconds(0);
         setDurationSeconds(next.durationSeconds);
         setState('Connecting');
-        pendingAutoPlayRef.current = shouldAutoPlay;
+        pendingAutoPlayRef.current = shouldAutoPlay();
         nativeEndedRef.current = false;
 
         audio.pause();
@@ -1119,8 +1263,28 @@ export function useAudioFSM(): UseAudioFSMResult {
 
         try {
           if (/^https?:\/\//i.test(playableUrl)) {
-            await nativePlayUrl(playableUrl);
-            if (!shouldAutoPlay) {
+            // Prefs may have become denied while resolving artwork/gain.
+            const choice = await shouldUseNativeAudiophile();
+            if (isStalePlayLoad(next, options) || currentPlayGeneration() !== loadGeneration) return;
+            nativeAudiophilePreferenceRef.current = choice;
+            if (choice !== true) {
+              playbackRequestedRef.current = false;
+              pendingAutoPlayRef.current = false;
+              setState('Failed');
+              return;
+            }
+            const epoch = ++nativeAudiophileOwnerEpochRef.current;
+            nativeAudiophileRef.current = true;
+            nativeAudiophileOwnerUnknownRef.current = false;
+            setNativeAudiophileActive(true);
+            const start = nativePlayUrl(playableUrl);
+            nativeAudiophileStartRef.current = start;
+            try { await start; } finally {
+              if (nativeAudiophileStartRef.current === start) nativeAudiophileStartRef.current = null;
+            }
+            if (isStalePlayLoad(next, options) || currentPlayGeneration() !== loadGeneration ||
+                nativeAudiophileOwnerEpochRef.current !== epoch) return;
+            if (!shouldAutoPlay()) {
               await nativePause();
               setState('Ready');
             }
@@ -1185,11 +1349,11 @@ export function useAudioFSM(): UseAudioFSMResult {
         setEnvelope(next);
         saveLastPlayIntent(next);
         if (!sameTrack) {
-          resetForNewTrack(next, { clearPause: shouldAutoPlay });
+          resetForNewTrack(next, { clearPause: shouldAutoPlay() });
         }
         setDurationSeconds(next.durationSeconds);
         setState('Connecting');
-        pendingAutoPlayRef.current = shouldAutoPlay;
+        pendingAutoPlayRef.current = shouldAutoPlay();
         nativeExoEndedRef.current = false;
         nativeExoTruncatedHealRef.current = false;
         catalogTrackEndFiredRef.current = false;
@@ -1246,7 +1410,7 @@ export function useAudioFSM(): UseAudioFSMResult {
               if (isStalePlayLoad(next, options)) return;
               if (status.currentUrl === exoUrl && sameTrack) {
                 refreshResumedNativeGain();
-                if (shouldAutoPlay) {
+                if (shouldAutoPlay()) {
                   if (status.state !== 'playing') {
                     await nativeExoResume();
                     if (isStalePlayLoad(next, options)) return;
@@ -1278,7 +1442,7 @@ export function useAudioFSM(): UseAudioFSMResult {
                       ? 'cdn'
                       : 'http',
                 urlLen: exoUrl.length,
-                autoPlay: shouldAutoPlay,
+                autoPlay: shouldAutoPlay(),
               })}`,
             );
             if (!keepGaplessQueue) {
@@ -1289,7 +1453,7 @@ export function useAudioFSM(): UseAudioFSMResult {
             if (!keepGaplessQueue || !nativeQueueEpochRef.current) nativeQueueEpochRef.current = String(Date.now()) + ':epoch:' + String(++nativeQueueSequenceRef.current);
             const sentResolvedGain = resolvedGain ?? initialReplayGain ?? computePlaybackGainDb(0);
             await nativeExoPlayUrl(exoUrl, {
-              autoPlay: shouldAutoPlay,
+              autoPlay: shouldAutoPlay(),
               resolvedReplayGainDb: sentResolvedGain,
               replayGainToken: gainToken,
               queueEpoch: nativeQueueEpochRef.current,
@@ -1319,7 +1483,7 @@ export function useAudioFSM(): UseAudioFSMResult {
               updatePlaybackDiagnostics({ envelopeId: next.envelopeId, replayGainDb: gainDb });
             });
             if (isStalePlayLoad(next, options)) return;
-            if (shouldAutoPlay) {
+            if (shouldAutoPlay()) {
               const stuckAutoPlayCancelled = () =>
                 isStalePlayLoad(next, options) ||
                 userPausedRef.current ||
@@ -1368,10 +1532,10 @@ export function useAudioFSM(): UseAudioFSMResult {
             } else if ((status.positionSecs ?? 0) > 0) {
               setCurrentTimeSeconds(status.positionSecs ?? 0);
             }
-            if (shouldAutoPlay && respectsUserPause()) {
+            if (shouldAutoPlay() && respectsUserPause()) {
               setState('Ready');
               setNativeExoEffectivePlaying(false);
-            } else if (shouldAutoPlay) {
+            } else if (shouldAutoPlay()) {
               const initialEffective = effectiveNativeExoState(
                 status,
                 nativeExoLastPosRef.current,
@@ -1497,6 +1661,8 @@ export function useAudioFSM(): UseAudioFSMResult {
         await crossfadeRef.current.fadeOut();
       }
 
+      if (isTauriDesktop() && (isStalePlayLoad(next, options) || currentPlayGeneration() !== loadGeneration ||
+          nativeAudiophileRef.current || nativeAudiophileOwnerUnknownRef.current || nativeAudiophileStopRef.current || nativeAudiophileStartRef.current)) return;
       updatePlaybackDiagnostics({ envelopeId: next.envelopeId });
 
       revokeObjectUrl();
@@ -1513,9 +1679,10 @@ export function useAudioFSM(): UseAudioFSMResult {
       const promoted =
         options?.instant !== false ? tryPromotePrebuffer(resolvedPlayableUrl) : null;
       const preloaded = promoted ?? audio;
+      if (isTauriDesktop()) desktopWebOwnerRef.current = { audio: preloaded, generation: loadGeneration };
 
       if (promoted) {
-        pendingAutoPlayRef.current = shouldAutoPlay;
+        pendingAutoPlayRef.current = shouldAutoPlay();
         const useDirectOutput = needsDirectElementOutput(resolvedPlayableUrl);
         const effective = isMuted ? 0 : volume;
         if (useDirectOutput) {
@@ -1524,32 +1691,33 @@ export function useAudioFSM(): UseAudioFSMResult {
           crossfadeRef.current.attach(preloaded, effective);
           await crossfadeRef.current.resumeContext();
         }
+        if (isStalePlayLoad(next, options) || !hasDesktopWebAuthority(preloaded)) return;
 
         if (
-          shouldAutoPlay &&
+          shouldAutoPlay() &&
           preloaded.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA
         ) {
           const p = preloaded.play();
           playPromiseRef.current = p;
           void p
             .then(() => {
-              if (playPromiseRef.current === p) setState('Playing');
+              if (playPromiseRef.current === p && hasDesktopWebAuthority(preloaded)) setState('Playing');
             })
             .catch((err) => {
-              if (playPromiseRef.current !== p) return;
+              if (playPromiseRef.current !== p || !hasDesktopWebAuthority(preloaded)) return;
               console.warn('[useAudioFSM] autoplay on prebuffer failed:', err);
               if (preloaded.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
                 pendingAutoPlayRef.current = false;
                 setState('Failed');
               }
             });
-        } else if (shouldAutoPlay) {
+        } else if (shouldAutoPlay()) {
           setState('Connecting');
           const p = preloaded.play();
           playPromiseRef.current = p;
           void p
             .then(() => {
-              if (playPromiseRef.current === p) setState('Playing');
+              if (playPromiseRef.current === p && hasDesktopWebAuthority(preloaded)) setState('Playing');
             })
             .catch(() => {
               /* onCanPlay will retry */
@@ -1564,7 +1732,7 @@ export function useAudioFSM(): UseAudioFSMResult {
 
         if (
           !useDirectOutput &&
-          shouldAutoPlay &&
+          shouldAutoPlay() &&
           loadCrossfadeEnabled() &&
           loadGaplessEnabled() &&
           !options?.seamless
@@ -1583,7 +1751,7 @@ export function useAudioFSM(): UseAudioFSMResult {
       }
 
       setState('Connecting');
-      pendingAutoPlayRef.current = shouldAutoPlay;
+      pendingAutoPlayRef.current = shouldAutoPlay();
 
       audio.pause();
       audio.removeAttribute('crossorigin');
@@ -1600,18 +1768,19 @@ export function useAudioFSM(): UseAudioFSMResult {
         await crossfadeRef.current.resumeContext();
       }
 
-      if (shouldAutoPlay) {
+      if (shouldAutoPlay()) {
         if (!useDirectOutput) {
           await crossfadeRef.current.resumeContext();
         }
+        if (isStalePlayLoad(next, options) || !shouldAutoPlay() || !hasDesktopWebAuthority(audio)) return;
         const p = audio.play();
         playPromiseRef.current = p;
         void p
           .then(() => {
-            if (playPromiseRef.current === p) setState('Playing');
+            if (playPromiseRef.current === p && hasDesktopWebAuthority(audio)) setState('Playing');
           })
           .catch((err) => {
-            if (playPromiseRef.current !== p) return;
+            if (playPromiseRef.current !== p || !hasDesktopWebAuthority(audio)) return;
             console.warn('[useAudioFSM] autoplay on attach failed:', err);
             // Media not ready yet — onCanPlay will retry; otherwise surface failure.
             if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
@@ -1623,7 +1792,7 @@ export function useAudioFSM(): UseAudioFSMResult {
 
       if (
         !useDirectOutput &&
-        shouldAutoPlay &&
+        shouldAutoPlay() &&
         loadCrossfadeEnabled() &&
         loadGaplessEnabled() &&
         !options?.seamless
@@ -1639,10 +1808,12 @@ export function useAudioFSM(): UseAudioFSMResult {
         });
       }
     },
-    [revokeObjectUrl, state, volume, isMuted, replaceAudioElement, tryPromotePrebuffer, resetForNewTrack],
+    [revokeObjectUrl, state, volume, isMuted, replaceAudioElement, tryPromotePrebuffer, resetForNewTrack, confirmNativeAudiophileStopped, hasDesktopWebAuthority],
   );
 
   const primePlaybackGesture = useCallback((nextEnvelope?: MediaEnvelope) => {
+    pausedRecoveryGenerationRef.current = null;
+    playbackRequestedRef.current = true;
     pendingAutoPlayRef.current = true;
     const env = nextEnvelope ?? envelopeRef.current;
     const currentId = envelopeRef.current?.envelopeId;
@@ -1655,6 +1826,11 @@ export function useAudioFSM(): UseAudioFSMResult {
       lastRenderedExoPosRef.current = 0;
       setNativeExoEffectivePlaying(false);
     }
+    // Native owners and unresolved desktop selection must never prime HTML audio
+    // as a side effect of a playback gesture.
+    if (isTauriDesktop() && (nativeAudiophileRef.current ||
+        nativeAudiophileOwnerUnknownRef.current || !hasDesktopWebAuthority(audioRef.current) ||
+        (nextEnvelope && nextEnvelope.envelopeId !== currentId))) return;
     const preferNativeExo =
       isAndroidNativePlaybackLikely() &&
       !nativeAudiophileRef.current &&
@@ -1689,7 +1865,7 @@ export function useAudioFSM(): UseAudioFSMResult {
     void p.catch(() => {
       /* expected while src is stale — loadEnvelope will retry */
     });
-  }, [volume, isMuted]);
+  }, [volume, isMuted, hasDesktopWebAuthority]);
 
   const tryResumeNativeExoSameTrack = useCallback(async (): Promise<boolean> => {
     const env = envelopeRef.current;
@@ -1751,6 +1927,7 @@ export function useAudioFSM(): UseAudioFSMResult {
   }, []);
 
   const play = useCallback(async (options?: PlayOptions): Promise<void> => {
+    restartRequestEpochRef.current++;
     if (options?.userGesture && !guardUserTransportToggle()) {
       return;
     }
@@ -1769,6 +1946,8 @@ export function useAudioFSM(): UseAudioFSMResult {
     if (options?.userGesture) {
       systemPauseRef.current = false;
     }
+    pausedRecoveryGenerationRef.current = null;
+    playbackRequestedRef.current = true;
     // Prefer refs — do not close over currentTimeSeconds or `play` identity
     // changes every Exo poll (~450ms) and re-inits wired DAC route recovery.
     const resumePos = Math.max(
@@ -1783,6 +1962,21 @@ export function useAudioFSM(): UseAudioFSMResult {
       pos: resumePos,
       atMs: Date.now(),
     };
+    if (isTauriDesktop() && (nativeAudiophileOwnerUnknownRef.current || nativeAudiophileStopRef.current ||
+        (!nativeAudiophileRef.current && !hasDesktopWebAuthority(audioRef.current)) ||
+        (nativeAudiophileRef.current && state === 'Failed'))) {
+      // An explicit retry may re-run route admission, but cannot turn a failed
+      // admission into raw HTMLMediaElement.load/play or a stale native resume.
+      const retryEnvelope = envelopeRef.current;
+      if ((options?.userGesture || systemPlay) && state === 'Failed' && retryEnvelope?.url?.trim()) {
+        await attachEnvelope(retryEnvelope, { autoPlay: true, seamless: true,
+          playToken: currentPlayGeneration(), playEnvelopeId: retryEnvelope.envelopeId });
+      } else {
+        playbackRequestedRef.current = false;
+        pendingAutoPlayRef.current = false;
+      }
+      return;
+    }
     if (nativeAudiophileRef.current) {
       if (state === 'Idle' || state === 'Resolving' || state === 'Failed') return;
       try {
@@ -1904,6 +2098,7 @@ export function useAudioFSM(): UseAudioFSMResult {
     }
 
     await crossfadeRef.current.resumeContext();
+    if (!hasDesktopWebAuthority(audio)) return;
     if (state === 'Connecting') {
       pendingAutoPlayRef.current = true;
     } else {
@@ -1913,16 +2108,16 @@ export function useAudioFSM(): UseAudioFSMResult {
     playPromiseRef.current = p;
     try {
       await p;
-      if (playPromiseRef.current === p) {
+      if (playPromiseRef.current === p && hasDesktopWebAuthority(audio)) {
         setState('Playing');
       }
     } catch (err) {
-      if (playPromiseRef.current === p) {
+      if (playPromiseRef.current === p && hasDesktopWebAuthority(audio)) {
         console.warn('[useAudioFSM] play() failed:', err);
         setState('Failed');
       }
     }
-  }, [state, tryResumeNativeExoSameTrack, attachEnvelope, guardUserTransportToggle]);
+  }, [state, tryResumeNativeExoSameTrack, attachEnvelope, guardUserTransportToggle, hasDesktopWebAuthority]);
 
   const displayPositionRafRef = useRef<number | null>(null);
   const pendingDisplayPosRef = useRef<number | null>(null);
@@ -1977,8 +2172,11 @@ export function useAudioFSM(): UseAudioFSMResult {
   );
 
   const pause = useCallback((options?: PauseOptions) => {
+    restartRequestEpochRef.current++;
     if (!guardUserTransportToggle()) return;
 
+    pausedRecoveryGenerationRef.current = currentPlayGeneration();
+    playbackRequestedRef.current = false;
     pendingAutoPlayRef.current = false;
     lastNativePlayingAtRef.current = 0;
     setNativeExoEffectivePlaying(false);
@@ -2018,7 +2216,7 @@ export function useAudioFSM(): UseAudioFSMResult {
       setState('Ready');
     }
 
-    if (nativeAudiophileRef.current) {
+    if (nativeAudiophileRef.current || nativeAudiophileOwnerUnknownRef.current) {
       void (async () => {
         try {
           await nativePause();
@@ -2075,7 +2273,8 @@ export function useAudioFSM(): UseAudioFSMResult {
   ]);
 
   const adoptQueueTrack = useCallback((next: MediaEnvelope, seekSeconds: number) => {
-    pendingAutoPlayRef.current = true;
+    restartRequestEpochRef.current++;
+    pendingAutoPlayRef.current = playbackRequestedRef.current;
     catalogTrackEndFiredRef.current = false;
     nativeExoEndedRef.current = false;
     nativeExoTruncatedHealRef.current = false;
@@ -2118,8 +2317,153 @@ export function useAudioFSM(): UseAudioFSMResult {
     }
   }, [state]);
 
+  // The existing native/gapless adoption port above is intentionally unchanged.
+  // Queue in-place admission is a distinct Web-only operation: no IPC seek by
+  // seconds can atomically compare the live decoder's media identity.
+  const adoptVerifiedWebQueueTrack = useCallback((
+    expected: MediaEnvelope | null,
+    next: MediaEnvelope,
+    seekSeconds: number,
+    expectedStreamSeconds: number,
+  ): MediaEnvelope | null => {
+    const active = envelopeRef.current;
+    const audio = audioRef.current;
+    const generation = currentPlayGeneration();
+    const ownerEpoch = nativeAudiophileOwnerEpochRef.current;
+    const requestEpoch = restartRequestEpochRef.current;
+    const liveUrl = audio?.currentSrc?.trim() ?? '';
+    const owns = () => !!audio && audio === audioRef.current &&
+      active === envelopeRef.current && generation === currentPlayGeneration() &&
+      requestEpoch === restartRequestEpochRef.current &&
+      ownerEpoch === nativeAudiophileOwnerEpochRef.current &&
+      !nativeExoRef.current && !nativeAudiophileRef.current &&
+      !nativeAudiophileOwnerUnknownRef.current && !nativeAudiophileStartRef.current &&
+      !nativeAudiophileStopRef.current && !userScrubbingRef.current &&
+      hasDesktopWebAuthority(audio) &&
+      audio.currentSrc?.trim() === liveUrl && playbackUrlsMatch(audio.src?.trim(), liveUrl) &&
+      audio.duration === expectedStreamSeconds && audio.readyState >= 1 && !audio.error &&
+      // Zero can rewind an already-playing album after a catalog boundary or
+      // shuffle. A genuinely ended/paused element needs the ordinary resolver
+      // to restart playback, not an optimistic Playing metadata transition.
+      (seekSeconds !== 0 || (state === 'Playing' && playbackRequestedRef.current &&
+        audio.paused === false && audio.ended === false));
+    if ((state !== 'Ready' && state !== 'Playing') || !active || !expected ||
+        active !== expected ||
+        !active.envelopeId?.trim() || !next.envelopeId?.trim() || active.envelopeId === next.envelopeId ||
+        !liveUrl || liveUrl !== active.url?.trim() ||
+        !Number.isFinite(expectedStreamSeconds) || expectedStreamSeconds <= 0 ||
+        !Number.isFinite(seekSeconds) || seekSeconds < 0 || seekSeconds >= expectedStreamSeconds ||
+        !owns()) return null;
+    try {
+      // No await or metadata mutation between owner validation and this seek.
+      audio!.currentTime = seekSeconds;
+    } catch {
+      return null;
+    }
+    if (!owns()) return null;
+
+    const adopted = { ...next, url: liveUrl, provider: active.provider, transport: active.transport };
+    restartRequestEpochRef.current++;
+    pendingAutoPlayRef.current = playbackRequestedRef.current;
+    catalogTrackEndFiredRef.current = false;
+    nativeExoEndedRef.current = false;
+    nativeExoTruncatedHealRef.current = false;
+    exoAwaitingEnvelopeIdRef.current = null;
+    envelopeRef.current = adopted;
+    setEnvelope(adopted);
+    saveLastPlayIntent(adopted);
+    setDurationSeconds(adopted.durationSeconds ?? 0);
+    userSeekedAtRef.current = Date.now();
+    lastRenderedExoPosRef.current = seekSeconds;
+    nativeExoLastPosRef.current = seekSeconds;
+    setCurrentTimeSeconds(seekSeconds);
+    setState('Playing');
+    return adopted;
+  }, [state, hasDesktopWebAuthority]);
+
+  // Native already changed media items before emitting the transition. Confirm
+  // the exact live item against the existing bridge status and commit the JS
+  // envelope and queue display in one turn. This is not a Web in-place seek
+  // and must never send a second native seek/metadata command.
+  const adoptVerifiedNativeExoTransition = useCallback(async (
+    expected: MediaEnvelope | null,
+    next: MediaEnvelope,
+    event: NativeExoPlaybackEvent,
+    stillCurrent: () => boolean,
+    onAdopted: (envelope: MediaEnvelope) => void,
+  ): Promise<boolean> => {
+    const active = envelopeRef.current;
+    const generation = currentPlayGeneration();
+    const requestEpoch = restartRequestEpochRef.current;
+    const ownerEpoch = nativeAudiophileOwnerEpochRef.current;
+    const queueEpoch = nativeQueueEpochRef.current;
+    // A transition cannot establish the queue generation it needs to prove.
+    // A boot/resume with an unbound queue epoch must hold, not adopt from this event.
+    if (typeof queueEpoch !== 'string' || !queueEpoch.trim()) return false;
+    if ((event.mediaId != null && typeof event.mediaId !== 'string') || typeof event.url !== 'string') return false;
+    const eventId = envelopeIdFromExoMediaId(event.mediaId);
+    const eventUrl = event.url.trim();
+    const owns = () => !!active && active === expected && active === envelopeRef.current &&
+      generation === currentPlayGeneration() && requestEpoch === restartRequestEpochRef.current &&
+      ownerEpoch === nativeAudiophileOwnerEpochRef.current && queueEpoch === nativeQueueEpochRef.current &&
+      nativeExoRef.current && !nativeAudiophileRef.current && !nativeAudiophileOwnerUnknownRef.current &&
+      !nativeAudiophileStartRef.current && !nativeAudiophileStopRef.current &&
+      !exoAwaitingEnvelopeIdRef.current && !userScrubbingRef.current && stillCurrent();
+    if (!owns() || event.event !== 'mediaItemTransition' || event.reason !== EXO_TRANSITION_REASON_AUTO ||
+        !next.envelopeId?.trim() || next.envelopeId === active?.envelopeId ||
+        (event.mediaId?.trim() && eventId !== next.envelopeId) ||
+        !eventUrl || !Number.isInteger(event.index) || !Number.isInteger(event.queueLength) ||
+        event.index! < 0 || event.index! >= event.queueLength!) return false;
+
+    let status;
+    try {
+      status = await nativeExoPlaybackStatus();
+    } catch {
+      return false;
+    }
+    if (!owns() || !status || status.available !== true || status.wired !== true || status.error ||
+        (status.state !== 'playing' && status.state !== 'loading' && status.state !== 'paused') ||
+        typeof status.envelopeId !== 'string' || status.envelopeId.trim() !== next.envelopeId ||
+        typeof status.currentUrl !== 'string' || status.currentUrl.trim() !== eventUrl ||
+        status.queueIndex !== event.index || status.queueLength !== event.queueLength ||
+        status.queueEpoch !== queueEpoch ||
+        typeof status.positionSecs !== 'number' || !Number.isFinite(status.positionSecs) ||
+        status.positionSecs < 0) return false;
+
+    const position = status.positionSecs;
+    const streamDuration = Number.isFinite(status.durationSecs) && status.durationSecs! > 0
+      ? status.durationSecs! : 0;
+    const catalogDuration = next.durationSeconds ?? 0;
+    const displayDuration = resolveCatalogAwareDuration(streamDuration, catalogDuration);
+    const displayPosition = catalogPlaybackDisplayPosition(position, streamDuration, catalogDuration, displayDuration);
+    restartRequestEpochRef.current++;
+    pendingAutoPlayRef.current = playbackRequestedRef.current;
+    catalogTrackEndFiredRef.current = false;
+    nativeExoEndedRef.current = false;
+    nativeExoTruncatedHealRef.current = false;
+    exoAwaitingEnvelopeIdRef.current = null;
+    envelopeRef.current = next;
+    setEnvelope(next);
+    saveLastPlayIntent(next);
+    setStreamDurationSeconds(streamDuration);
+    setDurationSeconds(displayDuration);
+    // Allow the clock to restart for the new item without retaining the old
+    // item's synthetic playback anchor. No actual seek is issued here.
+    userSeekedAtRef.current = Date.now();
+    exoPlaybackAnchorRef.current = null;
+    lastRenderedExoPosRef.current = position;
+    nativeExoLastPosRef.current = position;
+    latestDisplayPosRef.current = displayPosition;
+    setCurrentTimeSeconds(displayPosition);
+    setNativeExoEffectivePlaying(status.state === 'playing');
+    setState(mapNativeExoStateToFsm(status.state));
+    onAdopted(next);
+    return true;
+  }, []);
+
   const seek = useCallback(
     (seconds: number) => {
+      restartRequestEpochRef.current++;
       if (nativeAudiophileRef.current) {
         if (state === 'Idle' || state === 'Failed') return;
         const clamped = Math.max(0, Math.min(seconds, durationSeconds || seconds));
@@ -2153,7 +2497,79 @@ export function useAudioFSM(): UseAudioFSMResult {
     [state, durationSeconds, streamDurationSeconds, commitPlaybackPosition],
   );
 
+  // UI time can be catalog-clamped. Read the raw active sink on demand, bind
+  // that response to this exact request/generation/envelope/owner, then seek.
+  const restartCurrentStream = useCallback(async (
+    expected: MediaEnvelope | null,
+    targetFor: (clock: { positionSeconds: number; durationSeconds: number }) => number | null,
+    isCurrentRoute: () => boolean,
+  ): Promise<boolean> => {
+    const request = ++restartRequestEpochRef.current;
+    const generation = currentPlayGeneration();
+    const active = envelopeRef.current;
+    const sameRequest = () => restartRequestEpochRef.current === request &&
+      currentPlayGeneration() === generation && envelopeRef.current === active && !userScrubbingRef.current && isCurrentRoute();
+    if (state !== 'Ready' && state !== 'Playing') return false;
+    if (!expected?.envelopeId?.trim() || !expected.url?.trim() || !active ||
+        expected.envelopeId !== active.envelopeId || expected.url.trim() !== active.url?.trim() || !sameRequest()) return false;
+    const safeTarget = (positionSeconds: number, durationSeconds: number) => {
+      if (!Number.isFinite(positionSeconds) || positionSeconds < 0 || !Number.isFinite(durationSeconds) ||
+          durationSeconds <= 0 || positionSeconds > durationSeconds) return null;
+      const target = targetFor({ positionSeconds, durationSeconds });
+      return target != null && Number.isFinite(target) && target >= 0 && target <= durationSeconds ? target : null;
+    };
+    try {
+      if (nativeAudiophileRef.current) {
+        const epoch = nativeAudiophileOwnerEpochRef.current;
+        const owned = () => sameRequest() && nativeAudiophileRef.current && !nativeExoRef.current &&
+          nativeAudiophileOwnerEpochRef.current === epoch && !nativeAudiophileOwnerUnknownRef.current &&
+          !nativeAudiophileStartRef.current && !nativeAudiophileStopRef.current;
+        if (!owned()) return false;
+        const status = await nativePlaybackStatus();
+        if (!owned() || (status.state !== 'playing' && status.state !== 'paused') || status.error) return false;
+        const target = safeTarget(status.positionSecs, status.durationSecs);
+        if (target == null || !owned()) return false;
+        await nativeSeek(target); // verified raw stream cap, not catalog display duration
+        if (!owned()) return false;
+        // The bridge acknowledges queueing the seek, not decoder completion.
+        // Leave position reporting to existing native status, without optimistic UI commit.
+        userSeekedAtRef.current = Date.now();
+        return true;
+      }
+      if (nativeExoRef.current) {
+        const owned = () => sameRequest() && nativeExoRef.current && !nativeAudiophileRef.current && !exoAwaitingEnvelopeIdRef.current;
+        if (!owned()) return false;
+        const status = await nativeExoPlaybackStatus();
+        if (!owned() || !status.available || !status.wired || status.error ||
+            (status.state !== 'playing' && status.state !== 'paused') ||
+            status.envelopeId?.trim() !== active.envelopeId.trim() || status.currentUrl?.trim() !== active.url?.trim()) return false;
+        const target = safeTarget(status.positionSecs ?? NaN, status.durationSecs ?? NaN);
+        if (target == null || !owned()) return false;
+        await nativeExoSeekStrict(target);
+        if (!owned()) return false;
+        // Native status, not IPC admission, supplies the actual position.
+        userSeekedAtRef.current = Date.now();
+        return true;
+      }
+      const audio = audioRef.current;
+      const owned = () => sameRequest() && !!audio && audio === audioRef.current &&
+        !nativeAudiophileRef.current && !nativeExoRef.current && hasDesktopWebAuthority(audio);
+      if (!audio || !owned()) return false;
+      const target = safeTarget(audio.currentTime, audio.duration);
+      if (target == null || !owned()) return false;
+      audio.currentTime = target;
+      if (!owned()) return false;
+      userSeekedAtRef.current = Date.now();
+      commitPlaybackPosition(target);
+      return true;
+    } catch {
+      // Failed/vanished transport never justifies falling back to display time.
+      return false;
+    }
+  }, [state, commitPlaybackPosition, hasDesktopWebAuthority]);
+
   const beginScrub = useCallback(() => {
+    restartRequestEpochRef.current++;
     userScrubbingRef.current = true;
   }, []);
 
@@ -2242,7 +2658,14 @@ export function useAudioFSM(): UseAudioFSMResult {
   }, []);
 
   const beginResolve = useCallback(async (next: MediaEnvelope, options?: EnvelopeLoadOptions) => {
-    pendingAutoPlayRef.current = options?.autoPlay !== false;
+    if (isStalePlayLoad(next, options)) return;
+    restartRequestEpochRef.current++;
+    const resolveGeneration = options?.playToken ?? currentPlayGeneration();
+    if (isTauriDesktop()) { desktopWebOwnerRef.current = null; playPromiseRef.current = null; }
+    const requested = options?.autoPlay !== false && pausedRecoveryGenerationRef.current !== resolveGeneration;
+    playbackRequestedRef.current = requested;
+    if (!requested) pausedRecoveryGenerationRef.current = resolveGeneration;
+    pendingAutoPlayRef.current = requested;
     const prevId = envelopeRef.current?.envelopeId;
     const sameTrack = prevId === next.envelopeId;
     const nextUrl = next.url?.trim() ?? '';
@@ -2261,7 +2684,7 @@ export function useAudioFSM(): UseAudioFSMResult {
     setEnvelope(next);
     saveLastPlayIntent(next);
     if (!sameTrack) {
-      resetForNewTrack(next, { clearPause: options?.autoPlay !== false });
+      resetForNewTrack(next, { clearPause: requested });
     }
     setDurationSeconds(next.durationSeconds);
     setState('Resolving');
@@ -2327,6 +2750,7 @@ export function useAudioFSM(): UseAudioFSMResult {
       envelopeId?: string,
       options?: Pick<EnvelopeLoadOptions, 'playToken' | 'playEnvelopeId'>,
     ) => {
+      playbackRequestedRef.current = true;
       setState('Resolving');
       try {
         const resolved = resolveMediaEnvelope(candidates, envelopeId);
@@ -2347,13 +2771,28 @@ export function useAudioFSM(): UseAudioFSMResult {
     setState('Failed');
   }, []);
 
-  const stop = useCallback(() => {
+  const stop = useCallback((options?: { preservePlayIntent?: boolean }) => {
+    restartRequestEpochRef.current++;
+    // Internal cross-pillar preemption already owns the new generation; a real
+    // stop invalidates any older async resolve or attach before clearing playback.
+    if (options?.preservePlayIntent !== true) {
+      bumpPlayGeneration();
+      pausedRecoveryGenerationRef.current = currentPlayGeneration();
+    }
+    playbackRequestedRef.current = false;
     pendingAutoPlayRef.current = false;
+    desktopWebOwnerRef.current = null;
+    if (isTauriDesktop()) playPromiseRef.current = null;
     exoPlaybackAnchorRef.current = null;
     userPauseHoldPosRef.current = 0;
     latestDisplayPosRef.current = 0;
-    if (nativeAudiophileRef.current) {
-      void nativeStop();
+    if (nativeAudiophileRef.current || nativeAudiophileOwnerUnknownRef.current) {
+      const generation = currentPlayGeneration();
+      void confirmNativeAudiophileStopped(generation).then(confirmed => {
+        if (!confirmed && generation === currentPlayGeneration() && !envelopeRef.current) {
+          setState('Failed');
+        }
+      });
       revokeObjectUrl();
       envelopeRef.current = null;
       setEnvelope(null);
@@ -2397,7 +2836,7 @@ export function useAudioFSM(): UseAudioFSMResult {
     setDurationSeconds(0);
     setBufferedEndSeconds(0);
     setState('Idle');
-  }, [revokeObjectUrl]);
+  }, [revokeObjectUrl, confirmNativeAudiophileStopped]);
 
   /** Poll native player position / state when audiophile path is active. */
   useEffect(() => {
@@ -2406,8 +2845,9 @@ export function useAudioFSM(): UseAudioFSMResult {
     let cancelled = false;
     const tick = async () => {
       try {
+        const epoch = nativeAudiophileOwnerEpochRef.current;
         const status = await nativePlaybackStatus();
-        if (cancelled) return;
+        if (cancelled || !nativeAudiophileRef.current || epoch !== nativeAudiophileOwnerEpochRef.current) return;
 
         if (!userScrubbingRef.current) {
           setCurrentTimeSeconds(status.positionSecs);
@@ -2711,6 +3151,8 @@ export function useAudioFSM(): UseAudioFSMResult {
     try {
       const status = await nativeExoPlaybackStatus();
       if (!isNativeExoAudible(status)) return false;
+      pausedRecoveryGenerationRef.current = null;
+      playbackRequestedRef.current = true;
       nativeExoRef.current = true;
       setNativeExoActive(true);
       const restored = reconcileEnvelopeFromNativeStatus(status, envelopeRef.current);
@@ -2834,6 +3276,8 @@ export function useAudioFSM(): UseAudioFSMResult {
       play,
       pause,
       seek,
+      restartCurrentStream,
+      cancelPendingStreamRestart,
       beginScrub,
       endScrub,
       volume,
@@ -2845,6 +3289,7 @@ export function useAudioFSM(): UseAudioFSMResult {
       loadFromCandidates,
       stop,
       failResolve,
+      hasPlaybackIntent,
       subscribeEnded,
       prebufferUrl,
       flushNativeExoEnqueueChain,
@@ -2853,6 +3298,8 @@ export function useAudioFSM(): UseAudioFSMResult {
       nativeExoEffectivePlaying,
       streamDurationSeconds,
       adoptQueueTrack,
+      adoptVerifiedWebQueueTrack,
+      adoptVerifiedNativeExoTransition,
       reconcileFromNativeExo,
       playbackRate,
       setPlaybackRate,
@@ -2874,6 +3321,8 @@ export function useAudioFSM(): UseAudioFSMResult {
       play,
       pause,
       seek,
+      restartCurrentStream,
+      cancelPendingStreamRestart,
       beginScrub,
       endScrub,
       volume,
@@ -2885,6 +3334,7 @@ export function useAudioFSM(): UseAudioFSMResult {
       loadFromCandidates,
       stop,
       failResolve,
+      hasPlaybackIntent,
       subscribeEnded,
       prebufferUrl,
       flushNativeExoEnqueueChain,
@@ -2893,6 +3343,8 @@ export function useAudioFSM(): UseAudioFSMResult {
       nativeExoEffectivePlaying,
       streamDurationSeconds,
       adoptQueueTrack,
+      adoptVerifiedWebQueueTrack,
+      adoptVerifiedNativeExoTransition,
       reconcileFromNativeExo,
       playbackRate,
       setPlaybackRate,

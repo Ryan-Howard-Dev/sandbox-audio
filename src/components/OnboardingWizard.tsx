@@ -1,3 +1,4 @@
+import './OnboardingOpenVinyl.css';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
@@ -43,6 +44,7 @@ import {
 import { runAndroidPlaybackSelfTest } from '../androidPlaybackSelfTest';
 import { isTabletViewport } from '../hooks/mobileShellLayout';
 import ServerDiscovery from './ServerDiscovery';
+import { useSupportingOpenVinylTone } from '../stations/useSupportingOpenVinylTone';
 
 function useTabletOnboardingLayout(): boolean {
   const [tablet, setTablet] = useState(() => isTabletViewport());
@@ -244,17 +246,20 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
       : t('onboarding.locker.mobilePathDefault'));
 
   const tabletLayout = useTabletOnboardingLayout();
+  // Read the already-selected theme without running preference migrations.
+  const openVinylTone = useSupportingOpenVinylTone();
 
   const wizard = (
     <div
       className={`onboarding-root${tabletLayout ? ' onboarding-root--tablet' : ''}`}
+      data-ov-onboarding-tone={openVinylTone}
       role="dialog"
       aria-modal="true"
       aria-label={t('onboarding.title')}
     >
       <div className="onboarding-shell music-scrollbar">
         <header className="onboarding-header">
-          <p className="onboarding-brand">{t('login.appName')}</p>
+          <p className="onboarding-brand">Sandbox Audio</p>
           <div className="onboarding-progress" aria-hidden="true">
             {stepIds.map((id, i) => (
               <span
@@ -296,6 +301,7 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
                 className="onboarding-input"
                 autoFocus
                 autoComplete="nickname"
+                aria-label={t('onboarding.name.placeholder')}
               />
             </div>
           )}
@@ -312,6 +318,7 @@ export default function OnboardingWizard({ onComplete, enterAs }: OnboardingWiza
                       key={genre}
                       type="button"
                       onClick={() => toggleGenre(genre)}
+                      aria-pressed={selected}
                       className={`onboarding-chip${selected ? ' onboarding-chip--selected' : ''}`}
                     >
                       {genre}

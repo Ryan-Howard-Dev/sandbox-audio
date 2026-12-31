@@ -2828,6 +2828,7 @@ function rowToEntry(t: {
   addedAt?: number;
   nativeAudioCached?: boolean;
   nativeSourcePath?: string;
+  userMetadataLocked?: boolean;
 }): LockerEntry | null {
   const hasBlob = Boolean(t.hasAudioBlob) || Boolean(t.audioBlob);
   const nativeCached = Boolean(t.nativeAudioCached);
@@ -2864,6 +2865,7 @@ function rowToEntry(t: {
     trackSoloists: t.trackSoloists,
     lyrics: t.lyrics,
     bitrateKbps: t.bitrateKbps && t.bitrateKbps > 0 ? t.bitrateKbps : undefined,
+    ...(t.userMetadataLocked === true ? { userMetadataLocked: true } : {}),
   };
 }
 
@@ -3150,7 +3152,8 @@ export async function refreshLockerEntryPlayUrl(entryId: string): Promise<string
   if (idx < 0) return null;
 
   const entry = list[idx];
-  const blob = await readEntryAudioBlob(entryId);
+  // Use the same readable-byte recovery as the playback gate before minting.
+  const blob = await getLockerAudioBlob(entryId);
   if (!blob || blob.size <= 0) return null;
 
   if (entry.url.startsWith('blob:')) {
@@ -3214,9 +3217,7 @@ export async function resolveLockerEnvelopeForPlayback(
       return null;
     }
 
-    const blob = await getLockerAudioBlob(entry.id);
-    if (!blob || blob.size <= 0) return null;
-
+    // URL refresh already validates nonempty readable audio; do not read it twice.
     const url = await refreshLockerEntryPlayUrl(entry.id);
     if (!url) return null;
 
@@ -5072,7 +5073,11 @@ export async function saveLockerFile(
 
   await assertLockerCapacityForUpload(file.size);
 
-  const trackGainDb = await deriveTrackGainDb(file, id3);
+  // Persist tagged gain immediately; untagged tracks use existing on-play analysis.
+  // Optional full-file decode must not delay the durable local import transaction.
+  const taggedGain = id3.replayGainTrackGainDb;
+  const trackGainDb =
+    taggedGain != null && Number.isFinite(taggedGain) ? taggedGain : undefined;
 
   const resolvedTitle =
     title?.trim() ||
@@ -5167,7 +5172,14 @@ export async function updateLockerEntryMetadata(
     lyrics?: string;
     userMetadataLocked?: boolean;
   },
-  options?: { skipCacheRefresh?: boolean; userEdit?: boolean },
+  options?: {
+    skipCacheRefresh?: boolean;
+    userEdit?: boolean;
+    conflictResolution?: {
+      canApply: (row: Readonly<Record<string, unknown>>) => boolean;
+      onCommitted: () => void;
+    };
+  },
 ): Promise<void> {
   const db = await initDB();
   await new Promise<void>((resolve, reject) => {
@@ -5175,10 +5187,11 @@ export async function updateLockerEntryMetadata(
     const store = tx.objectStore(STORE_NAME);
     const blobStore = tx.objectStore(BLOB_STORE_NAME);
     const getReq = store.get(id);
+    let wrote = false;
     getReq.onsuccess = () => {
       const row = getReq.result as Record<string, unknown> | undefined;
       if (!row) {
-        resolve();
+        if (!options?.conflictResolution) resolve();
         return;
       }
       if (row.userMetadataLocked === true && !options?.userEdit) {
@@ -5186,7 +5199,18 @@ export async function updateLockerEntryMetadata(
           Object.keys(patch).every((k) => k === 'albumArt' || k === 'albumArtBlob') &&
           ('albumArt' in patch || 'albumArtBlob' in patch);
         if (!onlyArt) {
-          resolve();
+          if (!options?.conflictResolution) resolve();
+          return;
+        }
+      }
+      // The decision must still match at the actual transaction read, not a
+      // cache observation made before an awaited IDB operation.
+      if (options?.conflictResolution) {
+        try {
+          if (!options.conflictResolution.canApply(row)) return;
+        } catch (err) {
+          tx.abort();
+          reject(err);
           return;
         }
       }
@@ -5239,10 +5263,15 @@ export async function updateLockerEntryMetadata(
       }
 
       putTrackRowWithBlobs(store, blobStore, next);
+      wrote = true;
     };
     getReq.onerror = () => reject(getReq.error);
-    tx.oncomplete = () => resolve();
+    tx.oncomplete = () => {
+      if (wrote) options?.conflictResolution?.onCommitted();
+      resolve();
+    };
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error('Locker metadata transaction aborted'));
   });
   const artBlobReplaced =
     ('albumArtBlob' in patch && isStoredArtBlob(patch.albumArtBlob)) ||

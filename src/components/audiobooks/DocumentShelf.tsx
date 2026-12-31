@@ -10,6 +10,7 @@ import type { NarrationChunk } from '../../documentNarration';
 import {
   createNarrationReader,
   createWebSpeechPort,
+  isNarrationSpeechAvailable,
   type NarrationReader,
   type NarrationReaderState,
   type NarrationSpeechPort,
@@ -24,6 +25,7 @@ import {
   deleteDocument,
   documentDisplayName,
   getDocument,
+  itemKind,
   listDocuments,
   newDocumentId,
   pastedDocumentName,
@@ -71,6 +73,8 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const readerRef = useRef<NarrationReader | null>(null);
+  const readerIntentRef = useRef(0);
+  const intendedItemRef = useRef<string | null>(null);
   const nativePortRef = useRef<ReturnType<typeof createNativeTextToSpeechPort> | null>(null);
 
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
@@ -84,7 +88,7 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
   const { voices, voiceId, chooseVoice, speechAvailable } = useNarrationVoices();
 
   const refresh = useCallback(() => {
-    void listDocuments().then(setDocs);
+    void listDocuments().then((all) => setDocs(all.filter((d) => itemKind(d) === 'document')));
   }, []);
 
   useEffect(refresh, [refresh]);
@@ -92,30 +96,53 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
   // Audio outliving the screen that started it is its own bug.
   useEffect(() => {
     return () => {
+      readerIntentRef.current += 1;
+      intendedItemRef.current = null;
       readerRef.current?.stop();
+      readerRef.current = null;
       nativePortRef.current?.dispose();
       nativePortRef.current = null;
     };
   }, []);
 
-  const buildReader = useCallback(async (next: NarrationChunk[], startIndex: number) => {
+  const stopReader = useCallback(() => {
+    readerIntentRef.current += 1;
+    intendedItemRef.current = null;
     readerRef.current?.stop();
+    readerRef.current = null;
+    nativePortRef.current?.dispose();
+    nativePortRef.current = null;
+    setState('idle');
+  }, []);
+
+  const beginReaderIntent = useCallback((itemId: string) => {
+    stopReader();
+    intendedItemRef.current = itemId;
+    return readerIntentRef.current;
+  }, [stopReader]);
+
+  const buildReader = useCallback(async (next: NarrationChunk[], startIndex: number, intent: number) => {
+    if (intent !== readerIntentRef.current) return null;
+    const nativeAvailable = await isNativeTextToSpeechAvailable();
+    if (intent !== readerIntentRef.current) return null;
     let port: NarrationSpeechPort;
-    if (await isNativeTextToSpeechAvailable()) {
+    if (nativeAvailable) {
       nativePortRef.current?.dispose();
       nativePortRef.current = createNativeTextToSpeechPort();
       port = nativePortRef.current;
-    } else {
+    } else if (isNarrationSpeechAvailable()) {
       port = createWebSpeechPort(
         window.speechSynthesis,
         (text) => new SpeechSynthesisUtterance(text),
       );
+    } else {
+      return null;
     }
     readerRef.current = createNarrationReader(next, port, {
       startIndex,
       voiceId: voiceId || undefined,
-      onChunkChange: (index) => setChunkIndex(index),
-      onStateChange: (s) => setState(s),
+      onChunkChange: (index) => { if (intent === readerIntentRef.current) setChunkIndex(index); },
+      onStateChange: (s) => { if (intent === readerIntentRef.current) setState(s); },
     });
     return readerRef.current;
   }, [voiceId]);
@@ -214,7 +241,9 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
 
   const onOpen = useCallback(
     async (summary: DocumentSummary) => {
+      const intent = beginReaderIntent(summary.id);
       const full = await getDocument(summary.id);
+      if (intent !== readerIntentRef.current) return;
       if (!full) {
         onError?.(t('audiobooks.docReadFailed'));
         return;
@@ -222,25 +251,32 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
       // Re-chunked on open rather than stored: narration rules improve, and a document imported
       // last month should benefit without being imported again.
       const parsed = documentToNarration(full.text);
+      if (parsed.length === 0) {
+        onError?.(t('audiobooks.docEmpty'));
+        return;
+      }
       setOpenDoc(summary);
       setChunks(parsed);
       setChunkIndex(0);
-      (await buildReader(parsed, 0)).play();
+      const reader = await buildReader(parsed, 0, intent);
+      if (intent !== readerIntentRef.current) return;
+      if (reader) reader.play();
+      else onError?.(t('audiobooks.docSpeechUnavailable'));
     },
-    [buildReader, onError, t],
+    [beginReaderIntent, buildReader, onError, t],
   );
 
   const onRemove = useCallback(
     async (summary: DocumentSummary) => {
+      if (intendedItemRef.current === summary.id) stopReader();
       if (openDoc?.id === summary.id) {
-        readerRef.current?.stop();
         setOpenDoc(null);
         setChunks([]);
       }
       await deleteDocument(summary.id);
       refresh();
     },
-    [openDoc, refresh],
+    [openDoc, refresh, stopReader],
   );
 
   // Its own tab now, so it always renders: an empty tab that hides itself is a dead end.
@@ -310,7 +346,7 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
             onChange={(e) => setPasteText(e.target.value)}
             rows={6}
             autoFocus
-            className="w-full rounded-lg bg-black/40 border border-white/10 p-3 text-sm text-white/90 font-sans resize-y"
+            className="audiobook-doc-paste w-full rounded-lg bg-black/40 border border-white/10 p-3 text-sm text-white/90 font-sans resize-y"
             placeholder={t('audiobooks.pastePlaceholder', {
               defaultValue: 'Paste the text you want read aloud…',
             })}
@@ -405,7 +441,7 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
                 type="button"
                 className="audiobook-doc-remove touch-manipulation"
                 onClick={() => void onRemove(doc)}
-                aria-label={t('audiobooks.docRemove')}
+                aria-label={`${t('audiobooks.docRemove')}: ${documentDisplayName(doc.name)}`}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -424,6 +460,15 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
             {t('audiobooks.docPosition', { index: chunkIndex + 1, total: chunks.length })}
             {remaining > 0 ? ` · ${formatTime(remaining)} ${t('audiobooks.docLeft')}` : ''}
           </p>
+          {chunks.length > 0 ? (
+            <progress className="audiobook-doc-progress"
+              value={Math.min(chunkIndex + 1, chunks.length)} max={chunks.length}
+              aria-label={t('audiobooks.docPosition', { index: chunkIndex + 1, total: chunks.length })}
+            />
+          ) : null}
+          {chunks[chunkIndex]?.text ? (
+            <blockquote className="audiobook-narration-excerpt">{chunks[chunkIndex]!.text}</blockquote>
+          ) : null}
           <div className="flex items-center gap-2 mt-2">
             {state === 'speaking' ? (
               <button
@@ -440,7 +485,14 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
                 className="mobile-np-icon-btn touch-manipulation"
                 onClick={() => {
                   if (state === 'paused') readerRef.current?.resume();
-                  else void buildReader(chunks, chunkIndex).then((r) => r.play());
+                  else {
+                    const intent = beginReaderIntent(openDoc.id);
+                    void buildReader(chunks, chunkIndex, intent).then((r) => {
+                      if (intent !== readerIntentRef.current) return;
+                      if (r) r.play();
+                      else onError?.(t('audiobooks.docSpeechUnavailable'));
+                    });
+                  }
                 }}
                 aria-label={t('player.play')}
               >
@@ -450,7 +502,7 @@ export default function DocumentShelf({ onError }: DocumentShelfProps) {
             <button
               type="button"
               className="mobile-np-icon-btn touch-manipulation"
-              onClick={() => readerRef.current?.stop()}
+              onClick={stopReader}
               aria-label={t('audiobooks.docStop')}
             >
               <Square className="w-5 h-5" />

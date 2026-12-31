@@ -62,7 +62,7 @@
     "mobileNav": "Main navigation",
     "profile": "Profile: {name}",
     "connectivity": "Connectivity",
-    "androidServerBanner": "Full catalog needs Sandbox Server on your network — open Settings → Vault to connect. Locker tracks on this device work offline.",
+    "androidServerBanner": "Full catalog needs Sandbox Server on your network — open Settings → Storage to connect. Locker tracks on this device work offline.",
     "androidServerBannerOpen": "Vault",
     "androidServerBannerDismiss": "Dismiss server URL hint",
     "mobileResolverBanner": "Sandbox Server is offline and no mobile resolver is enabled — install one under Settings → Extensions → Mobile Resolvers for on-device playback.",
@@ -102,7 +102,7 @@
     }
   },
   "login": {
-    "appName": "Sandbox Music",
+    "appName": "Sandbox Audio",
     "title": "System Login",
     "placeholder": "Enter profile name",
     "enterStation": "Enter Station"
@@ -122,7 +122,7 @@
     "remoteTitle": "Remote / overlay",
     "remoteHint": "Use a Tailscale, Headscale, or Nebula URL when away from home.",
     "lockerOnlyTitle": "Locker only",
-    "lockerOnlyHint": "Play downloads on this device — configure a server later in Settings → Vault.",
+    "lockerOnlyHint": "Play downloads on this device — configure a server later in Settings → Storage.",
     "lockerOnlyStatus": "Locker playback works on this device. Add a Sandbox Server anytime for catalog and sync.",
     "subsectionStatus": "Status",
     "subsectionNetwork": "Network",
@@ -165,10 +165,10 @@
       "playback": "Audio test"
     },
     "welcome": {
-      "headline": "Welcome to Sandbox Music",
+      "headline": "Welcome to Sandbox Audio",
       "body": "Your local-first music console. Personalize your station in a few quick steps — or skip anytime.",
-      "mobileBody": "Sandbox Music on this device — locker tracks play here. Connect to Sandbox Server on your home network for full catalog, downloads, and search (setup follows your profile).",
-      "desktopBody": "Sandbox Music and Sandbox Server install together on this PC — one setup. Your locker folder, bundled server (auto-starts), and network sharing in a few quick steps — or skip anytime."
+      "mobileBody": "Sandbox Audio on this device — locker tracks play here. Connect to Sandbox Server on your home network for full catalog, downloads, and search (setup follows your profile).",
+      "desktopBody": "Sandbox Audio and Sandbox Server install together on this PC — one setup. Your locker folder, bundled server (auto-starts), and network sharing in a few quick steps — or skip anytime."
     },
     "name": {
       "title": "What should we call you?",
@@ -189,13 +189,13 @@
       "pathAria": "Music storage folder",
       "browse": "Choose folder",
       "browseDesktopOnly": "Folder picking requires the desktop app",
-      "desktopFootnote": "Suggested path shown — edit or browse to change. Leave blank for default app storage. Change anytime in Settings → Vault.",
-      "mobileNote": "Music is saved to private app storage on this device — not in your browser. Sync across devices in Settings → Vault.",
+      "desktopFootnote": "Suggested path shown — edit or browse to change. Leave blank for default app storage. Change anytime in Settings → Storage.",
+      "mobileNote": "Music is saved to private app storage on this device — not in your browser. Sync across devices in Settings → Storage.",
       "mobilePathDefault": "App storage on this device",
       "webNote": "In the browser, music stays in this profile's local storage — not a folder on disk.",
       "webPathDefault": "Browser profile storage",
       "webDesktopCta": "Use the desktop app to choose a folder on disk.",
-      "settingsLater": "Skip if unsure — you can change this anytime in Settings → Vault."
+      "settingsLater": "Skip if unsure — you can change this anytime in Settings → Storage."
     },
     "server": {
       "title": "Sandbox Server on this PC",
@@ -213,8 +213,8 @@
       "remoteHintMobile": "Connect to Sandbox Server on your home PC — e.g. http://192.168.1.10:3001 (find your PC's IP with ipconfig on Windows or ifconfig on Mac/Linux).",
       "remoteUrlPlaceholder": "http://192.168.1.10:3001",
       "lanIpHelper": "Find your PC's LAN IP: Windows → open Command Prompt → ipconfig → IPv4 Address. Mac/Linux → Terminal → ifconfig or ip addr.",
-      "settingsLater": "Change this anytime in Settings → Vault.",
-      "remoteSettingsLater": "Enter the address now, or set it later in Settings → Vault.",
+      "settingsLater": "Change this anytime in Settings → Storage.",
+      "remoteSettingsLater": "Enter the address now, or set it later in Settings → Storage.",
       "testConnection": "Test connection",
       "testingConnection": "Testing…",
       "connectionOk": "Connected — full catalog playback is ready.",
@@ -250,7 +250,7 @@
     "finish": {
       "headline": "You're all set",
       "body": "Your Sandbox music is ready. Explore your locker, Discover new music, and tune Settings anytime.",
-      "bodyMobile": "Your device locker is ready. Use the bottom tabs (Home, Library, Search, Pods, Menu) to get around. For full catalog and downloads, keep Sandbox Server running on your home PC — this app connects to it over Wi‑Fi.",
+      "bodyMobile": "Your device locker is ready. Use the bottom tabs to get around. By default they are Home, Music (your library), Podcasts, Audiobooks and Menu. For full catalog and downloads, keep Sandbox Server running on your home PC — this app connects to it over Wi‑Fi.",
       "enterHome": "Enter Sandbox",
       "saveFailed": "Couldn't save your profile or setup. Check available storage and try again."
     }
@@ -281,6 +281,11 @@
     "skipForward": "Skip forward",
     "shuffle": "Shuffle",
     "repeat": "Repeat",
+    "repeatMode": {
+      "none": "Repeat off",
+      "one": "Repeat one track",
+      "all": "Repeat all tracks"
+    },
     "thumbsUp": "Thumbs up",
     "thumbsDown": "Thumbs down",
     "mute": "Mute",
@@ -481,9 +486,9 @@
     },
     "navPins": {
       "title": "Navigation tabs",
-      "hint": "Pick 4 destinations for the bottom bar — Home, Library, Search, and Podcasts by default. Menu is always the fifth tab.",
+      "hint": "Choose four bottom tabs. Defaults: {tabs}. {music} opens your {library}. {menu} is always the fifth tab.",
       "slotAria": "Pinned tab slot {slot}",
-      "reset": "Reset to Home · Library · Search · Podcasts"
+      "reset": "Reset to {tabs}"
     },
     "status": {
       "fidelityStandard": "Standard",
@@ -541,11 +546,20 @@
       "about": "About & Help"
     },
     "about": {
-      "title": "About Sandbox Music",
+      "title": "About Sandbox Audio",
       "hint": "Quick reference for optional features — no popups on launch; open panels here when you need them.",
       "version": "Version {version}",
-      "tagline": "Local-first music console — locker, playback, and optional home-server integrations.",
+      "tagline": "Local-first player and library for music, podcasts and audiobooks — with optional home-server integrations.",
       "gettingStartedTitle": "Getting started",
+      "guideMusic": "Music: open Music (Locker), add your own tracks or folders, and choose an album, artist or playlist. The idle record also opens Search when tapped.",
+      "guidePodcasts": "Podcasts: if the station is disabled, enable it in Settings → Add-ons. Use Discover to find shows, or Library to subscribe by RSS URL or manage existing subscriptions.",
+      "guideAudiobooks": "Audiobooks: enable the station in Settings → Add-ons if needed. Android supports scanning permitted device audio; recorded-book device scanning is not available on web. Open Documents or Ebooks to import supported text/EPUB files for narration.",
+      "guideAppearance": "Now Playing: music can use the centred record player or another selected music view. Podcasts and audiobooks show their own artwork and spoken-word controls, not a record.",
+      "guidePlatformsTitle": "Controls on each device",
+      "guideDesktop": "Windows and Linux: use the station navigation and Search. Select the mini player or Home to see Now Playing; open Queue to view upcoming tracks. Choose your locker folder and optional server in Settings → Storage.",
+      "guideMobile": "Android phone and portrait tablet: tap or swipe up on the mini-player metadata to expand Now Playing; swipe down from its handle or use the collapse control to return. Open Queue; dismiss it from its non-scrolling header or close button. If a format is not pinned, look in More/Menu. The pin reset restores Home, Music, Podcasts and Audiobooks. Landscape tablets use the desktop rail.",
+      "guideTv": "Android TV / NVIDIA Shield: use the remote D-pad to move focus, Select to activate, and Back to return. At a row’s left edge, Left opens station navigation. Home and Now Playing have dedicated TV controls and Queue; enabled Podcasts and Audiobooks appear in navigation, but their library/reading stations are not fully TV-optimised.",
+      "guideServerVault": "Optional Sandbox Server: configure off, remote URL or host/anchor in Settings → Storage. The server enables additional catalogue, downloads and sync features; local locker playback does not require it.",
       "gettingStartedLocker": "Add music in Locker — upload tracks or folders from your device.",
       "gettingStartedServer": "Optional Sandbox Server (Settings → Add-ons) unlocks downloads, locker search, and feed releases.",
       "gettingStartedConnect": "Multi-device playback and Connect role (host/remote) live in Settings → Playback.",
@@ -603,8 +617,31 @@
       "active": "Active: {code} — saved on this device."
     },
     "architect": {
+      "appearanceMode": {
+        "title": "Appearance",
+        "hint": "Choose how Open Vinyl looks. This does not change your record, font or selected theme.",
+        "unavailable": "Open Theme presets and choose Focus or Light Canvas to use System, Light or Dark.",
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark",
+        "otherThemes": "Other themes",
+        "saveFailed": "Appearance could not be confirmed. Check your selection and try again."
+      },
+      "displayFontTitle": "Font and text size",
+      "displayFonts": {
+        "terminalMono": "IBM Plex Mono",
+        "commandDisplay": "Barlow Condensed",
+        "signalCode": "JetBrains Mono",
+        "cleanOps": "Inter"
+      },
+      "displayDisclosures": {
+        "presets": "Theme presets",
+        "style": "Advanced style and artwork",
+        "language": "Language",
+        "keyboard": "Keyboard shortcuts and search"
+      },
       "panelTitle": "Choose a look",
-      "panelHint": "Pick a color theme for backgrounds, borders, and focus highlights. Sandbox orange stays on brand marks and primary actions.",
+      "panelHint": "Choose a theme for backgrounds and controls. Open Vinyl follows your selected light, dark or system appearance.",
       "typography": "PLATFORM TYPOGRAPHY",
       "readability": "READABILITY",
       "readabilityHint": "Font and size apply across Home, Locker, DJ Console, and all stations.",
@@ -617,11 +654,11 @@
       },
       "presets": {
         "focus": "Focus",
-        "focusDesc": "Calm gray surfaces for long sessions. Blue focus highlights.",
+        "focusDesc": "Open Vinyl. Follows the selected appearance; defaults to System.",
         "tacticalMidnight": "Tactical Midnight",
         "tacticalMidnightDesc": "Dark cockpit with orange-tinted borders. Legacy orange focus.",
         "lightCanvas": "Light Canvas",
-        "lightCanvasDesc": "Bright daylight surfaces with dark hairline borders.",
+        "lightCanvasDesc": "Open Vinyl. Follows the selected appearance; defaults to Light.",
         "hcTerminal": "HC Terminal",
         "hcTerminalDesc": "High-contrast near-black and olive with gold focus.",
         "deepOcean": "Deep Ocean",
@@ -650,7 +687,7 @@
       "radiusOption12": "12px (Balanced Modern)",
       "radiusOption16": "16px (Fluid Organic)",
       "engineTheming": "Fine-tune focus color",
-      "engineHint": "Adjust the focus highlight color. Brand orange on buttons and marks stays the same.",
+      "engineHint": "Choose a focus highlight for compatible themes. Your selected theme controls the rest of the palette.",
       "hueSpectrum": "Focus hue",
       "chassisAccent": "Focus color",
       "borderRadius": "CONTAINER EDGE BORDER RADIUS",
@@ -1052,8 +1089,8 @@
       "clearCacheHint": "Remove cached feed, charts, explore picks, and lyrics stored on this device. Your library and settings are not affected.",
       "clearCacheButton": "Clear cached data",
       "clearCacheDone": "Cached data cleared.",
-      "serverUnreachableAndroid": "Sandbox Server not reachable — set your network server URL in Settings → Vault → Sandbox Server",
-      "serverUnreachableDesktop": "Sandbox Server not reachable — start it from Settings → Vault → Sandbox Server or run npm run dev:tier34 for development"
+      "serverUnreachableAndroid": "Sandbox Server not reachable — set your network server URL in Settings → Storage → Sandbox Server",
+      "serverUnreachableDesktop": "Sandbox Server not reachable — start it from Settings → Storage → Sandbox Server or run npm run dev:tier34 for development"
     },
     "vault": {
       "title": "DEVICE STORAGE",
@@ -1121,7 +1158,7 @@
       "sandboxServerStatusInactive": "STATUS: INACTIVE",
       "sandboxServerDownloadToLocker": "Download acquired tracks to this device's Locker",
       "sandboxServerAutoStart": "Start server automatically when app opens",
-      "sandboxServerStartOnDesktop": "Start Sandbox Server from Settings → Vault on the desktop app, or connect to a server on your network.",
+      "sandboxServerStartOnDesktop": "Start Sandbox Server from Settings → Storage on the desktop app, or connect to a server on your network.",
       "maxAllocatedSpace": "MAX ALLOCATED SPACE",
       "storageUsed": "STORAGE USED",
       "storageOccupied": "Occupied: {used} ({count} tracks)",
@@ -1687,7 +1724,7 @@
   "library": {
     "title": "Server Library",
     "emptyHint": "Connect a Jellyfin or Navidrome server on your home network. Playback is proxied through Sandbox Server (port 3001).",
-    "tier34Required": "Server Library needs Sandbox Server on your network — set the URL in Settings → Vault.",
+    "tier34Required": "Server Library needs Sandbox Server on your network — set the URL in Settings → Storage.",
     "addServer": "Add server",
     "connect": "Connect",
     "removeServer": "Remove this server",
@@ -1742,10 +1779,10 @@
     "playbackUnavailable": "No stream available for this track",
     "playbackHybridUnavailable": "Playback source unavailable. Install a mobile resolver, reconnect to Sandbox Server, or download media to Locker.",
     "playbackSandboxStarting": "Starting Sandbox Server…",
-    "playbackSandboxRequired": "Full playback needs Sandbox Server — Settings → Vault → Sandbox Server, or Sandbox System Status",
+    "playbackSandboxRequired": "Full playback needs Sandbox Server — Settings → Storage → Sandbox Server, or Sandbox System Status",
     "playbackPreviewUnavailable": "Start Sandbox Server for full playback",
     "playbackExoFailed": "Playback failed — try again or disable ExoPlayer in Settings → Playback",
-    "configureSandboxForStream": "Start Sandbox Server for full playback — set LAN URL in Settings → Vault (e.g. http://192.168.x.x:3001)",
+    "configureSandboxForStream": "Start Sandbox Server for full playback — set LAN URL in Settings → Storage (e.g. http://192.168.x.x:3001)",
     "playbackSandboxUnreachable": "Start Sandbox Server for full playback — server not reachable at configured URL"
   },
   "searchResults": {

@@ -7,6 +7,7 @@ import {
   getLockerEntries,
   getLockerStorageUsage,
   capacityLimitBytes,
+  formatDisplayTrackTitle,
   lockerAlbumGroupKey,
   lockerEntryIsPlayable,
   persistAlbumCoverBlobForGroup,
@@ -35,6 +36,7 @@ import {
   clearLockerSyncConflict,
   loadLockerSyncConflicts,
   maybeQueueMetadataConflict,
+  retireLockerSyncConflictsForAcceptedMetadata,
 } from './lockerSyncConflicts';
 
 export type { PlaylistSyncMergeStats, PlaylistTombstone } from './playlistStorage';
@@ -451,22 +453,67 @@ export async function resolveLockerMetadataConflict(
   const conflict = conflicts.find((c) => c.trackId === trackId);
   if (!conflict) return;
 
+  const isCurrent = () => {
+    const current = loadLockerSyncConflicts().find(c => c.trackId === trackId);
+    return !!current && JSON.stringify(current) === JSON.stringify(conflict) &&
+      !loadTrackTombstones().some(t => t.id === trackId);
+  };
+  const selected = (await getLockerEntries()).find(e => e.id === trackId);
+  const local = selected ? { ...selected } : undefined;
+  // A previously queued remote decision can still be applied after refresh
+  // clears an ephemeral blob URL; the actual transaction row must admit backing.
+  // Keep-local's existing manifest-push admission remains unchanged.
+  if (!local || (!local.url?.trim() && !(choice === 'remote' && local.offlineReady === true)) || !isCurrent() ||
+      local.title !== conflict.localTitle || local.artist !== conflict.localArtist ||
+      local.albumName !== conflict.localAlbum || !(conflict.remoteRow.addedAt > local.addedAt)) return;
+
   if (choice === 'remote') {
+    if (local.userMetadataLocked === true) return;
+    let committed = false;
     await updateLockerEntryMetadata(trackId, {
       title: conflict.remoteRow.title,
       artist: conflict.remoteRow.artist,
       albumName: conflict.remoteRow.albumName,
       durationSeconds: conflict.remoteRow.durationSeconds,
       releaseYear: conflict.remoteRow.releaseYear,
+    }, {
+      conflictResolution: {
+        canApply: row => isCurrent() && row.userMetadataLocked !== true &&
+          // Mirror rowToEntry's audio-backing admission on the actual IDB row.
+          // A stale playable cache entry is not proof that audio still exists.
+          (Boolean(typeof row.url === 'string' && row.url.trim()) ||
+            Boolean(row.hasAudioBlob) || Boolean(row.audioBlob) || Boolean(row.nativeAudioCached)) &&
+          typeof row.title === 'string' && formatDisplayTrackTitle(row.title) === local.title &&
+          typeof row.artist === 'string' && (row.artist.trim() || 'Local Upload') === local.artist &&
+          row.albumName === local.albumName && row.addedAt === local.addedAt &&
+          (row.durationSeconds ?? 0) === local.durationSeconds && row.releaseYear === local.releaseYear,
+        onCommitted: () => { committed = true; },
+      },
     });
+    if (!committed) return;
+    const current = (await getLockerEntries()).find(e => e.id === trackId);
+    // No optimistic retirement: cache refresh must still show the committed
+    // metadata, without a newer manual lock, removal or replacement.
+    const remote = conflict.remoteRow;
+    // Fresh cache projection can intentionally leave a backed offline row
+    // without a URL. The transaction admitted actual row backing and committed;
+    // offlineReady is metadata admission, not decoded playback confirmation.
+    if (!current || (!current.url?.trim() && current.offlineReady !== true) || current.userMetadataLocked === true ||
+        current.addedAt !== local.addedAt || current.title !== formatDisplayTrackTitle(remote.title) ||
+        current.artist !== (remote.artist.trim() || 'Local Upload') ||
+        current.albumName !== (remote.albumName ?? local.albumName) ||
+        current.durationSeconds !== remote.durationSeconds ||
+        current.releaseYear !== (remote.releaseYear ?? local.releaseYear)) return;
   } else {
-    const local = (await getLockerEntries()).find((e) => e.id === trackId);
-    if (local) {
-      await pushFullManifestIfEnabled();
-    }
+    await pushFullManifestIfEnabled();
+    const current = (await getLockerEntries()).find(e => e.id === trackId);
+    if (!current || current.addedAt !== local.addedAt || current.title !== local.title ||
+        current.artist !== local.artist || current.albumName !== local.albumName ||
+        current.durationSeconds !== local.durationSeconds || current.releaseYear !== local.releaseYear ||
+        current.userMetadataLocked !== local.userMetadataLocked) return;
   }
 
-  clearLockerSyncConflict(trackId);
+  if (isCurrent()) clearLockerSyncConflict(trackId, conflict);
 }
 
 function lockerEntryToEnvelope(entry: LockerEntry): MediaEnvelope {
@@ -591,6 +638,7 @@ export async function importLockerManifest(
   let skipped = 0;
   let updated = 0;
   let conflictsQueued = 0;
+  const acceptedMetadata = new Map<string, LockerSyncManifestEntry>();
 
   const deleted = await applyTrackTombstonesFromManifest(manifest.trackTombstones);
   const localAfterDeletes = await getLockerEntries();
@@ -621,6 +669,7 @@ export async function importLockerManifest(
         releaseYear: row.releaseYear,
         userMetadataLocked: row.userMetadataLocked,
       });
+      acceptedMetadata.set(row.id, row);
       updated += 1;
       continue;
     }
@@ -630,6 +679,7 @@ export async function importLockerManifest(
   localStorage.setItem(IMPORTED_MANIFEST_KEY, JSON.stringify(manifest));
 
   const freshEntries = await getLockerEntries();
+  retireLockerSyncConflictsForAcceptedMetadata(acceptedMetadata, freshEntries);
   const playlistStats =
     manifest.playlists?.length || manifest.playlistTombstones?.length
       ? mergePlaylistsFromManifest(

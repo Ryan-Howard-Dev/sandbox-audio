@@ -1,26 +1,43 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import {
-  extractInfoHash,
-  infoHashToMagnet,
-  isMagnetOrTorrentUrl,
-  isTorrentResolvableInput,
-  loadIndexerConfig,
-  normalizeTorrentInput,
-  saveIndexerConfig,
-  searchSandboxIndexer,
-} from './sandboxIndexer.js';
+import { describe, expect, it, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+let indexer: typeof import('./sandboxIndexer.js');
+let fixtureRoot: string | undefined;
+let priorStoragePath: string | undefined;
+
+beforeAll(async () => {
+  priorStoragePath = process.env.TIER34_STORAGE_PATH;
+  fixtureRoot = mkdtempSync(join(tmpdir(), 'sandbox-indexer-test-'));
+  process.env.TIER34_STORAGE_PATH = fixtureRoot;
+  vi.resetModules();
+  const paths = await import('./lockerPaths.js');
+  expect(paths.LOCKER_STORAGE_ROOT).toBe(fixtureRoot);
+  indexer = await import('./sandboxIndexer.js');
+});
+
+afterAll(() => {
+  try {
+    if (fixtureRoot) rmSync(fixtureRoot, { recursive: true, force: true });
+  } finally {
+    if (priorStoragePath === undefined) delete process.env.TIER34_STORAGE_PATH;
+    else process.env.TIER34_STORAGE_PATH = priorStoragePath;
+    vi.resetModules();
+  }
+});
 
 describe('isMagnetOrTorrentUrl', () => {
   it('detects magnet links', () => {
-    expect(isMagnetOrTorrentUrl('magnet:?xt=urn:btih:abc')).toBe(true);
+    expect(indexer.isMagnetOrTorrentUrl('magnet:?xt=urn:btih:abc')).toBe(true);
   });
 
   it('detects torrent file URLs', () => {
-    expect(isMagnetOrTorrentUrl('https://example.com/file.torrent')).toBe(true);
+    expect(indexer.isMagnetOrTorrentUrl('https://example.com/file.torrent')).toBe(true);
   });
 
   it('rejects plain search queries', () => {
-    expect(isMagnetOrTorrentUrl('Radiohead Creep FLAC')).toBe(false);
+    expect(indexer.isMagnetOrTorrentUrl('Radiohead Creep FLAC')).toBe(false);
   });
 });
 
@@ -28,38 +45,41 @@ describe('info hash → magnet', () => {
   const sampleHash = 'a1b2c3d4e5f6789012345678901234567890abcd';
 
   it('extracts bare 40-char hex hash', () => {
-    expect(extractInfoHash(sampleHash)).toBe(sampleHash);
+    expect(indexer.extractInfoHash(sampleHash)).toBe(sampleHash);
   });
 
   it('extracts hash embedded in pasted text', () => {
-    expect(extractInfoHash(`hash: ${sampleHash} (flac)`)).toBe(sampleHash);
+    expect(indexer.extractInfoHash(`hash: ${sampleHash} (flac)`)).toBe(sampleHash);
   });
 
   it('builds magnet URI from hash', () => {
-    expect(infoHashToMagnet(sampleHash)).toBe(`magnet:?xt=urn:btih:${sampleHash}`);
-    expect(infoHashToMagnet(sampleHash, 'My Album')).toBe(
+    expect(indexer.infoHashToMagnet(sampleHash)).toBe(`magnet:?xt=urn:btih:${sampleHash}`);
+    expect(indexer.infoHashToMagnet(sampleHash, 'My Album')).toBe(
       `magnet:?xt=urn:btih:${sampleHash}&dn=${encodeURIComponent('My Album')}`,
     );
   });
 
   it('normalizes bare hash to magnet', () => {
-    expect(normalizeTorrentInput(sampleHash)).toBe(`magnet:?xt=urn:btih:${sampleHash}`);
+    expect(indexer.normalizeTorrentInput(sampleHash)).toBe(`magnet:?xt=urn:btih:${sampleHash}`);
   });
 
   it('treats bare hash as torrent-resolvable input', () => {
-    expect(isTorrentResolvableInput(sampleHash)).toBe(true);
-    expect(isTorrentResolvableInput('Radiohead Creep FLAC')).toBe(false);
+    expect(indexer.isTorrentResolvableInput(sampleHash)).toBe(true);
+    expect(indexer.isTorrentResolvableInput('Radiohead Creep FLAC')).toBe(false);
   });
 });
 
 describe('indexer config', () => {
   it('round-trips torznab endpoints', () => {
-    const saved = saveIndexerConfig({
+    const saved = indexer.saveIndexerConfig({
       torznabEndpoints: [{ name: 'Test Jackett', url: 'http://127.0.0.1:9117/api?{query}', apiKey: 'key1' }],
     });
     expect(saved.torznabEndpoints).toHaveLength(1);
-    const loaded = loadIndexerConfig();
+    const loaded = indexer.loadIndexerConfig();
     expect(loaded.torznabEndpoints[0]?.name).toBe('Test Jackett');
+    const fixtureFile = join(fixtureRoot!, 'indexer-config.json');
+    expect(existsSync(fixtureFile)).toBe(true);
+    expect(JSON.parse(readFileSync(fixtureFile, 'utf8'))).toEqual(saved);
   });
 });
 
@@ -67,7 +87,7 @@ describe('searchSandboxIndexer', () => {
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
-    saveIndexerConfig({ torznabEndpoints: [] });
+    indexer.saveIndexerConfig({ torznabEndpoints: [] });
   });
 
   afterEach(() => {
@@ -77,7 +97,7 @@ describe('searchSandboxIndexer', () => {
 
   it('returns direct magnet entry for magnet paste', async () => {
     const magnet = 'magnet:?xt=urn:btih:deadbeef';
-    const hits = await searchSandboxIndexer({ query: magnet, includeProxy: false });
+    const hits = await indexer.searchSandboxIndexer({ query: magnet, includeProxy: false });
     expect(hits).toHaveLength(1);
     expect(hits[0]?.url).toBe(magnet);
     expect(hits[0]?.source).toBe('magnet');
@@ -85,14 +105,14 @@ describe('searchSandboxIndexer', () => {
 
   it('returns magnet entry for bare info hash paste', async () => {
     const hash = 'a1b2c3d4e5f6789012345678901234567890abcd';
-    const hits = await searchSandboxIndexer({ query: hash, includeProxy: false });
+    const hits = await indexer.searchSandboxIndexer({ query: hash, includeProxy: false });
     expect(hits).toHaveLength(1);
     expect(hits[0]?.url).toBe(`magnet:?xt=urn:btih:${hash}`);
     expect(hits[0]?.source).toBe('magnet');
   });
 
   it('parses torznab XML from configured endpoint', async () => {
-    saveIndexerConfig({
+    indexer.saveIndexerConfig({
       torznabEndpoints: [
         { name: 'Local Jackett', url: 'http://127.0.0.1:9117/torznab/all/api?apikey=test', apiKey: 'test' },
       ],
@@ -117,7 +137,7 @@ describe('searchSandboxIndexer', () => {
       );
     }) as typeof fetch;
 
-    const hits = await searchSandboxIndexer({
+    const hits = await indexer.searchSandboxIndexer({
       query: 'Artist Track FLAC',
       includeProxy: false,
     });

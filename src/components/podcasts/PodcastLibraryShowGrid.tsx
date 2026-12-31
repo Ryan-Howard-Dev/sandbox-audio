@@ -55,6 +55,7 @@ export default function PodcastLibraryShowGrid({
                 <button
                   type="button"
                   className="podcasts-library-tile touch-manipulation"
+                  data-podcast-feed-id={sub.id}
                   onClick={() => onOpenShow(sub.id)}
                   aria-label={`Open ${sub.title}`}
                 >

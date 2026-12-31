@@ -1,0 +1,246 @@
+/* Open Vinyl / Discover + connected server Library. Only inherited day/auto
+   room gate enables these surfaces; custom/high-contrast themes remain untouched.
+   The shell integrator must enable discover/library routes explicitly. */
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.discover-page,.ov-server-library) {
+  --text: var(--ov-heading);
+  --text-primary: var(--ov-heading);
+  --text-heading: var(--ov-heading);
+  --text-mid: var(--ov-secondary);
+  --text-label: var(--ov-secondary);
+  --text-dim: var(--ov-secondary);
+  --bg: var(--ov-room-solid);
+  --bg-void: var(--ov-room-solid);
+  --bg-card: var(--ov-room-solid);
+  --bg-elevated: var(--ov-room-solid);
+  --bg-hover: var(--ov-hover);
+  --bg-input: color-mix(in srgb,var(--ov-room-solid) 94%,var(--ov-control));
+  --bg-input-elevated: var(--bg-input);
+  --border: var(--ov-hairline);
+  --border-hi: var(--ov-rail);
+  --border-input: var(--ov-rail);
+  --accent-brand: var(--ov-action);
+  --accent-stroke: var(--ov-action);
+  --accent-burnt: var(--ov-action);
+  --accent-focus: var(--ov-focus);
+  --orange: var(--ov-action);
+  --input-focus: var(--ov-focus);
+  --text-on-accent: var(--ov-room-solid);
+  --ov-library-danger: #842b31;
+  color: var(--ov-heading);
+  background: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .shell-root[data-open-vinyl="auto"] .ov-server-library { --ov-library-danger: #ffd0cc; }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .shell-root[data-open-vinyl="dark"] .ov-server-library { --ov-library-danger: #ffd0cc; }
+
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.discover-page,.ov-server-library) :is(h1,h2,h3) {
+  color: var(--ov-heading);
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.discover-page,.ov-server-library) .text-accent {
+  color: var(--ov-action);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.discover-tabs,.discover-mobile-tabs) {
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.discover-tab,.discover-mobile-tab) {
+  color: var(--ov-secondary);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: .875rem;
+  font-weight: 650;
+  min-height: 44px;
+  padding-block: .55rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.discover-tab-active,.discover-mobile-tab--active,.discover-tab:hover,.discover-mobile-tab:hover) {
+  color: var(--ov-action);
+  border-bottom-color: var(--ov-action);
+  background: transparent;
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-mobile-header {
+  background: var(--ov-room-solid);
+  border-bottom: 1px solid var(--ov-hairline);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.feed-row,.feed-mobile-info-row,.feed-following-panel,.feed-empty-state,.feed-explore-cta,.explore-video-hero,.explore-instant-panel,.mfy-mix-card,.mfy-weekly-preview) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.feed-row,.feed-mobile-info-row,.feed-following-panel,.feed-explore-cta,.explore-video-hero,.explore-instant-panel) {
+  padding-inline: 0;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.feed-row-art,.mfy-mix-art,.explore-instant-art) {
+  box-shadow: none;
+  border-radius: .4rem;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.feed-row-art--icon,.explore-video-hero-icon) {
+  color: var(--ov-action);
+  background: transparent;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.feed-mobile-info-detail,.feed-mobile-activity-artist,.feed-mobile-release-detail,.mfy-mix-sub,.mfy-mix-count,.mfy-shelf-lead,.mfy-carousel-sub,.explore-video-hero-lead,.explore-instant-sub,.explore-instant-track-artist) {
+  color: var(--ov-secondary);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.mfy-mix-title,.feed-mobile-info-title,.feed-mobile-activity-title,.feed-mobile-release-title,.explore-instant-track-title) {
+  color: var(--ov-heading);
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: .875rem;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.explore-pill,.mfy-genre-chip,.feed-mobile-back,.explore-instant-btn,.mfy-full-action,.mfy-full-shuffle) {
+  color: var(--ov-control);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 44px;
+  text-transform: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.explore-pill:hover,.mfy-genre-chip.is-active,.mfy-genre-chip:hover) {
+  background: var(--ov-hover);
+  color: var(--ov-action);
+  border-bottom-color: var(--ov-action);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.mfy-full-play,.mfy-full-action:first-child,.feed-explore-cta-btn,.explore-instant-btn-primary) {
+  background: var(--ov-action);
+  color: var(--ov-room-solid);
+  border-color: var(--ov-action);
+  border-radius: .35rem;
+  min-height: 44px;
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page .mfy-mix-play-btn {
+  color: var(--ov-room-solid);
+  background: var(--ov-action);
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page .mfy-mix-save {
+  color: var(--ov-control);
+  background: var(--ov-room-solid);
+  border-color: var(--ov-hairline);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page .mfy-full-primary {
+  background: transparent;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page :is(.mfy-full-track,.mfy-weekly-preview-row,.feed-following-row,.feed-mobile-artist-section) {
+  border-color: var(--ov-hairline);
+}
+/* An existing album-art hero has a dark image scrim, so keep light text on it
+   rather than inheriting day ink. No artwork or image paths are replaced. */
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page .mfy-full-hero :is(.mfy-full-title,.mfy-full-sub,.mfy-full-back) {
+  color: #f4f3ec;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page .mfy-full-hero .mfy-full-hero-text {
+  background: rgb(25 36 36 / .82);
+  border-radius: .2rem;
+  padding: .4rem .5rem;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library :is(.ov-library-header,.ov-library-footer,.ov-library-form,.ov-library-list) {
+  border-color: var(--ov-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library :is(.ov-library-form,.ov-library-list) {
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  padding-inline: 0;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library .ov-library-album {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  width: 100%;
+  min-width: 0;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library .ov-library-art {
+  border-radius: .4rem;
+  overflow: hidden;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library .ov-library-album-meta {
+  padding-inline: 0;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library .ov-library-row {
+  color: var(--ov-heading);
+  padding-inline: 0;
+  min-height: 44px;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library :is(.ov-library-row:hover,.ov-library-album:hover,.ov-library-action:hover) {
+  background: var(--ov-hover);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library .ov-library-badge {
+  color: var(--ov-secondary);
+  border-color: var(--ov-hairline);
+  border-radius: .2rem;
+  font-family: inherit;
+  font-size: .75rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library :is(input,select) {
+  background: var(--bg-input);
+  border-color: var(--ov-rail);
+  color: var(--ov-heading);
+  border-radius: .35rem;
+  min-height: 44px;
+  font-size: .875rem;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library input::placeholder {
+  color: var(--ov-secondary);
+  opacity: 1;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library .ov-library-primary {
+  background: var(--ov-action);
+  color: var(--ov-room-solid);
+  border-radius: .35rem;
+  min-height: 44px;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library .ov-library-action {
+  color: var(--ov-control);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  min-height: 44px;
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library :is(.text-red-400,.ov-library-remove:hover) {
+  color: var(--ov-library-danger);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.discover-page,.ov-server-library) :is(button,input,select,a,[tabindex="0"]):focus-visible {
+  outline: 2px solid var(--ov-focus);
+  outline-offset: 3px;
+}
+/* Over photographic heroes the existing dark scrim needs light focus ink. */
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page .mfy-full-hero :is(button,a):focus-visible {
+  outline-color: #f4f3ec;
+}
+@media (max-width: 640px) {
+  .shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .ov-server-library :is(input,select) { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.discover-page,.ov-server-library) :is(button,.animate-spin) {
+    transition: none;
+    animation-duration: 0s;
+  }
+}
+@media (forced-colors: active) {
+  .shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .discover-page .mfy-full-hero :is(button,a):focus-visible { outline-color: Highlight; }
+  .shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) :is(.discover-page,.ov-server-library) :is(button,input,select,a,[tabindex="0"]):focus-visible { outline-color: Highlight; }
+}

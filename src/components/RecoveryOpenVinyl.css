@@ -1,0 +1,86 @@
+/* Only recovery/feedback surfaces: default Open Vinyl room, explicit alternate tones unchanged. */
+.ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]),
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .download-error-toast {
+  --recovery-bg: #f3f1ec;
+  --recovery-surface: #f8f6f1;
+  --recovery-text: #293238;
+  --recovery-mid: #49565c;
+  --recovery-action: #386166;
+  --recovery-focus: #315d66;
+  --recovery-line: #657378;
+  --recovery-on-action: #ffffff;
+  --recovery-danger: #7a251e;
+  background: var(--recovery-bg);
+  color: var(--recovery-text);
+}
+@media (prefers-color-scheme: dark) {
+  .ov-recovery-surface[data-ov-recovery-tone="auto"],
+  .shell-root[data-open-vinyl="auto"] .download-error-toast {
+    --recovery-bg: #252b30;
+    --recovery-surface: #31383e;
+    --recovery-text: #f1f0eb;
+    --recovery-mid: #c6cdd0;
+    --recovery-action: #b2d1d1;
+    --recovery-focus: #b2d1d1;
+    --recovery-line: #a9b9bc;
+    --recovery-on-action: #253035;
+    --recovery-danger: #ffd1c9;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  .ov-recovery-surface[data-ov-recovery-tone="dark"],
+  .shell-root[data-open-vinyl="dark"] .download-error-toast {
+    --recovery-bg: #252b30;
+    --recovery-surface: #31383e;
+    --recovery-text: #f1f0eb;
+    --recovery-mid: #c6cdd0;
+    --recovery-action: #b2d1d1;
+    --recovery-focus: #b2d1d1;
+    --recovery-line: #a9b9bc;
+    --recovery-on-action: #253035;
+    --recovery-danger: #ffd1c9;
+  }
+
+.ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]) :is(p,span) { color: var(--recovery-mid); }
+.ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]) .text-accent { color: var(--recovery-action); }
+.ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]) pre {
+  color: var(--recovery-danger);
+  background: var(--recovery-surface);
+  border-color: var(--recovery-line);
+}
+.ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]) button {
+  color: var(--recovery-text);
+  border-color: var(--recovery-line);
+}
+.ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]) button.btn-accent {
+  color: var(--recovery-on-action);
+  background: var(--recovery-action);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .download-error-toast {
+  border-color: var(--recovery-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  --danger: var(--recovery-danger);
+}
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .download-error-toast .download-error-toast-label { color: var(--recovery-text); }
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .download-error-toast .download-error-toast-meta { color: var(--recovery-danger); }
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .download-error-toast button { color: var(--recovery-mid); }
+.ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]) button:focus-visible,
+.shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .download-error-toast button:focus-visible {
+  outline: 3px solid var(--recovery-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .ov-recovery-surface:is([data-ov-recovery-tone="day"],[data-ov-recovery-tone="auto"],[data-ov-recovery-tone="dark"]),
+  .shell-root:is([data-open-vinyl="day"],[data-open-vinyl="auto"],[data-open-vinyl="dark"]) .download-error-toast {
+    --recovery-bg: Canvas;
+    --recovery-surface: Canvas;
+    --recovery-text: CanvasText;
+    --recovery-mid: CanvasText;
+    --recovery-action: Highlight;
+    --recovery-focus: Highlight;
+    --recovery-line: ButtonText;
+    --recovery-on-action: HighlightText;
+    --recovery-danger: CanvasText;
+  }
+}

@@ -61,7 +61,7 @@ import {
   shouldUseAndroidInlinePlayerDock,
 } from './mobile/mobilePlayerShellLogic';
 import { resolveDiscoverHardwareBack } from './mobile/discoverAndroidBack';
-import { resolveMobileTabActiveId } from './mobile/mobileTabActiveLogic';
+import { mobilePillarOverflowIds, resolveMobileTabActiveId } from './mobile/mobileTabActiveLogic';
 import { useMobileShell } from './hooks/useMobileShell';
 import { isNativeCapacitorNonTv, isTabletViewport } from './hooks/mobileShellLayout';
 import { useAndroidBackNavigation } from './hooks/useAndroidBackNavigation';
@@ -88,7 +88,7 @@ import {
   type NavItemId,
   type StationId,
 } from './shell/shellNav';
-import { isAnyAudiobookEnvelopeId, usesIntervalSeekTransport } from './spokenWordPlayback';
+import { isAnyAudiobookEnvelopeId, usesIntervalSeekTransport, resolvePlaybackVisualKind } from './spokenWordPlayback';
 import {
   audiobookBookKeyFromEnvelopeId,
   getAudiobookProgress,
@@ -159,6 +159,7 @@ import {
   buildHealAttemptKey,
   resolveHealAction,
 } from './play/playbackHealPolicy';
+import { primeFailedHealIfRequested, primePlaybackIfRequested } from './play/playbackRecoveryIntent';
 import {
   computeNextQueueIndex,
   computeSkipBackIndex,
@@ -166,6 +167,7 @@ import {
 } from './play/queueAdvancePolicy';
 import {
   resolveActivePlayQueue,
+  EXO_TRANSITION_REASON_AUTO,
   shouldAdoptNativeExoTransition,
   shouldSuppressJsAdvanceAfterNativeGapless,
   trackPlaybackMatureForAdvance,
@@ -215,7 +217,7 @@ import {
   tryInstantPlayable,
 } from './trackPrefetch';
 import {
-  resolveQueueTrackSeekTarget,
+  resolveCurrentQueueRestartTarget,
   shouldSeekQueueTrackInPlace,
 } from './queueNavigation';
 import {
@@ -504,7 +506,7 @@ import TVNavigation, { type TVStationId } from './components/TVNavigation';
 import TVQueuePanel from './components/TVQueuePanel';
 import LyricsDrawer from './components/LyricsDrawer';
 import SleepTimerPanel from './components/SleepTimerPanel';
-import TVHomeView, { type TVRowId } from './stations/TVHomeView';
+import TVHomeView, { type TVRowId, type TVHomeFocusTarget } from './stations/TVHomeView';
 import TVPlaybackView from './stations/TVPlaybackView';
 import CarModeView from './stations/CarModeView';
 import { detectTVPlatform } from './tvDetection';
@@ -550,6 +552,7 @@ import {
   type CinemaCastMode,
 } from './cinemaCast';
 import { publishVinylWidgetState } from './vinylWidget';
+import { resolveSpokenWordArtwork } from './components/SpokenWordArtwork';
 import CinemaCastOverlay from './stations/CinemaCastOverlay';
 import VerticalVideoFeed from './components/discovery/VerticalVideoFeed';
 import { searchBarPlaceholder, searchConnectivityHint, useOfflineStatus } from './offlineStatus';
@@ -575,7 +578,8 @@ import {
   shouldShowServerSetup,
 } from './sandboxSettings';
 import { maybeAutoStartLocalSandboxServer, ensureTier34ForPlayback, getLastTier34StartError, isSandboxServerDesktop } from './sandboxServerBridge';
-import { prefsGetItem } from './prefsStorage';
+import { readOpenVinylTone, syncOpenVinylPaletteMarker, type OpenVinylTone } from './openVinylAppearance';
+import './styles/openVinylShared.css';
 import {
   enqueueDownloadJob,
   findAlbumDownloadJob,
@@ -661,7 +665,45 @@ const EMPTY_CATALOG: CatalogSearchResult = {
   tracks: [],
 };
 
+/** Existing station-specific Open Vinyl styles own their interiors.
+ * Apply the shared room to every known station and TV shell; driving has a separate solid palette. */
+function openVinylRoomTone(
+  station: StationId,
+  _isTV: boolean,
+  isCarMode: boolean,
+  selected: OpenVinylTone,
+): OpenVinylTone {
+  if (isCarMode) return undefined;
+  switch (station) {
+    case 'home':
+    case 'search':
+    case 'discover':
+    case 'library':
+    case 'locker':
+    case 'podcasts':
+    case 'audiobooks':
+    case 'settings':
+    case 'sonic-locker':
+    case 'insights':
+    case 'dj':
+      return selected;
+    default:
+      return undefined;
+  }
+}
+
 export default function SandboxShell() {
+  const [openVinylTone, setOpenVinylTone] = useState(readOpenVinylTone);
+  useEffect(() => {
+    const sync = () => { syncOpenVinylPaletteMarker(); setOpenVinylTone(readOpenVinylTone()); };
+    window.addEventListener('sandbox-theme-change', sync);
+    window.addEventListener('storage', sync);
+    sync();
+    return () => {
+      window.removeEventListener('sandbox-theme-change', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
   const { t, lang } = useTranslation();
   const profile = useProfile();
   const audio = useAudioFSM();
@@ -944,6 +986,7 @@ export default function SandboxShell() {
     }
   }, [profile.requiresSystemLogin, profile.enterAs, showOnboarding, onboardingComplete]);
   const [tvScreen, setTvScreen] = useState<'home' | 'playback'>('home');
+  const tvHomeReturnFocusRef = useRef<TVHomeFocusTarget | null>(null);
   const [tvQueueOpen, setTvQueueOpen] = useState(false);
   const [tvPlaylists, setTvPlaylists] = useState(loadPlaylists);
   const [artworkUrl, setArtworkUrl] = useState('');
@@ -987,6 +1030,7 @@ export default function SandboxShell() {
   const [mobileNowPlayingOpen, setMobileNowPlayingOpen] = useState(false);
   const mobileNowPlayingOpenRef = useRef(mobileNowPlayingOpen);
   mobileNowPlayingOpenRef.current = mobileNowPlayingOpen;
+  const embeddedQueueBackRef = useRef<(() => boolean) | null>(null);
   const [podcastChaptersOpen, setPodcastChaptersOpen] = useState(false);
   const podcastChaptersOpenRef = useRef(podcastChaptersOpen);
   podcastChaptersOpenRef.current = podcastChaptersOpen;
@@ -1244,6 +1288,15 @@ export default function SandboxShell() {
     // Discover now lives inside the Music tab's segment bar (Library / Genres /
     // Playlists / Discover), so it is no longer a separate menu destination.
     const items: MobileNavMoreItem[] = [];
+    for (const id of mobilePillarOverflowIds(mobilePinTabIds, podcastsEnabled, audiobooksEnabled)) {
+      if (id === 'locker') {
+        items.push({ id, label: t('nav.music'), subtitle: t('nav.library'), icon: NAV_PIN_META.locker.icon, tone: 'accent' });
+      } else if (id === 'podcasts') {
+        items.push({ id, label: t('nav.podcasts'), subtitle: t('nav.browsePodcastsHint'), icon: Podcast, tone: 'accent-bright' });
+      } else {
+        items.push({ id, label: t('nav.audiobooks'), subtitle: t('nav.browseAudiobooksHint'), icon: BookAudio, tone: 'accent-deep' });
+      }
+    }
     if (sonicLockerEnabled) {
       items.push({
         id: 'sonic-locker',
@@ -1270,19 +1323,24 @@ export default function SandboxShell() {
       },
     );
     return items;
-  }, [audiobooksEnabled, discoverReleaseBadge, discoverStationEnabled, sonicLockerEnabled, t]);
+  }, [mobilePinTabIds, podcastsEnabled, audiobooksEnabled, sonicLockerEnabled, t]);
 
   const mobileMenuActiveId = useMemo(() => {
     if (station === 'sonic-locker') return 'sonic-locker';
-    if (station === 'audiobooks') return 'audiobooks';
+    if (station === 'locker' || station === 'discover') return mobilePinTabIds.has('locker') ? undefined : 'locker';
+    if (station === 'podcasts' || station === 'audiobooks') return mobilePinTabIds.has(station) ? undefined : station;
     if (station === 'insights') return 'insights';
     if (station === 'settings') return 'settings';
     return undefined;
-  }, [station]);
+  }, [station, mobilePinTabIds]);
 
   const mobileTabActiveId = useMemo((): MobileTabId => {
     // Discover is a segment of the Music tab, so it keeps the Music (locker) pin lit.
-    if (station === 'discover') return 'locker';
+    if (station === 'discover' && !mobileSearchOpen) {
+      if (mobilePinTabIds.has('locker')) return 'locker';
+      if (mobilePinTabIds.has('discover')) return 'discover';
+      return 'mobile-menu';
+    }
     return resolveMobileTabActiveId({
       station,
       discoverTab,
@@ -1566,37 +1624,40 @@ export default function SandboxShell() {
     };
   }, [isTV, isCarMode, station, showMobileShell, mobileSearchOpen]);
 
+  // The Android App backButton bridge does not necessarily emit a WebView keydown.
+  // Both entry points must dismiss the same TV layers before native minimization.
+  const handleTvBack = useCallback((): boolean => {
+    if (!isTV) return false;
+    if (tvQueueOpen) {
+      setTvQueueOpen(false);
+      return true;
+    }
+    if (castPickerOpen) {
+      setCastPickerOpen(false);
+      return true;
+    }
+    if (navOpen) {
+      setNavOpen(false);
+      return true;
+    }
+    if (station === 'home' && tvScreen === 'playback') {
+      setTvScreen('home');
+      return true;
+    }
+    return false;
+  }, [isTV, tvQueueOpen, castPickerOpen, navOpen, station, tvScreen]);
+
   useEffect(() => {
     if (!isTV) return;
     const onTvBack = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' && e.key !== 'Back' && e.keyCode !== 4) return;
-      if (tvQueueOpen) {
-        e.preventDefault();
-        e.stopPropagation();
-        setTvQueueOpen(false);
-        return;
-      }
-      if (castPickerOpen) {
-        e.preventDefault();
-        e.stopPropagation();
-        setCastPickerOpen(false);
-        return;
-      }
-      if (navOpen) {
-        e.preventDefault();
-        e.stopPropagation();
-        setNavOpen(false);
-        return;
-      }
-      if (station === 'home' && tvScreen === 'playback') {
-        e.preventDefault();
-        e.stopPropagation();
-        setTvScreen('home');
-      }
+      if (e.key !== 'Escape' && e.key !== 'Back' && e.key !== 'BrowserBack' && e.keyCode !== 4) return;
+      if (!handleTvBack()) return;
+      e.preventDefault();
+      e.stopPropagation();
     };
     window.addEventListener('keydown', onTvBack, true);
     return () => window.removeEventListener('keydown', onTvBack, true);
-  }, [isTV, tvQueueOpen, castPickerOpen, navOpen, station, tvScreen]);
+  }, [isTV, handleTvBack]);
 
   useEffect(() => subscribePlaylists(() => setTvPlaylists(loadPlaylists())), []);
 
@@ -2469,6 +2530,7 @@ export default function SandboxShell() {
       return true;
     }
     if (mobileNowPlayingOpenRef.current || isNowPlayingSheetDomOpen()) {
+      if (embeddedQueueBackRef.current?.()) return true;
       setMobileNowPlayingOpen(false);
       return true;
     }
@@ -2480,6 +2542,7 @@ export default function SandboxShell() {
       closeSandboxOverlay(() => setSleepTimerPanelOpen(false));
       return true;
     }
+    if (handleTvBack()) return true;
     if (castPickerOpen) {
       closeSandboxOverlay(() => setCastPickerOpen(false));
       return true;
@@ -2587,6 +2650,7 @@ export default function SandboxShell() {
     playerAddToPlaylistOpen,
     mixRadioSaveOpen,
     sleepTimerPanelOpen,
+    handleTvBack,
     castPickerOpen,
     queueDrawerOpen,
     lyricsDrawerOpen,
@@ -3172,13 +3236,16 @@ export default function SandboxShell() {
   const healAttemptRef = useRef<string | null>(null);
   const connectClientRef = useRef<ConnectClient | null>(null);
   const isConnectRemoteRef = useRef(false);
+  const connectRoleEpochRef = useRef(0);
   const [connectRolePref, setConnectRolePref] = useState(loadConnectRolePref);
   const [networkSyncEnabled, setNetworkSyncEnabled] = useState(loadNetworkSyncEnabled);
   const [remoteMirror, setRemoteMirror] = useState<SyncStatePayload | null>(null);
   const effectiveConnectRole = networkSyncEnabled
     ? resolveConnectRole(connectRolePref)
     : null;
-  isConnectRemoteRef.current = effectiveConnectRole === 'remote';
+  const connectRemoteNow = effectiveConnectRole === 'remote';
+  if (isConnectRemoteRef.current !== connectRemoteNow) connectRoleEpochRef.current++;
+  isConnectRemoteRef.current = connectRemoteNow;
   useEffect(() => {
     const sync = () => {
       setConnectRolePref(loadConnectRolePref());
@@ -3214,17 +3281,24 @@ export default function SandboxShell() {
   }, []);
   /** In-place queue seek — sync display seed atomically so player UI never flashes album view. */
   const adoptInPlaceQueueTrack = useCallback(
-    async (track: MediaEnvelope, seekSeconds: number) => {
-      const enriched = await enrichEnvelopeWithPlaybackLockerArt(track);
-      const lockerArt = resolveLockerEntryAlbumArt(enriched);
-      const displayArt = resolvePlaybackCoverArt(enriched.artworkUrl, enriched, lockerArt);
+    (track: MediaEnvelope, seekSeconds: number): boolean => {
+      // Keep admission and adoption in one synchronous turn. An async artwork
+      // lookup would permit a later playback request to replace the sink.
+      if (isConnectRemoteRef.current || audioEnvelopeRef.current !== audio.envelope ||
+          audioStreamDurationRef.current !== audio.streamDurationSeconds) return false;
+      const lockerArt = resolveLockerEntryAlbumArt(track);
+      const displayArt = resolvePlaybackCoverArt(track.artworkUrl, track, lockerArt);
       const resolvedArt = displayArt?.trim() || '';
       const withArt =
-        resolvedArt && resolvedArt !== enriched.artworkUrl?.trim()
-          ? { ...enriched, artworkUrl: resolvedArt }
-          : enriched;
-      applyPlaybackDisplaySeed(withArt, resolvedArt);
-      audio.adoptQueueTrack(withArt, seekSeconds);
+        resolvedArt && resolvedArt !== track.artworkUrl?.trim()
+          ? { ...track, artworkUrl: resolvedArt }
+          : track;
+      const adopted = audio.adoptVerifiedWebQueueTrack(
+        audio.envelope, withArt, seekSeconds, audio.streamDurationSeconds,
+      );
+      if (!adopted) return false;
+      applyPlaybackDisplaySeed(adopted, resolvedArt);
+      return true;
     },
     [audio, applyPlaybackDisplaySeed],
   );
@@ -3415,6 +3489,8 @@ export default function SandboxShell() {
       const loadOptions: {
         autoPlay: boolean;
         seamless?: boolean;
+        playToken?: number;
+        playEnvelopeId?: string;
       } = {
         autoPlay: options?.autoPlay !== false,
         seamless: queueAdvanceSeamless || undefined,
@@ -3466,6 +3542,8 @@ export default function SandboxShell() {
       }
 
       const generation = beginPlayIntent(env.envelopeId);
+      loadOptions.playToken = generation;
+      loadOptions.playEnvelopeId = env.envelopeId;
       playGenerationRef.current = generation;
       trackReachedPlayingRef.current = false;
       trackReachedPlayingAtRef.current = 0;
@@ -3584,7 +3662,7 @@ export default function SandboxShell() {
             seed.envelopeId,
           )
         ) {
-          audio.stop();
+          audio.stop({ preservePlayIntent: true });
         }
         markActivePlaybackSession();
         const idx = activePlayQueue.findIndex((e) => e.envelopeId === env.envelopeId);
@@ -3642,7 +3720,7 @@ export default function SandboxShell() {
             seed.envelopeId,
           )
         ) {
-          audio.stop();
+          audio.stop({ preservePlayIntent: true });
         }
         markActivePlaybackSession();
         const idx = activePlayQueue.findIndex((e) => e.envelopeId === env.envelopeId);
@@ -3698,6 +3776,7 @@ export default function SandboxShell() {
           queueIndex: activeQueueIndex,
           targetQueueIdx,
           currentUrl,
+          activeEnvelope: audio.envelope,
           streamDurationSeconds: audio.streamDurationSeconds,
           envelopeDurationSeconds: audio.envelope?.durationSeconds ?? 0,
         });
@@ -3705,11 +3784,12 @@ export default function SandboxShell() {
           currentUrl &&
           targetQueueIdx >= 0 &&
           env.envelopeId !== audio.envelope?.envelopeId &&
-          inPlaceSeek != null
+          inPlaceSeek != null &&
+          !isStale() &&
+          adoptInPlaceQueueTrack(seedEnvelope, inPlaceSeek)
         ) {
           syncThumbsFromFeedback(env.envelopeId);
           setQueueIndex(targetQueueIdx);
-          await adoptInPlaceQueueTrack(seedEnvelope, inPlaceSeek);
           setMobilePlayerPending(false);
           return true;
         }
@@ -5988,24 +6068,6 @@ export default function SandboxShell() {
     artworkUrl,
   ]);
 
-  useEffect(() => {
-    publishVinylWidgetState({
-      title: audio.title || 'Sandbox Music',
-      artist: audio.artist || '',
-      artworkUrl: artworkUrl || audio.envelope?.artworkUrl,
-      playing: audio.state === 'Playing',
-      currentTimeSeconds: audio.currentTimeSeconds,
-      durationSeconds: audio.durationSeconds,
-    });
-  }, [
-    audio.title,
-    audio.artist,
-    audio.state,
-    audio.currentTimeSeconds,
-    audio.durationSeconds,
-    audio.envelope?.artworkUrl,
-    artworkUrl,
-  ]);
 
   useEffect(() => {
     if (isConnectRemoteRef.current || playQueue.length === 0) return;
@@ -6069,11 +6131,24 @@ export default function SandboxShell() {
   mixRadioSessionRef.current = mixRadioSession;
 
   useEffect(() => {
+    let transitionSerial = 0;
+    let disposed = false;
     const onExoTransition = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (!isExoMediaItemTransitionEvent(detail)) return;
+      const serial = ++transitionSerial;
+      if (detail.reason !== EXO_TRANSITION_REASON_AUTO || isConnectRemoteRef.current ||
+          (detail.mediaId != null && typeof detail.mediaId !== 'string')) return;
       void (async () => {
         const queue = playQueueRef.current;
+        const expected = audioEnvelopeRef.current;
+        const originalIndex = queueIndexRef.current;
+        const generation = currentPlayGeneration();
+        const roleEpoch = connectRoleEpochRef.current;
+        const stillCurrent = () => !disposed && serial === transitionSerial &&
+          !isConnectRemoteRef.current && roleEpoch === connectRoleEpochRef.current &&
+          generation === currentPlayGeneration() && playQueueRef.current === queue &&
+          queueIndexRef.current === originalIndex && audioEnvelopeRef.current === expected;
         /*
          * mediaId first, URL as fallback — the remaining half of #36, now landed.
          *
@@ -6094,7 +6169,7 @@ export default function SandboxShell() {
           mediaId: detail.mediaId,
           url: detail.url,
         });
-        if (idx < 0) return;
+        if (idx < 0 || !stillCurrent()) return;
         const track = queue[idx];
         if (!track) return;
         const jsNav = lastJsInitiatedNativeNav();
@@ -6118,35 +6193,57 @@ export default function SandboxShell() {
         if (!adopt) {
           return;
         }
-        exoGaplessTransitionAtRef.current = Date.now();
-        setQueueIndex(idx);
-        syncThumbsFromFeedback(track.envelopeId);
-        void adoptInPlaceQueueTrack(track, 0);
-        // Do NOT force trackReachedPlayingRef true here — a native transition is not proof this
-        // track is actually audible yet (an erroneous/corrupted transition would "prove" it
-        // instantly, defeating trackPlaybackMatureForAdvance's minimum-play-time guard and
-        // letting a bad transition cascade into rapid-fire track skipping). Let the dedicated
-        // state-driven effect confirm real playback before this flag flips.
-        void primeLockerNativeQueueFrom(queue, idx);
-        prefetchUpcomingQueueTracks({
-          playQueue: playQueueRef.current,
-          queueIndex: idx,
-          repeatMode: repeatModeRef.current,
-          findCandidates: findHitCandidates,
-          onResolvedUrl: (url, envelope) =>
-            audio.prebufferUrl(url, {
-              title: envelope.title,
-              artist: envelope.artist,
-              album: envelope.album,
-              artworkUrl: envelope.artworkUrl,
-              envelopeId: envelope.envelopeId,
+        const lockerArt = resolveLockerEntryAlbumArt(track);
+        const displayArt = resolvePlaybackCoverArt(track.artworkUrl, track, lockerArt);
+        const resolvedArt = displayArt?.trim() || '';
+        const withArt = resolvedArt && resolvedArt !== track.artworkUrl?.trim()
+          ? { ...track, artworkUrl: resolvedArt } : track;
+        // A native gapless event is not eligible for the Web-only seek port.
+        // The native port confirms the live item; only its accepted synchronous
+        // commit may advance the queue, seed the display or prime successors.
+        await audio.adoptVerifiedNativeExoTransition(expected, withArt, detail,
+          () => stillCurrent() && queue[idx] === track &&
+            shouldAdoptNativeExoTransition({
+              transitionEnvelopeId: track.envelopeId,
+              activeEnvelopeId: expected?.envelopeId,
+              pendingJsNavEnvelopeId: lastJsInitiatedNativeNav().envelopeId,
+              pendingJsNavAtMs: lastJsInitiatedNativeNav().atMs,
+              reason: detail.reason,
             }),
-        });
-      })();
+          (adopted) => {
+            exoGaplessTransitionAtRef.current = Date.now();
+            audioEnvelopeRef.current = adopted;
+            queueIndexRef.current = idx;
+            setQueueIndex(idx);
+            syncThumbsFromFeedback(adopted.envelopeId);
+            applyPlaybackDisplaySeed(adopted, resolvedArt);
+            // A transition is not proof of audible playback; the dedicated
+            // state-driven effect still confirms trackPlaybackMatureForAdvance.
+            void primeLockerNativeQueueFrom(queue, idx);
+            prefetchUpcomingQueueTracks({
+              playQueue: queue,
+              queueIndex: idx,
+              repeatMode: repeatModeRef.current,
+              findCandidates: findHitCandidates,
+              onResolvedUrl: (url, envelope) =>
+                audio.prebufferUrl(url, {
+                  title: envelope.title,
+                  artist: envelope.artist,
+                  album: envelope.album,
+                  artworkUrl: envelope.artworkUrl,
+                  envelopeId: envelope.envelopeId,
+                }),
+            });
+          });
+      })().catch(() => undefined);
     };
     window.addEventListener('sandbox-exo-media-transition', onExoTransition);
-    return () => window.removeEventListener('sandbox-exo-media-transition', onExoTransition);
-  }, [audio, syncThumbsFromFeedback, findHitCandidates, adoptInPlaceQueueTrack, primeLockerNativeQueueFrom]);
+    return () => {
+      disposed = true;
+      window.removeEventListener('sandbox-exo-media-transition', onExoTransition);
+    };
+  }, [audio.adoptVerifiedNativeExoTransition, audio.prebufferUrl, syncThumbsFromFeedback,
+    findHitCandidates, applyPlaybackDisplaySeed, primeLockerNativeQueueFrom]);
 
   const queueRestoredRef = useRef(false);
   const queueRestorePendingRef = useRef<{ seekTo: number; envelopeId: string } | null>(null);
@@ -6385,7 +6482,7 @@ export default function SandboxShell() {
     const seekAfterHealIfNeeded = () => {
       if (savedPos <= 1.5) return;
       window.setTimeout(() => {
-        if (cancelled) return;
+        if (cancelled || !audio.hasPlaybackIntent()) return;
         if (audioStateRef.current === 'Failed' || audioStateRef.current === 'Idle') return;
         audio.seek(savedPos);
       }, 1200);
@@ -6393,9 +6490,11 @@ export default function SandboxShell() {
 
     void (async () => {
       try {
-        audio.primePlaybackGesture();
-        await audio.play();
-        if (cancelled || audioStateRef.current !== 'Failed') return;
+        if (!await primeFailedHealIfRequested(audio)) {
+          if (!cancelled) showFailedToastOnce();
+          return;
+        }
+        if (cancelled || !audio.hasPlaybackIntent() || audioStateRef.current !== 'Failed') return;
 
         const healAction = resolveHealAction(env, healAttemptRef.current, {
           mobileResolverActive: hasActiveMobileResolvers(),
@@ -6411,14 +6510,14 @@ export default function SandboxShell() {
           const retryEnv: MediaEnvelope = { ...env, url: '' };
           await handlePlayEnvelope(retryEnv, findHitCandidates(env));
           seekAfterHealIfNeeded();
-          if (cancelled || audioStateRef.current !== 'Failed') return;
+          if (cancelled || !audio.hasPlaybackIntent() || audioStateRef.current !== 'Failed') return;
           showFailedToastOnce();
           audio.stop();
           return;
         }
         if (healAction.kind === 'local-refresh') {
           const freshUrl = await refreshLockerEntryPlayUrl(healAction.sourceId);
-          if (cancelled) return;
+          if (cancelled || !audio.hasPlaybackIntent()) return;
           if (freshUrl) {
             await handlePlayEnvelope({ ...env, url: freshUrl });
             seekAfterHealIfNeeded();
@@ -6439,10 +6538,10 @@ export default function SandboxShell() {
           healAttemptRef.current = buildHealAttemptKey(env);
           try {
             const playable = await resolvePodcastEnvelopeForPlayback(env);
-            if (cancelled) return;
+            if (cancelled || !audio.hasPlaybackIntent()) return;
             await handlePlayEnvelope(playable);
             seekAfterHealIfNeeded();
-            if (cancelled || audioStateRef.current !== 'Failed') return;
+            if (cancelled || !audio.hasPlaybackIntent() || audioStateRef.current !== 'Failed') return;
           } catch (err) {
             console.warn('[sandboxLayer3] podcast heal failed:', err);
           }
@@ -6452,7 +6551,7 @@ export default function SandboxShell() {
         }
         if (healAction.kind === 'tier34-heal') {
           const healed = await tier34HealDeadSource(env);
-          if (cancelled) return;
+          if (cancelled || !audio.hasPlaybackIntent()) return;
           if (healed?.url) {
             await handlePlayEnvelope(healed, findHitCandidates(healed));
             seekAfterHealIfNeeded();
@@ -6809,13 +6908,15 @@ export default function SandboxShell() {
           queueIndex: queueIndexRef.current,
           targetQueueIdx: next,
           currentUrl,
+          activeEnvelope: audioEnvelopeRef.current,
           streamDurationSeconds: audioStreamDurationRef.current,
           envelopeDurationSeconds: audioDurationRef.current,
         });
-        if (currentUrl && inPlaceSeek != null && !(inPlaceSeek < 0.25 && next > 0)) {
+        if (currentUrl && inPlaceSeek != null && // A verified subgroup origin is exactly zero, independent of global queue index.
+          !(inPlaceSeek > 0 && inPlaceSeek < 0.25 && next > 0) &&
+          adoptInPlaceQueueTrack(track, inPlaceSeek)) {
           setQueueIndex(next);
           syncThumbsFromFeedback(track.envelopeId);
-          void adoptInPlaceQueueTrack(track, inPlaceSeek);
           // See onExoTransition above — an in-place seek isn't proof of real playback either;
           // let the state-driven effect confirm it before trackPlaybackMatureForAdvance trusts it.
           void primeLockerNativeQueueFrom(q, next);
@@ -7269,6 +7370,7 @@ export default function SandboxShell() {
   }, []);
 
   const skipBack = useCallback(() => {
+    audio.cancelPendingStreamRestart();
     if (isConnectRemoteRef.current) {
       sendConnectCommand({ cmd: 'SKIP_PREV' });
       return;
@@ -7292,12 +7394,16 @@ export default function SandboxShell() {
       currentTimeSeconds: audio.currentTimeSeconds,
     });
     if (back === 'seek-start') {
-      audio.seek(
-        playQueue.length > 0
-          ? resolveQueueTrackSeekTarget(playQueue, queueIndex)
-          : 0,
-      );
-      return;
+      if (audio.state !== 'Playing' && audio.state !== 'Ready') return;
+      const active = audio.envelope;
+      const roleEpoch = connectRoleEpochRef.current;
+      return audio.restartCurrentStream(active, (clock) => resolveCurrentQueueRestartTarget({
+        queue: playQueue,
+        index: queueIndex,
+        active,
+        streamSeconds: clock.durationSeconds,
+        positionSeconds: clock.positionSeconds,
+      }), () => !isConnectRemoteRef.current && connectRoleEpochRef.current === roleEpoch);
     }
     const prev = back;
     const track = playQueue[prev];
@@ -7308,13 +7414,13 @@ export default function SandboxShell() {
       queueIndex,
       targetQueueIdx: prev,
       currentUrl,
+      activeEnvelope: audio.envelope,
       streamDurationSeconds: audio.streamDurationSeconds,
       envelopeDurationSeconds: audio.envelope?.durationSeconds ?? 0,
     });
-    if (currentUrl && inPlaceSeek != null) {
+    if (currentUrl && inPlaceSeek != null && adoptInPlaceQueueTrack(track, inPlaceSeek)) {
       setQueueIndex(prev);
       syncThumbsFromFeedback(track.envelopeId);
-      void adoptInPlaceQueueTrack(track, inPlaceSeek);
       return;
     }
     setQueueIndex(prev);
@@ -7340,6 +7446,7 @@ export default function SandboxShell() {
   >('');
 
   const skipForward = useCallback(() => {
+    audio.cancelPendingStreamRestart();
     lastSkipOutcomeRef.current = '';
     if (isConnectRemoteRef.current) {
       lastSkipOutcomeRef.current = 'remote';
@@ -7391,14 +7498,16 @@ export default function SandboxShell() {
       queueIndex,
       targetQueueIdx: next,
       currentUrl,
+      activeEnvelope: audio.envelope,
       streamDurationSeconds: audio.streamDurationSeconds,
       envelopeDurationSeconds: audio.envelope?.durationSeconds ?? 0,
     });
-    if (currentUrl && inPlaceSeek != null && !(inPlaceSeek < 0.25 && next > 0)) {
+    if (currentUrl && inPlaceSeek != null && // A verified subgroup origin is exactly zero, independent of global queue index.
+          !(inPlaceSeek > 0 && inPlaceSeek < 0.25 && next > 0) &&
+          adoptInPlaceQueueTrack(track, inPlaceSeek)) {
       setQueueIndex(next);
       syncThumbsFromFeedback(track.envelopeId);
       lastSkipOutcomeRef.current = 'in-place';
-      void adoptInPlaceQueueTrack(track, inPlaceSeek);
       return;
     }
     lastSkipOutcomeRef.current = 'advance';
@@ -7764,6 +7873,11 @@ export default function SandboxShell() {
     handlePlayAlbum(homeLastQueue);
   }, [homeLastQueue, handlePlayAlbum]);
 
+  const openTvPlaybackFromHome = useCallback((origin: TVHomeFocusTarget) => {
+    tvHomeReturnFocusRef.current = origin;
+    setTvScreen('playback');
+  }, []);
+
   const handleTVHomeSelect = useCallback(
     (id: string, row: TVRowId) => {
       if (row === 'continue') {
@@ -7772,19 +7886,19 @@ export default function SandboxShell() {
         } else {
           handleHomePlayById(id);
         }
-        setTvScreen('playback');
+        openTvPlaybackFromHome({ kind: 'card', row, id });
         return;
       }
       if (row === 'recent') {
         handleHomePlayById(id);
-        setTvScreen('playback');
+        openTvPlaybackFromHome({ kind: 'card', row, id });
         return;
       }
       if (row === 'playlists') {
         const pl = tvPlaylists.find((p) => p.id === id);
         if (pl?.tracks.length) {
           handlePlayAlbum(pl.tracks);
-          setTvScreen('playback');
+          openTvPlaybackFromHome({ kind: 'card', row, id });
         } else {
           goToDiscover('playlists');
         }
@@ -7812,7 +7926,7 @@ export default function SandboxShell() {
         }));
         if (envs.length) {
           handlePlayAlbum(envs);
-          setTvScreen('playback');
+          openTvPlaybackFromHome({ kind: 'card', row, id });
         } else {
           setStation('locker');
         }
@@ -7824,6 +7938,7 @@ export default function SandboxShell() {
       tvPlaylists,
       handlePlayAlbum,
       goToDiscover,
+      openTvPlaybackFromHome,
     ],
   );
 
@@ -8059,12 +8174,11 @@ export default function SandboxShell() {
       androidHomePlayNudgeRef.current = null;
       return;
     }
-    if (audio.state !== 'Connecting') return;
+    if (audio.state !== 'Connecting' || !audio.hasPlaybackIntent()) return;
     const key = env.envelopeId;
     if (androidHomePlayNudgeRef.current === key) return;
     androidHomePlayNudgeRef.current = key;
-    audio.primePlaybackGesture();
-    void audio.play({ userGesture: true });
+    void primePlaybackIfRequested(audio, { userGesture: true });
   }, [
     showMobileShell,
     audio.state,
@@ -8076,7 +8190,7 @@ export default function SandboxShell() {
 
   /** Resume ExoPlayer when now-playing opens with a resolved URL but native state is idle. */
   useEffect(() => {
-    if (!mobileNowPlayingOpen || !showMobileShell) return;
+    if (!mobileNowPlayingOpen || !showMobileShell || !audio.hasPlaybackIntent()) return;
     if (station === 'home') return;
     const env = audio.envelope;
     if (!env?.url?.trim()) return;
@@ -8088,8 +8202,7 @@ export default function SandboxShell() {
     ) {
       return;
     }
-    audio.primePlaybackGesture();
-    void audio.play();
+    void primePlaybackIfRequested(audio);
   }, [
     mobileNowPlayingOpen,
     showMobileShell,
@@ -8185,9 +8298,13 @@ export default function SandboxShell() {
   const homeAlbum = nowPlayingDisplay.album;
   const homeArtRaw = useMemo(() => {
     const parallel = nowPlayingDisplay.artworkUrl?.trim() || artworkUrl?.trim() || '';
-    return resolvePlaybackCoverArt(parallel, authoritativeEnvelope);
+    const kind = resolvePlaybackVisualKind(authoritativeEnvelope, nowPlayingDisplay.contentType);
+    return kind === 'podcast' || kind === 'audiobook'
+      ? resolveSpokenWordArtwork(authoritativeEnvelope, nowPlayingDisplay.artworkUrl)
+      : resolvePlaybackCoverArt(parallel, authoritativeEnvelope);
   }, [
     nowPlayingDisplay.artworkUrl,
+    nowPlayingDisplay.contentType,
     artworkUrl,
     authoritativeEnvelope,
     authoritativeEnvelope?.envelopeId,
@@ -8437,6 +8554,36 @@ export default function SandboxShell() {
       ? remoteMirror.isPlaying
       : audio.state === 'Playing' || audio.nativeExoEffectivePlaying;
   const npEnvelope = isConnectRemote ? lyricsEnvelope : authoritativeEnvelope;
+  // Visual identity must follow the current playback owner, not the selected station
+  // or a stale local envelope when Sandbox Connect owns the playback.
+  const visualEnvelopeId = isConnectRemote
+    ? remoteMirror?.currentTrackId ?? npEnvelope?.envelopeId
+    : npEnvelope?.envelopeId || nowPlayingDisplay.envelopeId;
+  const npVisualKind = resolvePlaybackVisualKind(
+    { ...npEnvelope, envelopeId: visualEnvelopeId },
+    isConnectRemote ? undefined : nowPlayingDisplay.contentType,
+  );
+  const widgetRemoteTrack = isConnectRemote && remoteMirror?.currentTrackId
+    ? remoteMirror.playQueue.find((track) => track.envelopeId === remoteMirror.currentTrackId)
+    : undefined;
+  const widgetTitle = isConnectRemote ? widgetRemoteTrack?.title ?? 'Sandbox Audio' : homeTitle || 'Sandbox Music';
+  const widgetArtist = isConnectRemote ? widgetRemoteTrack?.artist ?? '' : homeArtist;
+  const widgetAlbum = isConnectRemote ? widgetRemoteTrack?.album : homeAlbum;
+  const widgetArtwork = isConnectRemote ? widgetRemoteTrack?.artworkUrl : homeArt;
+  useEffect(() => {
+    publishVinylWidgetState({
+      title: widgetTitle,
+      artist: widgetArtist,
+      album: widgetAlbum,
+      artworkUrl: widgetArtwork,
+      envelopeId: visualEnvelopeId || undefined,
+      mediaKind: npVisualKind,
+      playing: npIsPlaying,
+      currentTimeSeconds: npCurrentTimeSeconds,
+      durationSeconds: npDurationSeconds,
+    });
+  }, [widgetTitle, widgetArtist, widgetAlbum, widgetArtwork, visualEnvelopeId, npVisualKind,
+    npIsPlaying, npCurrentTimeSeconds, npDurationSeconds]);
   const npIsPodcast = Boolean(
     npEnvelope?.envelopeId && isPodcastEnvelopeId(npEnvelope.envelopeId),
   );
@@ -8455,7 +8602,9 @@ export default function SandboxShell() {
     npIsPodcast &&
     seekSecondsForNextChapter(podcastChapters, npCurrentTimeSeconds) != null;
 
-  const displayArt = homeArt;
+  const displayArt = isConnectRemote && (npVisualKind === 'podcast' || npVisualKind === 'audiobook')
+    ? resolveSpokenWordArtwork(npEnvelope, widgetRemoteTrack?.artworkUrl)
+    : homeArt;
   /**
    * Only non-null while the screen is holding a still-audible track through another track's
    * resolve. The bar derives identity from the audio layer otherwise, and the audio layer has
@@ -8505,6 +8654,8 @@ export default function SandboxShell() {
   const navActiveId: NavItemId = navItems.some((i) => i.id === station) ? station : 'home';
   const tvActiveStation: TVStationId =
     station === 'discover' ||
+    station === 'podcasts' ||
+    station === 'audiobooks' ||
     station === 'locker' ||
     station === 'sonic-locker' ||
     station === 'dj' ||
@@ -8541,6 +8692,12 @@ export default function SandboxShell() {
     }
     void (async () => {
       const env = audio.envelope;
+      // A paused restore that failed has not earned an autoplay heal. A real Play
+      // tap re-enters the normal resolver with an explicit playback intent.
+      if (env && audio.state === 'Failed' && !audio.hasPlaybackIntent()) {
+        await handlePlayEnvelope(env, findHitCandidates(env), { autoPlay: true });
+        return;
+      }
       if (env && shouldRunLockerPlaybackGate(env)) {
         const locker = await ensureLockerPlayable(env);
         if (locker.kind === 'missing-audio') {
@@ -8581,7 +8738,7 @@ export default function SandboxShell() {
       audio.primePlaybackGesture();
       await audio.play({ userGesture: true });
     })();
-  }, [audio, remoteMirror, sendConnectCommand, serverStemMix, showAppToast, t]);
+  }, [audio, remoteMirror, sendConnectCommand, serverStemMix, showAppToast, t, handlePlayEnvelope, findHitCandidates]);
 
   const handleEnterCarMode = useCallback(() => {
     if (isTV || isCarModeActive()) return;
@@ -8706,6 +8863,11 @@ export default function SandboxShell() {
     currentTimeSeconds: () => audio.currentTimeSeconds,
     durationSeconds: () => audio.durationSeconds,
     play: () => {
+      const env = audio.envelope;
+      if (env && audio.state === 'Failed' && !audio.hasPlaybackIntent()) {
+        void handlePlayEnvelope(env, findHitCandidates(env), { autoPlay: true });
+        return;
+      }
       void audio.play({ userGesture: true });
     },
     pause: audio.pause,
@@ -8831,8 +8993,10 @@ export default function SandboxShell() {
       (artworkUrl || audio.envelope?.artworkUrl || '');
     return (
       <LockerVaultProvider>
-        <div className="shell-root shell-root--car h-dvh w-full min-w-0 flex flex-col relative z-[1]">
+        <div className="shell-root shell-root--car h-dvh w-full min-w-0 flex flex-col relative z-[1]" data-ov-car-tone={openVinylTone}>
           <CarModeView
+            mediaKind={npVisualKind}
+            transportEnvelopeId={audio.envelope?.envelopeId ?? null}
             title={homeTitle}
             artist={homeArtist}
             albumArt={carArt}
@@ -9081,6 +9245,7 @@ export default function SandboxShell() {
     <LockerVaultProvider>
     <div
       className={`shell-root h-dvh w-full min-w-0 flex flex-col bg-[var(--bg-void)] text-[var(--text)] relative z-[1] ${isTV ? 'shell-root--tv' : ''}${!showMobileShell && !isTV ? ' shell-root--desktop' : ''}${tabletShell && !showMobileShell && !isTV ? ' shell-root--tablet' : ''}${showMobileShell ? ' shell-root--mobile-nav shell-root--combined-dock' : ''}${showMobileShell && station === 'search' ? ' shell-root--on-search-station' : ''}${blockSearchDropdown ? ' shell-root--search-album-drill' : ''}${showMobileShell && station === 'locker' ? ' shell-root--on-locker-station' : ''}${showMobileDockBar ? ' shell-root--mobile-dock-mini' : ''}${showMobileShell && shouldUseAndroidInlinePlayerDock(isAndroid()) ? ' shell-root--android-inline-dock' : ''}${mobileSearchOpen && showMobileShell ? ' shell-root--search-open' : ''}${mobileNowPlayingOpen ? ' shell-root--now-playing-open' : ''}${lyricsDrawerOpen && showMobileShell ? ' shell-root--lyrics-open' : ''}${showMusicUniverse ? ' shell-root--music-universe' : ''}${showHomeActiveWash ? ' shell-root--home-active-wash' : ''}${showHomeIdleChrome ? ' shell-root--home-idle' : ''}${batterySaver ? ' shell-root--battery-saver' : ''}${vinylPsycheClass ? ` ${vinylPsycheClass}` : ''}`}
+      data-open-vinyl={openVinylRoomTone(station, isTV, isCarMode, openVinylTone)}
       style={vinylCssVars}
     >
       <DownloadErrorToast hidden={showMobileShell} />
@@ -9252,6 +9417,8 @@ export default function SandboxShell() {
           activeStation={tvActiveStation}
           isOpen={navOpen}
           discoverEnabled={discoverStationEnabled}
+          podcastsEnabled={podcastsEnabled}
+          audiobooksEnabled={audiobooksEnabled}
           onSelectStation={(id) => {
             setStation(id);
             setNavOpen(false);
@@ -9438,11 +9605,12 @@ export default function SandboxShell() {
 
         {isTV && station === 'home' && tvScreen === 'playback' ? (
           <TVPlaybackView
+            mediaKind={npVisualKind}
             title={homeTitle}
             artist={homeArtist}
             album={homeAlbum}
-            albumArt={homeArt}
-            envelope={authoritativeEnvelope}
+            albumArt={displayArt}
+            envelope={npEnvelope}
             state={homeDisplayState}
             isPlaying={audio.state === 'Playing' || audio.nativeExoEffectivePlaying}
             currentTimeSeconds={audio.currentTimeSeconds}
@@ -9472,17 +9640,20 @@ export default function SandboxShell() {
             playlists={tvPlaylistCards}
             collections={tvCollectionCards}
             onSelect={handleTVHomeSelect}
-            onOpenPlayback={() => setTvScreen('playback')}
+            onOpenPlayback={() => openTvPlaybackFromHome({ kind: 'now-playing' })}
+            returnFocus={tvHomeReturnFocusRef.current}
+            onReturnFocusHandled={() => { tvHomeReturnFocusRef.current = null; }}
             nowPlaying={tvNowPlaying}
             isPlaying={audio.state === 'Playing' || audio.nativeExoEffectivePlaying}
           />
         ) : null}
         {!isTV && station === 'home' && !hideHomePlaybackChrome && (
           <HomeView
+            mediaKind={npVisualKind}
             title={homeTitle}
             artist={homeArtist}
             album={homeAlbum}
-            albumArt={homeHasLoadedTrack ? homeArt : ''}
+            albumArt={homeHasLoadedTrack ? displayArt : ''}
             state={homeDisplayState}
             isPlaying={npIsPlaying}
             hasLoadedTrack={homeHasLoadedTrack}
@@ -9569,7 +9740,7 @@ export default function SandboxShell() {
             showMobileShell={showMobileShell}
             onGoToArtist={(name) => void handleOpenArtistByName(name)}
             onGoToAlbum={handleOpenAlbumByName}
-            envelope={homeAwaitingUserResume ? null : authoritativeEnvelope}
+            envelope={homeAwaitingUserResume ? null : npEnvelope}
             onSkipBack={showMobileShell ? skipBack : undefined}
             onSkipForward={showMobileShell ? skipForward : undefined}
             shuffleOn={shuffleOn}
@@ -9864,6 +10035,20 @@ export default function SandboxShell() {
                 }
                 onPrimePlay={(env) => audio.primePlaybackGesture(env)}
                 activeEnvelopeId={audio.envelope?.envelopeId}
+                catalogActiveEnvelopeId={
+                  shouldCommitAudibleNowPlaying(audio.state, audio.envelope?.envelopeId)
+                    ? audio.envelope?.envelopeId ?? null
+                    : audio.envelope && heldNowPlaying?.envelopeId &&
+                      (
+                        (nowPlayingAuthority.source === 'held' &&
+                          nowPlayingAuthority.envelopeId === heldNowPlaying.envelopeId) ||
+                        (nowPlayingAuthority.reason === 'same-envelope' &&
+                          audio.state !== 'Failed' &&
+                          audio.envelope.envelopeId === heldNowPlaying.envelopeId)
+                      )
+                      ? heldNowPlaying.envelopeId
+                      : null
+                }
                 playheadSeconds={npCurrentTimeSeconds}
                 onError={(msg) => showAppToast(msg, 5000)}
                 onSuccess={(msg) => showAppToast(msg, 6000)}
@@ -10178,6 +10363,7 @@ export default function SandboxShell() {
             nowPlaying: {
                   open: mobileNowPlayingOpen,
                   onClose: () => setMobileNowPlayingOpen(false),
+                  embeddedQueueBackRef,
                   profileName,
                   onOpenProfile: openSettings,
                   title: homeTitle,
@@ -10185,6 +10371,7 @@ export default function SandboxShell() {
                   album: homeAlbum,
                   albumArt: displayArt,
                   envelope: npEnvelope,
+                  mediaKind: npVisualKind,
                   onGoToArtist: (name) => void handleOpenArtistByName(name),
                   onGoToAlbum: handleOpenAlbumByName,
                   currentTimeSeconds: npCurrentTimeSeconds,

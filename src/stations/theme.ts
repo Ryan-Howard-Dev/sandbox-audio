@@ -1,16 +1,16 @@
 /** tactical-midnight tokens shared by Layer 4 stations */
 export const C = {
-  bg: '#07080c',
-  surface: '#0d0f16',
-  card: '#111420',
-  border: '#1e2130',
-  borderHi: '#2a2f45',
+  bg: 'var(--ov-ui-room, #07080c)',
+  surface: 'var(--ov-ui-surface, #0d0f16)',
+  card: 'var(--ov-ui-surface, #111420)',
+  border: 'var(--ov-ui-hairline, #1e2130)',
+  borderHi: 'var(--ov-ui-rail, #2a2f45)',
   /** Dynamic — always use `var(--orange)` in styles for live theming */
   accent: 'var(--orange)',
-  text: '#f0f0f0',
-  textMid: '#8a8fa8',
-  textLabel: '#a8b0c8',
-  textDim: '#6e758c',
+  text: 'var(--ov-ui-heading, #f0f0f0)',
+  textMid: 'var(--ov-ui-secondary, #8a8fa8)',
+  textLabel: 'var(--ov-ui-secondary, #a8b0c8)',
+  textDim: 'var(--ov-ui-secondary, #6e758c)',
 } as const;
 
 /** Uniform outline badge — transport/source labels (LOCAL, STREAM, etc.) follow Settings accent. */

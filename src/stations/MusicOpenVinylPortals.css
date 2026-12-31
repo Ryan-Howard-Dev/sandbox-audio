@@ -1,0 +1,182 @@
+/* Open Vinyl music-only body portals. Portal target and dismiss handlers are unchanged.
+   The shared room tokens are repeated here because document.body is outside .shell-root.
+   Exact palette values are pinned against openVinylShared.css in the verification receipt.
+   No selector matches a portal unless the live shell's day/auto opt-in is present. */
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) {
+  --ov-room-solid: #f3f1ec;
+  --ov-room-glass: linear-gradient(135deg, rgb(248 246 241 / .96), rgb(233 231 226 / .96));
+  --ov-heading: #293238;
+  --ov-secondary: #49565c;
+  --ov-control: #344e54;
+  --ov-action: #386166;
+  --ov-focus: #315d66;
+  --ov-rail: #657378;
+  --ov-rail-fill: #c7cecc;
+  --ov-thumb: #386166;
+  --ov-hairline: rgb(101 115 120 / .48);
+  --ov-shadow: rgb(18 35 36 / .22);
+  --ov-hover: rgb(49 93 102 / .09);
+  --music-portal-danger: #842b31;
+  --music-portal-warning: #735519;
+  --text: var(--ov-heading);
+  --text-primary: var(--ov-heading);
+  --text-heading: var(--ov-heading);
+  --text-mid: var(--ov-secondary);
+  --text-label: var(--ov-secondary);
+  --text-dim: var(--ov-secondary);
+  --bg-card: var(--ov-room-solid);
+  --bg-void: var(--ov-room-solid);
+  --bg-input: color-mix(in srgb, var(--ov-room-solid) 88%, var(--ov-control));
+  --bg-input-elevated: color-mix(in srgb, var(--ov-room-solid) 92%, var(--ov-control));
+  --bg-hover: var(--ov-hover);
+  --border: var(--ov-hairline);
+  --border-hi: var(--ov-rail);
+  --border-input: var(--ov-rail);
+  --accent-stroke: var(--ov-action);
+  --accent-focus: var(--ov-focus);
+  --input-focus: var(--ov-focus);
+  --accent-brand: var(--ov-action);
+  --orange: var(--ov-action);
+  --text-on-accent: var(--ov-room-solid);
+  color: var(--ov-heading);
+}
+@media (prefers-color-scheme: dark) {
+  body:has(.shell-root[data-open-vinyl="auto"]) > :is(.playlist-console-overlay, .ov-music-modal-overlay) {
+    --ov-room-solid: #252b30;
+    --ov-room-glass: linear-gradient(135deg, rgb(43 49 54 / .96), rgb(33 39 44 / .96));
+    --ov-heading: #f1f0eb;
+    --ov-secondary: #c6cdd0;
+    --ov-control: #e0e5e4;
+    --ov-action: #b2d1d1;
+    --ov-focus: #b2d1d1;
+    --ov-rail: #a9b9bc;
+    --ov-rail-fill: #536168;
+    --ov-thumb: #b2d1d1;
+    --ov-hairline: rgb(169 185 188 / .45);
+    --ov-shadow: rgb(9 20 21 / .34);
+    --ov-hover: rgb(178 209 209 / .12);
+    --music-portal-danger: #ffd0cc;
+    --music-portal-warning: #f4d894;
+  }
+}
+/* Explicit Dark is independent of the system colour preference. */
+  body:has(.shell-root[data-open-vinyl="dark"]) > :is(.playlist-console-overlay, .ov-music-modal-overlay) {
+    --ov-room-solid: #252b30;
+    --ov-room-glass: linear-gradient(135deg, rgb(43 49 54 / .96), rgb(33 39 44 / .96));
+    --ov-heading: #f1f0eb;
+    --ov-secondary: #c6cdd0;
+    --ov-control: #e0e5e4;
+    --ov-action: #b2d1d1;
+    --ov-focus: #b2d1d1;
+    --ov-rail: #a9b9bc;
+    --ov-rail-fill: #536168;
+    --ov-thumb: #b2d1d1;
+    --ov-hairline: rgb(169 185 188 / .45);
+    --ov-shadow: rgb(9 20 21 / .34);
+    --ov-hover: rgb(178 209 209 / .12);
+    --music-portal-danger: #ffd0cc;
+    --music-portal-warning: #f4d894;
+  }
+
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) > button[aria-label="Close"] {
+  backdrop-filter: none;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(.playlist-console-panel, .ov-music-modal-panel) {
+  background-color: var(--ov-room-solid);
+  border-color: var(--ov-hairline);
+  border-radius: .65rem;
+  box-shadow: 0 12px 40px var(--ov-shadow);
+  color: var(--ov-heading);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > .ov-music-modal-overlay .playlists-mobile-modal-panel {
+  background: var(--ov-room-solid) !important;
+  border-radius: 0;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(h2, h3, .mobile-shell-toolbar-title) {
+  text-transform: none;
+  letter-spacing: -0.02em;
+  color: var(--ov-heading);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(.text-accent, label.text-accent) {
+  color: var(--ov-action);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(.text-slate-300, .text-slate-400) {
+  color: var(--ov-secondary);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(.text-red-300, .text-red-400, [class~="hover:text-red-400"]:hover) {
+  color: var(--music-portal-danger);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) .text-amber-400 {
+  color: var(--music-portal-warning);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) .font-mono {
+  font-family: var(--font-display, system-ui, sans-serif);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is([class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) {
+  font-size: .75rem;
+  line-height: 1.45;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > .playlist-console-overlay .ov-playlist-console-section {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ov-hairline);
+  border-radius: 0;
+  padding-inline: 0;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > .playlist-console-overlay .ov-playlist-console-tab {
+  color: var(--ov-secondary);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  text-transform: none;
+  min-height: 44px;
+  font-size: .8125rem;
+  letter-spacing: normal;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > .playlist-console-overlay .ov-playlist-console-tab:is([aria-pressed="true"], :hover) {
+  background: transparent;
+  color: var(--ov-action);
+  border-bottom-color: var(--ov-action);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(.btn-accent, .bg-accent):not(.ov-playlist-console-tab) {
+  background-color: var(--ov-action);
+  color: var(--ov-room-solid);
+  border-color: var(--ov-action);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(.input-elevated, textarea, select) {
+  border-color: var(--ov-rail);
+  color: var(--ov-heading);
+  min-height: 44px;
+  border-radius: .3rem;
+  font-size: max(.875rem, 1em);
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(input, textarea)::placeholder {
+  color: var(--ov-secondary);
+  opacity: 1;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(button, input, textarea, select, a, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--ov-focus);
+  outline-offset: 3px;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > .ov-music-modal-overlay :is(.playlists-detail-header, .playlists-detail-sticky, .playlists-mobile-modal-toolbar) {
+  background: var(--ov-room-solid);
+  border-color: var(--ov-hairline);
+  box-shadow: none;
+}
+body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > .ov-music-modal-overlay .metadata-repair-modal {
+  background-color: var(--ov-room-solid) !important;
+  border: 0 !important;
+  box-shadow: none;
+  padding-inline: 0;
+}
+@media (max-width: 640px) {
+  body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(.input-elevated, textarea, select) {
+    font-size: 1rem;
+  }
+}
+@media (forced-colors: active) {
+  body:has(.shell-root:is([data-open-vinyl="day"], [data-open-vinyl="auto"], [data-open-vinyl="dark"])) > :is(.playlist-console-overlay, .ov-music-modal-overlay) :is(button, input, textarea, select, a, [tabindex="0"]):focus-visible {
+    outline-color: Highlight;
+  }
+}

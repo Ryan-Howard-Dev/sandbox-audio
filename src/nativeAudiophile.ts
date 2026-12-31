@@ -4,11 +4,7 @@
  */
 
 import { getCastRuntime } from './castPlatform';
-import {
-  loadAudiophileDeviceId,
-  loadAudiophileEnabled,
-  loadAudiophileExclusiveMode,
-} from './sandboxSettings';
+import { prefsReadItemChecked } from './prefsStorage';
 
 export interface AudioOutputDevice {
   id: string;
@@ -116,21 +112,40 @@ export async function setAudiophileSettings(settings: AudiophileSettings): Promi
   await invoke('set_audiophile_settings', { settings });
 }
 
-export async function shouldUseNativeAudiophile(): Promise<boolean> {
-  if (!isTauriDesktop()) return false;
-  if (!loadAudiophileEnabled()) return false;
-  const platform = await getAudiophilePlatformSupport();
-  return platform.supported;
+/** Missing prefs have defaults; denied or malformed prefs are not user choices. */
+export function readNativeAudiophilePrefsChecked(): AudiophileSettings | null {
+  const enabled = prefsReadItemChecked('sandbox_audiophile_enabled');
+  const device = prefsReadItemChecked('sandbox_audiophile_device_id');
+  const exclusive = prefsReadItemChecked('sandbox_audiophile_exclusive');
+  if (!enabled.ok || !device.ok || !exclusive.ok) return null;
+  if (enabled.value !== null && enabled.value !== 'true' && enabled.value !== 'false') return null;
+  if (exclusive.value !== null && exclusive.value !== 'true' && exclusive.value !== 'false') return null;
+  return {
+    enabled: enabled.value === 'true',
+    deviceId: device.value || null,
+    exclusiveMode: exclusive.value === null || exclusive.value === 'true',
+  };
 }
 
-/** Sync UI prefs → Rust backend (call after settings change). */
+/** null denotes an unavailable decision, never an implicit switch to Web output. */
+export async function shouldUseNativeAudiophile(): Promise<boolean | null> {
+  if (!isTauriDesktop()) return false;
+  const prefs = readNativeAudiophilePrefsChecked();
+  if (!prefs) return null;
+  if (!prefs.enabled) return false;
+  const platform = await getAudiophilePlatformSupport();
+  const latest = readNativeAudiophilePrefsChecked();
+  if (!latest || platform.os === 'unknown') return null;
+  return latest.enabled && platform.supported;
+}
+
+/** Sync only verified current prefs. A delayed module import is another async boundary. */
 export async function syncAudiophileSettingsToBackend(): Promise<void> {
-  if (!isTauriDesktop()) return;
-  await setAudiophileSettings({
-    enabled: loadAudiophileEnabled(),
-    deviceId: loadAudiophileDeviceId(),
-    exclusiveMode: loadAudiophileExclusiveMode(),
-  });
+  if (!isTauriDesktop() || !readNativeAudiophilePrefsChecked()) return;
+  const { invoke: tauriInvoke } = await import('@tauri-apps/api/core');
+  const settings = readNativeAudiophilePrefsChecked();
+  if (!settings) return;
+  await tauriInvoke('set_audiophile_settings', { settings });
 }
 
 export async function nativePlayUrl(url: string): Promise<void> {

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { MediaEnvelope } from './sandboxLayer1';
 import { prefsGetItem, prefsSetItem } from './prefsStorage';
 import {
   applyVinylVisualCaps,
+  prefersReducedVinylMotion,
   type EffectiveVinylVisuals,
 } from './vinylVisualCapabilities';
 import {
@@ -43,15 +44,15 @@ export const DEFAULT_VINYL_VISUAL_SETTINGS: VinylVisualSettings = {
 
 /**
  * Vinyl disc tint — stored separately from the numeric visual settings (which are used in
- * arithmetic / capping). '' = classic black vinyl; default = brand orange.
+ * arithmetic / capping). '' = classic black vinyl; default = Open Vinyl teal.
  */
 export const VINYL_DISC_COLOR_KEY = 'sandbox_vinyl_disc_color_v1';
 
-/** Default vinyl disc tint — Sandbox brand dark orange. */
-export const DEFAULT_VINYL_DISC_COLOR = ACCENT_BRAND;
+/** Open Vinyl starts with a restrained teal reflection; explicit orange remains selectable. */
+export const DEFAULT_VINYL_DISC_COLOR = '#2bb7c4';
 
 export const VINYL_DISC_COLORS: { id: string; label: string; value: string }[] = [
-  { id: 'sandbox', label: 'Sandbox orange', value: DEFAULT_VINYL_DISC_COLOR },
+  { id: 'sandbox', label: 'Sandbox orange', value: ACCENT_BRAND },
   { id: 'classic', label: 'Classic black', value: '' },
   { id: 'crimson', label: 'Crimson', value: '#e23b4e' },
   { id: 'amber', label: 'Amber', value: '#e8870a' },
@@ -63,7 +64,8 @@ export const VINYL_DISC_COLORS: { id: string; label: string; value: string }[] =
 
 const SAFE_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-const LEGACY_DISC_COLORS = new Set(['#8b5cf6', '#d846a8', '#e23b4e']);
+// Crimson (#e23b4e) is an offered current swatch, not a legacy migration.
+const LEGACY_DISC_COLORS = new Set(['#8b5cf6', '#d846a8']);
 
 export function loadVinylDiscColor(): string {
   try {
@@ -197,6 +199,19 @@ export function buildVinylPsycheClass(effective: EffectiveVinylVisuals): string 
   return classes.join(' ');
 }
 
+// Follow the live OS preference without writing user sliders or replacing playback state.
+function subscribeReducedVinylMotion(notify: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (typeof query.addEventListener === 'function') {
+    query.addEventListener('change', notify);
+    return () => query.removeEventListener('change', notify);
+  }
+  // Older WebViews expose the legacy MediaQueryList subscription instead.
+  query.addListener(notify);
+  return () => query.removeListener(notify);
+}
+
 export function useVinylVisualStyle(envelope?: MediaEnvelope | null): {
   settings: VinylVisualSettings;
   effective: EffectiveVinylVisuals;
@@ -237,7 +252,8 @@ export function useVinylVisualStyle(envelope?: MediaEnvelope | null): {
     return settings;
   }, [settings, followGenre, genrePreset]);
 
-  const effective = useMemo(() => applyVinylVisualCaps(mergedSettings), [mergedSettings]);
+  const reducedMotion = useSyncExternalStore(subscribeReducedVinylMotion, prefersReducedVinylMotion, () => false);
+  const effective = useMemo(() => applyVinylVisualCaps(mergedSettings), [mergedSettings, reducedMotion]);
 
   const styleSource = followGenre ? genrePreset : activeAddon;
 

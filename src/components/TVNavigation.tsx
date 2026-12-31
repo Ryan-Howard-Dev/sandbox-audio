@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { Home, HardDrive, Settings, Sliders, Compass } from 'lucide-react';
+import '../styles/TVOpenVinyl.css';
+import { Home, HardDrive, Settings, Sliders, Compass, Podcast, BookOpen } from 'lucide-react';
 import { detectTVPlatform } from '../tvDetection';
 
-export type TVStationId = 'home' | 'discover' | 'locker' | 'dj' | 'settings';
+export type TVStationId = 'home' | 'discover' | 'locker' | 'podcasts' | 'audiobooks' | 'dj' | 'settings';
 
 /** Open nav rail on D-pad Left only from the left edge of a row or control strip. */
 export function shouldOpenNavOnArrowLeft(el: HTMLElement | null): boolean {
@@ -42,12 +43,16 @@ interface TVNavigationProps {
   onSelectStation: (station: TVStationId) => void;
   onToggleOpen: (open: boolean) => void;
   discoverEnabled?: boolean;
+  podcastsEnabled?: boolean;
+  audiobooksEnabled?: boolean;
 }
 
 const ALL_STATIONS = [
   { id: 'home' as const, label: 'Home', icon: Home },
   { id: 'discover' as const, label: 'Discover', subtitle: 'Feed · Explore · Playlists', icon: Compass },
-  { id: 'locker' as const, label: 'Local Library', subtitle: 'Phone layout on TV', icon: HardDrive },
+  { id: 'locker' as const, label: 'Local Library', icon: HardDrive },
+  { id: 'podcasts' as const, label: 'Podcasts', icon: Podcast },
+  { id: 'audiobooks' as const, label: 'Audiobooks', icon: BookOpen },
   { id: 'dj' as const, label: 'DJ Console', icon: Sliders },
   { id: 'settings' as const, label: 'Settings', icon: Settings },
 ];
@@ -66,56 +71,88 @@ export default function TVNavigation({
   onSelectStation,
   onToggleOpen,
   discoverEnabled = true,
+  podcastsEnabled = false,
+  audiobooksEnabled = false,
 }: TVNavigationProps) {
-  const stations = discoverEnabled
-    ? ALL_STATIONS
-    : ALL_STATIONS.filter((s) => s.id !== 'discover');
-  const currentStationIndex = stations.findIndex((s) => s.id === activeStation);
+  const stations = ALL_STATIONS.filter((station) => {
+    if (station.id === 'discover') return discoverEnabled;
+    if (station.id === 'podcasts') return podcastsEnabled;
+    if (station.id === 'audiobooks') return audiobooksEnabled;
+    return true;
+  });
+
   const isAndroidTV = detectTVPlatform();
   const panelRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      const previous = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (panelRef.current?.contains(document.activeElement) || document.activeElement === document.body) {
+        if (previous?.isConnected) previous.focus();
+        else {
+          // The selected station may have unmounted the previous focus owner.
+          const first = panelRef.current?.closest('.shell-root--tv')?.querySelector<HTMLElement>(
+            '.tv-home [data-tv-card], .tv-now-playing-pill, .tv-primary-play:not(:disabled), main button:not(:disabled)',
+          );
+          first?.focus();
+        }
+      }
+      return;
+    }
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
     const activeBtn =
       panelRef.current?.querySelector<HTMLButtonElement>(
         `button[data-tv-station="${activeStation}"]`,
       ) ?? panelRef.current?.querySelector<HTMLButtonElement>('nav button');
     activeBtn?.focus();
-  }, [isOpen, activeStation]);
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const key = e.key;
       const code = e.keyCode;
       const active = document.activeElement as HTMLElement | null;
-
+      if (isOpen && key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey && panelRef.current?.contains(active)) {
+        const targets = Array.from<HTMLButtonElement>(panelRef.current.querySelectorAll<HTMLButtonElement>('button[data-tv-station]:not(:disabled)'));
+        if (!targets.length) return;
+        const focusedIndex = targets.indexOf(active as HTMLButtonElement);
+        if (focusedIndex < 0) return;
+        e.preventDefault();
+        targets[(focusedIndex + (e.shiftKey ? -1 : 1) + targets.length) % targets.length]?.focus();
+        return;
+      }
       if (key === 'ArrowLeft' || code === 37) {
         if (!isOpen && shouldOpenNavOnArrowLeft(active)) {
           e.preventDefault();
           onToggleOpen(true);
         }
-      } else if (key === 'ArrowRight' || code === 39) {
-        if (isOpen) {
-          e.preventDefault();
-          onToggleOpen(false);
-        }
-      } else if ((key === 'ArrowUp' || code === 38) && isOpen) {
-        e.preventDefault();
-        const nextIndex = (currentStationIndex - 1 + stations.length) % stations.length;
-        onSelectStation(stations[nextIndex].id);
-      } else if ((key === 'ArrowDown' || code === 40) && isOpen) {
-        e.preventDefault();
-        const nextIndex = (currentStationIndex + 1) % stations.length;
-        onSelectStation(stations[nextIndex].id);
-      } else if ((key === 'Enter' || code === 13) && isOpen) {
+      } else if ((key === 'ArrowRight' || code === 39) && isOpen) {
         e.preventDefault();
         onToggleOpen(false);
+      } else if (isOpen && (key === 'ArrowUp' || code === 38 || key === 'ArrowDown' || code === 40)) {
+        e.preventDefault();
+        const targets = Array.from<HTMLButtonElement>(panelRef.current?.querySelectorAll<HTMLButtonElement>('button[data-tv-station]') ?? []);
+        if (!targets.length) return;
+        const focusedIndex = targets.indexOf(active as HTMLButtonElement);
+        const offset = key === 'ArrowUp' || code === 38 ? -1 : 1;
+        // A direction moves focus only. Confirming with Enter/OK selects the station;
+        // the shell's onSelectStation closes the drawer on selection.
+        targets[(Math.max(0, focusedIndex) + offset + targets.length) % targets.length]?.focus();
+      } else if (isOpen && (key === 'Enter' || code === 13)) {
+        const button = active?.closest<HTMLButtonElement>('button[data-tv-station]');
+        if (button && panelRef.current?.contains(button)) {
+          e.preventDefault();
+          button.click();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, currentStationIndex, onSelectStation, onToggleOpen]);
+  }, [isOpen, onToggleOpen]);
 
   const drawerTransformClass = isOpen
     ? 'translate-x-0'
@@ -128,6 +165,8 @@ export default function TVNavigation({
       <div
         id="tv-drawer-panel"
         ref={panelRef}
+        aria-hidden={!isOpen}
+        inert={!isOpen}
         className={`fixed top-0 left-0 bottom-0 w-80 bg-[#02050B] z-50 transform transition-all duration-300 flex flex-col justify-between p-8 border-r border-[#C2410C]/10 ${drawerTransformClass} text-text-primary shadow-2xl`}
       >
         <div className="flex flex-col gap-8 mt-12">
@@ -140,7 +179,7 @@ export default function TVNavigation({
             </p>
           </div>
 
-          <nav className="flex flex-col gap-3">
+          <nav aria-label="TV stations" className="flex flex-col gap-3">
             {stations.map((s) => {
               const Icon = s.icon;
               const isActive = s.id === activeStation;
@@ -150,6 +189,7 @@ export default function TVNavigation({
                   type="button"
                   data-tv-station={s.id}
                   tabIndex={isOpen ? 0 : -1}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => {
                     onSelectStation(s.id);
                     onToggleOpen(false);

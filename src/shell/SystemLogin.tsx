@@ -6,10 +6,12 @@
  * above the shell body that can move without unpicking component state.
  */
 
+import '../components/OnboardingOpenVinyl.css';
 import React, { useState } from 'react';
 import { User } from 'lucide-react';
 import type { useProfile } from '../sandboxLayer1';
 import { useTranslation } from '../i18n';
+import { useSupportingOpenVinylTone } from '../stations/useSupportingOpenVinylTone';
 
 export default function SystemLogin({
   profiles,
@@ -22,57 +24,57 @@ export default function SystemLogin({
 }) {
   const [name, setName] = useState('');
   const { t } = useTranslation();
+  const openVinylTone = useSupportingOpenVinylTone();
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col items-center justify-center px-6 bg-[var(--bg-void)] text-[var(--text)]">
-      <div className="w-full max-w-sm space-y-8">
-        <div className="text-center space-y-2">
-          <p className="font-display text-2xl font-black uppercase tracking-[0.2em] text-accent">
-            {t('login.appName')}
-          </p>
-          <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-mid)]">
-            {t('login.title')}
-          </p>
-        </div>
+    <div className="onboarding-root profile-entry-root" data-ov-onboarding-tone={openVinylTone}>
+      <main className="profile-entry-shell" aria-labelledby="profile-entry-heading">
+        <header className="profile-entry-header">
+          <p className="onboarding-brand">Sandbox Audio</p>
+          <h1 id="profile-entry-heading" className="onboarding-headline">{t('onboarding.steps.name')}</h1>
+          <p className="onboarding-body-text">{t('onboarding.name.title')}</p>
+        </header>
         <form
-          className="space-y-3"
+          className="profile-entry-form"
           onSubmit={(e) => {
             e.preventDefault();
             if (name.trim()) onEnter(name.trim());
           }}
         >
+          <label className="profile-entry-label" htmlFor="profile-entry-name">{t('onboarding.name.placeholder')}</label>
           <input
+            id="profile-entry-name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('login.placeholder')}
-            className="w-full h-12 px-4 rounded-lg font-mono text-sm border border-[var(--border)] bg-[var(--bg-surface)] focus-accent"
+            className="onboarding-input"
           />
           <button
             type="submit"
             disabled={!name.trim()}
-            className="w-full h-12 rounded-lg font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-40 btn-accent touch-manipulation"
+            className="onboarding-btn onboarding-btn--primary profile-entry-continue touch-manipulation"
           >
-            {t('login.enterStation')}
+            {t('serverSetup.continue')}
           </button>
         </form>
         {profiles.length > 0 && (
-          <ul className="space-y-1.5 max-h-48 overflow-y-auto music-scrollbar">
+          <ul className="profile-entry-existing music-scrollbar" aria-label={t('settings.profile')}>
             {profiles.map((p) => (
               <li key={p.id}>
                 <button
                   type="button"
                   onClick={() => onSelect(p.id)}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] font-mono text-xs uppercase touch-manipulation"
+                  className="profile-entry-existing-button touch-manipulation"
                 >
-                  <User className="w-4 h-4 shrink-0 text-accent" />
-                  <span className="truncate text-[var(--text-mid)]">{p.displayName}</span>
+                  <User className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span className="profile-entry-name">{p.displayName}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </main>
     </div>
   );
 }

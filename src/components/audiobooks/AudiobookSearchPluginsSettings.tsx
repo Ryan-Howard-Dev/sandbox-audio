@@ -12,6 +12,8 @@ import {
   type AudiobookSearchPlugin,
 } from '../../audiobookSearchPlugins';
 import { useTranslation } from '../../i18n';
+import { readOpenVinylTone, OPEN_VINYL_APPEARANCE_KEY, type OpenVinylTone } from '../../openVinylAppearance';
+import './AudiobookSearchPluginsSettings.css';
 
 const EMPTY_DRAFT: AudiobookSearchPlugin = {
   id: '',
@@ -21,8 +23,26 @@ const EMPTY_DRAFT: AudiobookSearchPlugin = {
   parserHint: 'html-links',
 };
 
+function readBookPluginTone(): OpenVinylTone {
+  return readOpenVinylTone();
+}
+
 export default function AudiobookSearchPluginsSettings() {
   const { t } = useTranslation();
+  const [openVinylTone, setOpenVinylTone] = useState(readBookPluginTone);
+  useEffect(() => {
+    const update = () => setOpenVinylTone(readBookPluginTone());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'sandbox_theme_tone' || event.key === OPEN_VINYL_APPEARANCE_KEY || event.key === null) update();
+    };
+    window.addEventListener('sandbox-theme-change', update);
+    window.addEventListener('storage', onStorage);
+    update();
+    return () => {
+      window.removeEventListener('sandbox-theme-change', update);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
   const [plugins, setPlugins] = useState<AudiobookSearchPlugin[]>(() => loadAudiobookSearchPlugins());
   const [draft, setDraft] = useState<AudiobookSearchPlugin>({ ...EMPTY_DRAFT, id: newAudiobookSearchPluginId() });
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -76,12 +96,13 @@ export default function AudiobookSearchPluginsSettings() {
 
   return (
     <div
-      className="p-4 border rounded-xl space-y-4"
-      style={{ borderColor: 'rgba(232,80,10,0.25)' }}
+      className="audiobook-plugin-settings p-4 border rounded-xl space-y-4"
+      style={{ borderColor: 'var(--ov-ui-hairline, rgba(232,80,10,0.25))' }}
       data-settings-anchor={SETTINGS_SEARCH_ANCHORS.audiobookAcquirePlugins}
+      data-ov-book-plugin-tone={openVinylTone}
     >
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent">
+        <p className="audiobook-plugin-settings-heading font-mono text-[10px] uppercase tracking-[0.25em] text-accent">
           {t('audiobooks.acquirePluginsTitle')}
         </p>
         <p className="ui-hint ui-hint--desc mt-1">{t('audiobooks.acquirePluginsHint')}</p>
@@ -90,11 +111,11 @@ export default function AudiobookSearchPluginsSettings() {
       {plugins.length === 0 ? (
         <p className="font-mono text-xs text-[var(--text-dim)]">{t('audiobooks.acquirePluginsEmpty')}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="audiobook-plugin-settings-list space-y-2">
           {plugins.map((plugin) => (
             <li
               key={plugin.id}
-              className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border)]"
+              className="audiobook-plugin-settings-row flex items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border)]"
             >
               <div className="min-w-0 flex-1">
                 <p className="font-mono text-sm text-[var(--text)] truncate">{plugin.name}</p>
@@ -102,7 +123,7 @@ export default function AudiobookSearchPluginsSettings() {
                   {plugin.searchUrlTemplate}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="audiobook-plugin-settings-actions flex items-center gap-2 shrink-0">
                 <SandboxSwitch
                   checked={plugin.enabled}
                   onChange={(checked) => toggleEnabled(plugin, checked)}
@@ -129,7 +150,7 @@ export default function AudiobookSearchPluginsSettings() {
         </ul>
       )}
 
-      <div className="space-y-3 pt-2 border-t border-[var(--border)]">
+      <div className="audiobook-plugin-settings-form space-y-3 pt-2 border-t border-[var(--border)]">
         <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-dim)]">
           {editingId ? t('audiobooks.acquirePluginEdit') : t('audiobooks.acquirePluginAdd')}
         </p>
@@ -187,7 +208,7 @@ export default function AudiobookSearchPluginsSettings() {
           </label>
         ) : null}
         {draft.parserHint === 'custom' ? (
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="audiobook-plugin-settings-patterns grid gap-2 sm:grid-cols-3">
             {(['titlePattern', 'magnetPattern', 'torrentUrlPattern'] as const).map((key) => (
               <label key={key} className="block">
                 <span className="font-mono text-[9px] text-[var(--text-dim)]">{key}</span>
@@ -202,14 +223,14 @@ export default function AudiobookSearchPluginsSettings() {
           </div>
         ) : null}
         {error ? (
-          <p className="font-mono text-xs text-red-400" role="alert">
+          <p className="audiobook-plugin-settings-error font-mono text-xs text-red-400" role="alert">
             {error}
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="btn-accent touch-manipulation h-10 px-4 rounded-lg font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-2"
+            className="audiobook-plugin-settings-submit btn-accent touch-manipulation h-10 px-4 rounded-lg font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-2"
             onClick={saveDraft}
             disabled={saving}
           >
@@ -219,7 +240,7 @@ export default function AudiobookSearchPluginsSettings() {
           {editingId ? (
             <button
               type="button"
-              className="touch-manipulation h-10 px-4 rounded-lg font-mono text-[10px] uppercase tracking-wider border border-[var(--border)]"
+              className="audiobook-plugin-settings-cancel touch-manipulation h-10 px-4 rounded-lg font-mono text-[10px] uppercase tracking-wider border border-[var(--border)]"
               onClick={resetDraft}
             >
               {t('audiobooks.acquirePluginCancel')}

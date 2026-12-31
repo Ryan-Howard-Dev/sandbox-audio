@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import VinylHero from '../components/VinylHero';
+import SpokenWordArtwork from '../components/SpokenWordArtwork';
+import { resolvePlaybackVisualKind } from '../spokenWordPlayback';
 import {
   getVinylWidgetOptions,
   subscribeVinylWidgetState,
@@ -27,6 +29,7 @@ function formatTime(seconds: number): string {
 export default function VinylWidgetView() {
   const options = getVinylWidgetOptions();
   const [payload, setPayload] = useState<VinylWidgetPayload>(IDLE);
+  const visualKind = resolvePlaybackVisualKind(payload);
   const heroMode = loadHeroDisplayMode();
   const showShades = resolveHeroShowShades(heroMode, payload.title);
   const gradientSeed = payload.title?.trim() || 'Sandbox';
@@ -60,7 +63,9 @@ export default function VinylWidgetView() {
     <div
       className={`vinyl-widget-root vinyl-widget-root--${options.size}`}
       data-theme={options.theme}
+      data-playback-kind={visualKind}
     >
+      {visualKind === 'music' ? (
       <VinylHero
         title={payload.title}
         artworkUrl={payload.artworkUrl}
@@ -71,6 +76,10 @@ export default function VinylWidgetView() {
         discClassName={vinylClass}
         discStyle={discStyle}
       />
+      ) : (
+        <SpokenWordArtwork kind={visualKind} title={visualKind === 'audiobook' ? payload.album || payload.title : payload.title}
+          subtitle={payload.artist} artworkUrl={payload.artworkUrl} size={options.size === 'compact' ? 'compact' : 'widget'}/>
+      )}
       <div className="vinyl-widget-meta">
         <p className="vinyl-widget-title">{payload.title}</p>
         <p className="vinyl-widget-artist">{payload.artist}</p>

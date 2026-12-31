@@ -1,0 +1,156 @@
+/* The same 3.6-second timeline must survive the existing running -> paused
+ * class change: changing duration while retaining elapsed time can jump phase.
+ * All VinylHero sizes use home-vinyl-disc, including standalone TV/widget. */
+.home-vinyl-disc .vinyl-disc-inner:is(.vinyl-spin, .vinyl-spin-paused) {
+  animation-duration: 3.6s;
+}
+
+/* The OS preference also applies to the original skins, TV and widget,
+ * not just the optional Open Vinyl Home pilot. Playback state is untouched. */
+@media (prefers-reduced-motion: reduce) {
+  .home-vinyl-disc .vinyl-disc-inner:is(.vinyl-spin, .vinyl-spin-paused) {
+    animation: none !important;
+    will-change: auto !important;
+  }
+  .home-vinyl-disc .vinyl-disc-cover {
+    transition: none !important;
+  }
+}
+
+
+/* A slow chromatic reflection on the record's outer groove surface only.
+ * The centre label/art, original border, spindle, tonearm and rotation are unchanged.
+ * A chosen Classic black has no tint and receives no colour cycle. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .home-vinyl-disc[data-vinyl-colour-cycle="true"] .vinyl-disc-inner:is(.vinyl-spin, .vinyl-spin-paused)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 7;
+    background: radial-gradient(circle closest-side, transparent 60%, currentColor 86%, transparent 100%);
+    opacity: 0.28;
+    animation: vinyl-surface-colour-cycle 18s ease-in-out infinite;
+    animation-play-state: paused;
+  }
+  .home-vinyl-disc[data-vinyl-colour-cycle="true"] .vinyl-disc-inner.vinyl-spin::after {
+    animation-play-state: running;
+  }
+
+  @keyframes vinyl-surface-colour-cycle {
+    0%, 100% { color: var(--vinyl-disc-tint); }
+    33% { color: color-mix(in srgb, var(--vinyl-disc-tint) 62%, #b69a60); }
+    66% { color: color-mix(in srgb, var(--vinyl-disc-tint) 62%, #809c92); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-vinyl-disc[data-vinyl-colour-cycle="true"] .vinyl-disc-inner:is(.vinyl-spin, .vinyl-spin-paused)::after {
+    animation: none !important;
+    display: none;
+  }
+}
+
+/* Open Vinyl's existing unframed record, shared by Home, Now Playing and TV.
+ * The fixed metallic arm is relative to the disc itself, not the full-width room.
+ * Only the rotating inner layer is clipped, so the pivot can sit over the rim. */
+.home-vinyl-disc.vinyl-disc.open-vinyl-record {
+  overflow: visible;
+  border-color: #9eafad;
+  background: #101b1d;
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record:not(.vinyl-psyche-active) {
+  box-shadow: 0 5px 0 #647676, 0 10px 24px rgb(18 35 36 / .32) !important;
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record .vinyl-record-surface {
+  background: radial-gradient(circle at 40% 38%, #253c40 0%, #101b1d 52%, #080e10 100%);
+  background: radial-gradient(circle at 40% 38%, color-mix(in srgb, var(--vinyl-disc-tint, #253c40) 18%, #18282c) 0%, #101b1d 52%, #080e10 100%);
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record .vinyl-disc-label--record {
+  width: 28%;
+  height: 28%;
+  background: #d9cdb0;
+  box-shadow: inset 0 0 7px rgb(36 57 58 / .14);
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record .vinyl-record-label {
+  background: #d9cdb0;
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record .vinyl-disc-spindle-hole {
+  width: 3%;
+  height: 3%;
+  border: 1px solid #9eafad;
+  background: #101b1d;
+  box-shadow: none;
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record .vinyl-record-tonearm {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+}
+.vinyl-record-tonearm-pivot {
+  fill: #b9c5c4;
+  stroke: #647676;
+  stroke-width: .9;
+}
+.vinyl-record-tonearm-bearing {
+  fill: #526668;
+  stroke: #d6e1d9;
+  stroke-width: .65;
+}
+.vinyl-record-tonearm-shadow {
+  fill: none;
+  stroke: #526668;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vinyl-record-tonearm-metal {
+  fill: none;
+  stroke: #d6e1d9;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vinyl-record-tonearm-cartridge {
+  fill: #24393a;
+  stroke: #9eafad;
+  stroke-width: .4;
+}
+/* Only smooth concentric vector strokes, no superimposed raster groove
+ * layers or directional sheen. Circular rings are invariant under rotation;
+ * keeping this layer outside the transformed inner disc prevents resampling.
+ * The spindle and arm remain higher; the centre label is clear. */
+.home-vinyl-disc.vinyl-disc.open-vinyl-record .vinyl-record-grooves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: .55;
+  color: rgb(180 200 195 / .14);
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record.has-art .vinyl-record-grooves {
+  color: rgb(180 200 195 / .08);
+}
+.home-vinyl-disc.vinyl-disc.open-vinyl-record .vinyl-disc-label {
+  z-index: 8;
+}
+/* Preserve the natural spindle centre and keep the idle desktop record at
+ * listening-room scale, even when its parent spans the entire room. */
+.shell-root:not(.shell-root--mobile-nav) .home-view--idle .home-vinyl-disc.vinyl-disc.open-vinyl-record {
+  width: min(22rem, 56vw, 50dvh);
+  height: min(22rem, 56vw, 50dvh);
+  max-width: min(22rem, 56vw, 50dvh);
+  max-height: min(22rem, 56vw, 50dvh);
+}

@@ -289,23 +289,6 @@ async function evictExpiredRows(): Promise<void> {
   }
 }
 
-async function evictLruUntilFits(projectedBytes: number): Promise<void> {
-  const limit = streamCacheLimitBytes();
-  if (projectedBytes <= limit) return;
-
-  const rows = await readAllRows();
-  const sorted = [...rows].sort(
-    (a, b) => (a.lastPlayedAt ?? a.cachedAt) - (b.lastPlayedAt ?? b.cachedAt),
-  );
-  let bytes = rows.reduce((n, r) => n + (r.sizeBytes ?? r.audioBlob?.size ?? 0), 0);
-  for (const row of sorted) {
-    if (bytes + projectedBytes - (row.sizeBytes ?? row.audioBlob?.size ?? 0) <= limit) break;
-    const rowBytes = row.sizeBytes ?? row.audioBlob?.size ?? 0;
-    await deleteRow(row.id);
-    bytes -= rowBytes;
-  }
-}
-
 function envelopeFromCached(
   key: string,
   row: StreamCacheRow,
@@ -385,25 +368,65 @@ async function putStreamCacheEntry(
     expiresAt: entry.expiresAt ?? now + STREAM_CACHE_TTL_MS,
   };
 
-  await evictExpiredRows();
-  const rows = await readAllRows();
-  const existing = rows.find((r) => r.id === full.id);
-  const existingBytes = existing?.sizeBytes ?? existing?.audioBlob?.size ?? 0;
-  const projected =
-    rows.reduce((n, r) => n + (r.sizeBytes ?? r.audioBlob?.size ?? 0), 0) -
-    existingBytes +
-    sizeBytes;
-  await evictLruUntilFits(projected);
+  const limit = streamCacheLimitBytes();
+  // A single oversized entry can never fit. Do not discard useful cached tracks
+  // in pursuit of an impossible admission.
+  if (!Number.isFinite(sizeBytes) || sizeBytes < 0 || sizeBytes > limit) {
+    throw new Error('Stream cache entry exceeds configured limit');
+  }
 
-  revokeBlobUrl(full.id);
+  // One read/write transaction: the expiry scan, projected usage, LRU deletes
+  // and insertion see the same snapshot. Concurrent prefetches cannot admit
+  // against one another's stale totals; a failed write rolls back the deletes.
   const db = await initDB();
-  await new Promise<void>((resolve, reject) => {
+  const removedIds = await new Promise<string[]>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(full);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    const store = tx.objectStore(STORE_NAME);
+    const removed: string[] = [];
+    tx.oncomplete = () => resolve(removed);
+    tx.onerror = () => reject(tx.error ?? new Error('Stream cache write failed'));
+    tx.onabort = () => reject(tx.error ?? new Error('Stream cache write aborted'));
+    const request = store.getAll();
+    request.onsuccess = () => {
+      try {
+        const rows = (request.result ?? []) as StreamCacheRow[];
+        const retained: StreamCacheRow[] = [];
+        const bytesFor = (row: StreamCacheRow) => row.sizeBytes ?? row.audioBlob?.size ?? 0;
+        let projected = sizeBytes;
+        for (const row of rows) {
+          // put(full) replaces its own key; never charge or evict its old bytes.
+          if (row.id === full.id) continue;
+          if (row.expiresAt <= now) {
+            store.delete(row.id);
+            removed.push(row.id);
+          } else {
+            retained.push(row);
+            projected += bytesFor(row);
+          }
+        }
+        if (projected > limit) {
+          retained.sort((a, b) => (a.lastPlayedAt ?? a.cachedAt) - (b.lastPlayedAt ?? b.cachedAt));
+          for (const row of retained) {
+            if (projected <= limit) break;
+            store.delete(row.id);
+            removed.push(row.id);
+            projected -= bytesFor(row);
+          }
+        }
+        store.put(full);
+      } catch (err) {
+        try { tx.abort(); } catch { /* already inactive */ }
+        reject(err);
+      }
+    };
   });
 
+  // Keep the in-memory index and existing Blob URLs intact until commit.
+  for (const id of removedIds) {
+    revokeBlobUrl(id);
+    indexKeys.delete(id);
+  }
+  revokeBlobUrl(full.id);
   indexKeys.add(full.id);
   notify();
 }
