@@ -46,30 +46,33 @@ Repo: https://github.com/Ryan-Howard-Dev/sandbox-audio.git
 Builds:
   # Historical template v1.0.0/code 1 had no verified source ref in the current repository.
   # CI #163 parity source was 910e235b06befe1ac79187b3d7f81373065dbd59.
-  # CI #175 unsigned Cast-free parity source; CI #176 changes only documentation.
+  # Historical CI #175 unsigned Cast-free parity source: 046a33a2ee790442fb0737937cb9030a8e9290cd.
+  # CI #186 candidate below identifies its exact source commit, not a release tag.
   # This disabled review recipe is not a release tag or fdroidserver acceptance.
   - versionName: '0.54.0'
     versionCode: 534
-    commit: 046a33a2ee790442fb0737937cb9030a8e9290cd
-    disable: Development parity only; F-Droid dependency eligibility, ABI recipe and release approval unresolved
+    commit: e3280009b5b5c77ef465fa3e418925a6e9ad127d
+    disable: CI186 parity candidate only; scanner, dependency eligibility, ARM64 output and release approval unresolved
     subdir: android
     gradle:
       - yes
     gradleprops:
       - sandboxFdroid=true
-    prebuild:
+    # Candidate only: install locked JS dependencies before F-Droid scans.
+    # Do not hide/delete flagged dependencies; scanner eligibility is still HOLD.
+    init:
       - cd ..
       - npm ci
-      - VITE_SANDBOX_FDROID=true npm run build:client
-      - npx cap sync android
-    scandelete:
-      - node_modules
-      - android/.gradle
-      - dist
+    # Client compilation and Capacitor asset sync belong to the build phase.
+    # The Gradle build method then invokes assembleRelease with gradleprops.
     build:
-      - ./gradlew assembleRelease -PsandboxFdroid=true
+      - cd ..
+      - VITE_SANDBOX_FDROID=true npm run build:client
+      - npx --no-install cap sync android
+    # ARM64-only review candidate; exact raw output and compatibility unverified.
+    output: app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
 
-# Reproducible build: see docs/fdroid.md and metadata/fdroid/README.md
+# Reproducibility is unverified: see docs/fdroid.md and metadata/fdroid/README.md
 # Local verify: npm run fdroid:local
 
 # No recommended release established. CurrentVersion and CurrentVersionCode intentionally

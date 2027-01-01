@@ -1,5 +1,7 @@
-// Reference only: unsigned CI #163 Android parity build, not an F-Droid release.
-// Exact source revision: 910e235b06befe1ac79187b3d7f81373065dbd59.
+// Reference only: unsigned CI #186 Android parity record, not an F-Droid release.
+// Exact source revision: e3280009b5b5c77ef465fa3e418925a6e9ad127d.
+// Historical CI #163: 910e235b06befe1ac79187b3d7f81373065dbd59.
+// Historical CI #175 disabled recipe: 046a33a2ee790442fb0737937cb9030a8e9290cd.
 // F-Droid build admission, dependency eligibility and ABI selection remain unresolved.
 
 android {
@@ -10,5 +12,5 @@ android {
     }
 }
 
-// The current app still includes Google Play Services Cast; this reference does not
-// make the build F-Droid eligible. A compliant flavour and review are required.
+// Standard Android includes Google Cast; F-Droid parity excludes it.
+// This record does not establish dependency eligibility, reproducibility or admission.
