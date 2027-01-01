@@ -23,8 +23,18 @@ export default function SystemLogin({
   onSelect: (id: string) => void;
 }) {
   const [name, setName] = useState('');
+  const [saveError, setSaveError] = useState(false);
   const { t } = useTranslation();
   const openVinylTone = useSupportingOpenVinylTone();
+
+  const attemptProfileEntry = (action: () => void): void => {
+    setSaveError(false);
+    try {
+      action();
+    } catch {
+      setSaveError(true);
+    }
+  };
 
   return (
     <div className="onboarding-root profile-entry-root" data-ov-onboarding-tone={openVinylTone}>
@@ -38,7 +48,9 @@ export default function SystemLogin({
           className="profile-entry-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (name.trim()) onEnter(name.trim());
+            if (name.trim()) {
+              attemptProfileEntry(() => onEnter(name.trim()));
+            }
           }}
         >
           <label className="profile-entry-label" htmlFor="profile-entry-name">{t('onboarding.name.placeholder')}</label>
@@ -58,13 +70,18 @@ export default function SystemLogin({
             {t('serverSetup.continue')}
           </button>
         </form>
+        {saveError && (
+          <p role="alert" className="onboarding-hint">
+            {t('onboarding.finish.saveFailed')}
+          </p>
+        )}
         {profiles.length > 0 && (
           <ul className="profile-entry-existing music-scrollbar" aria-label={t('settings.profile')}>
             {profiles.map((p) => (
               <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => onSelect(p.id)}
+                  onClick={() => attemptProfileEntry(() => onSelect(p.id))}
                   className="profile-entry-existing-button touch-manipulation"
                 >
                   <User className="w-5 h-5 shrink-0" aria-hidden="true" />
