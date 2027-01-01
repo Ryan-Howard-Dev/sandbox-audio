@@ -4,11 +4,11 @@ Windows desktop builds are configured for NSIS `.exe` and MSI; Linux is configur
 
 ## What you see in `setup.exe`
 
-Short flow — **3 clicks** after launch (Welcome → Installing → Finish):
+Configured short flow (Welcome → Installing → Finish); exact click count and upgrade behaviour still need a native installer check:
 
-1. **Welcome** — Sandbox Music overview and first-launch checklist. Custom text in `src-tauri/nsis/English.nsh`.
+1. **Welcome** — Sandbox Audio overview and first-launch checklist. Custom text in `src-tauri/nsis/English.nsh`.
 2. **Installing** — file copy + silent WebView2 bootstrapper if needed.
-3. **Finish** — optional desktop shortcut, launch app. Reminder that locker + server are configured on first launch.
+3. **Finish** — optional desktop shortcut, launch app. Reminder that the locker and optional server are configured on first launch. The installer text describes automatic server startup; this depends on retaining Local device (anchor) mode.
 
 **Skipped by design** (no white NSIS panels):
 
@@ -25,15 +25,18 @@ Installer art: `header.bmp`, `sidebar.bmp` (regenerate with `python scripts/gene
 After install, opening the app shows:
 
 1. **Boot plate** — the current app entry sets a mineral-sage light plate or slate dark plate before React mounts. Native Windows/Linux host and Android splash configuration are distinct; actual cold-start appearance requires a packaged-device check.
-2. **Short onboarding** (desktop only, once) — welcome plus functional setup; profile name, taste seeds, and finish screens are skipped on desktop:
+2. **Short onboarding** (desktop, first run) — welcome plus functional setup; the separate profile-name, tastes and Done screens are skipped on desktop:
    - **Welcome** — what Sandbox Audio does (music, podcasts, audiobooks, locker and optional server)
    - **Locker** — folder picker for downloads/imports
-   - **Server** — off / remote URL / anchor mode
+   - **Server** — choose **Local device** (bundled server on this PC), **Local network** (another host on your LAN), **Remote / overlay** (a reachable remote server), or **Locker only** (no server). Local device is the default on a fresh desktop when no earlier mode is saved; only anchor mode enables automatic server startup at completion.
    - **Cast** — Sonos/UPnP in-app; Chromecast via browser
    - **Node** — device fingerprint for the mesh (copy optional)
-3. **Home** — main console after completing the desktop steps and choosing or creating a profile when prompted.
+3. **Enter Sandbox** — on the final Node step, this saves the setup and enters the default local **Operator** profile. The separate profile chooser appears if no active profile is available; enter a profile name and select Continue, or select an existing profile directly. This is local profile selection, not a required online account. If the app says it could not save your profile or setup, check available storage and retry; do not delete an existing profile or locker to get past the message.
+4. **Home** — after successful setup/profile entry. For Locker only, import your own local audio; a Sandbox Server is not required for local playback. To connect to a server later, open Settings → Storage (Device Capacity in the tab layout) → Sandbox Server. For Local device, use the server status and Copy LAN URL control when the LAN address is available; the loopback address is for this PC only.
 
-Web and Android use their own onboarding paths: web has welcome, name, taste, server, and finish; Android has welcome, name, taste, audio test, and finish. Native phones/tablets may enter a default profile after onboarding. Choose the offered platform-specific options; an actual clean-device restart is a separate acceptance check.
+The above is the checked-in UI flow, not evidence of a clean native Windows/Linux install or restart. On Linux, use the DEB or AppImage built for Linux rather than the Windows NSIS/MSI instructions.
+
+Mobile-layout web and non-TV Android use their own onboarding paths: mobile-layout web has welcome, name, taste, server, and finish; non-TV Android has welcome, name, taste, audio test, and finish, followed by dedicated server setup when needed. The full onboarding wizard is not shown on ordinary desktop-layout web or native TV. Native phones/tablets may enter a default profile after onboarding. Choose the offered platform-specific options; an actual clean-device restart is a separate acceptance check.
 
 ## Everyday controls
 
@@ -46,7 +49,7 @@ Web and Android use their own onboarding paths: web has welcome, name, taste, se
 
 In-app reference: Settings → About & Help. This describes the implemented controls; it does not claim that current Windows/Linux installers, Android hardware or TV playback have completed acceptance.
 
-## Rebuild desktop installer
+## Rebuild Windows desktop installer
 
 ```bash
 npm run prebuild:desktop:assets   # NSIS bitmaps + icons (first time or after theme change)
@@ -55,7 +58,7 @@ npm run build:desktop             # static client + Tauri bundle (.msi + .exe)
 
 Output: `src-tauri/target/release/bundle/nsis/*.exe` and `msi/*.msi`.
 
-## Verify the running app (not stale build output)
+## Verify the running Windows app (not stale build output)
 
 After install, **launch from** `%LOCALAPPDATA%\Sandbox Music\Sandbox Music.exe` (Start Menu or desktop shortcut). Do not run `src-tauri/target/release/Sandbox Music.exe` directly — that folder is build output only and is easy to confuse with the installed copy.
 
@@ -63,4 +66,4 @@ Confirm you picked up the latest build: the window title includes a fresh **BUIL
 
 ## Reset first-run (testing)
 
-In dev tools console: `localStorage.removeItem('sandbox_onboarding_complete')` then reload, or use Settings if a reset control is exposed.
+Use a fresh, isolated development/test profile. The existing first-run helper handles both durable and session fallback storage; clearing one localStorage key is not a reliable reset. Do not clear existing user profiles, preferences or locker data to simulate this test.

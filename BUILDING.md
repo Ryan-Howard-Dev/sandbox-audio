@@ -5,8 +5,8 @@
 Sandbox Audio and **Sandbox Server** install together via the Tauri desktop app.
 
 1. Install a bundle built from source, or run `npm run tauri:dev` for development. No published release bundle is currently verified.
-2. On first launch, complete onboarding — anchor mode starts Sandbox Server automatically.
-3. **Share with phones:** Settings → Vault → Sandbox Server → copy the **LAN URL** (e.g. `http://192.168.1.10:3001`).
+2. On first launch, complete the five desktop steps in [Setup and everyday controls](./docs/desktop-setup.md). **Local device** (anchor) enables automatic Sandbox Server startup; **Locker only** does not require a server. Local network or Remote / overlay can connect to a different server. Choose Enter Sandbox on the final Node step to enter the default local Operator profile.
+3. **Share with phones (Local device):** Settings → Storage (Device Capacity in the tab layout) → Sandbox Server → use Copy LAN URL when available (e.g. `http://192.168.1.10:3001`). Check server status before connecting another device; the loopback URL is local to this PC.
 4. Development server only: `npm run dev:tier34` (port 3001).
 
 ### Build desktop installers from source
